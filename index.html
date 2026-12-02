@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luti'o — pulau kecil di atas layar Windows</title>
+<meta name="description" content="Luti'o mengubah tepi atas layar Windows jadi pulau mungil: musik, tanya AI, sholat, timer, shelf file, dan kirim ke HP.">
+<meta name="theme-color" content="#f2ece0">
+<link rel="icon" href="assets/icon.png" type="image/png">
+<script>window.LUTIO={repo:""}; /* isi "namaakun/lutio" agar tombol unduh menuju GitHub Releases */</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top"><img src="assets/icon.png" alt="" width="30" height="30" style="border-radius:9px">Luti'o</a>
+    <nav class="links" aria-label="Utama">
+      <a href="#story" data-t="nav_demo"></a><a href="#fitur" data-t="nav_feat"></a><a href="#tampilan" data-t="nav_look"></a><a href="#faq" data-t="nav_faq"></a>
+    </nav>
+    <div class="right">
+      <div class="lang" role="group" aria-label="Bahasa"><button data-l="id" aria-pressed="true">ID</button><button data-l="en" aria-pressed="false">EN</button></div>
+      <a class="pill dark" href="#pasang" data-t="get"></a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap">
+    <p class="kicker rise" data-t="kicker"></p>
+    <h1 class="rise" style="--i:1"><span data-t="h1a"></span><br><em data-t="h1b"></em></h1>
+    <p class="lede rise" style="--i:2" data-t="lede"></p>
+    <div class="cta rise" style="--i:3"><a class="pill coral" href="#pasang" data-t="cta1"></a><a class="pill ghost" href="#story" data-t="cta2"></a></div>
+  </div>
+  <div class="wrap stagewrap rise" style="--i:4">
+    <div class="scr" id="heroScr">
+      <div class="wp"><i></i><i></i><i></i></div>
+      <div class="win w1"><b></b><s></s><s></s><s></s></div>
+      <div class="win w2"><b></b><s></s><s></s></div>
+      <div class="isl-wrap"><div class="isl" id="heroIsl" aria-live="polite"></div></div>
+      <div class="dock" id="heroDock" aria-hidden="true"></div>
+    </div>
+    <div class="chips" id="heroChips" role="tablist"></div>
+    <p class="hint" data-t="hint"></p>
+  </div>
+  <div class="wrap stats">
+    <div><b>4</b><span data-t="s1"></span></div><div><b>30+</b><span data-t="s2"></span></div><div><b data-t="s3v"></b><span data-t="s3"></span></div>
+  </div>
+</section>
+
+<!-- STORY (scroll) -->
+<section class="story" id="story">
+  <div class="story-pin">
+    <div class="wrap">
+      <p class="eyebrow" data-t="story_k"></p>
+      <h2 data-t="story_h"></h2>
+      <div class="scr small" id="storyScr">
+        <div class="wp"><i></i><i></i><i></i></div>
+        <div class="win w1"><b></b><s></s><s></s><s></s></div>
+        <div class="isl-wrap"><div class="isl" id="storyIsl"></div></div>
+      </div>
+      <div class="cap" id="cap"><h3></h3><p></p></div>
+      <div class="dots" id="dots"></div>
+    </div>
+  </div>
+</section>
+
+<!-- FITUR -->
+<section class="feat" id="fitur">
+  <div class="wrap">
+    <p class="eyebrow" data-t="feat_k"></p>
+    <h2 data-t="feat_h"></h2>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<!-- TAMPILAN -->
+<section class="look" id="tampilan">
+  <div class="wrap two">
+    <div>
+      <p class="eyebrow" data-t="look_k"></p>
+      <h2 data-t="look_h"></h2>
+      <p class="sub" data-t="look_p"></p>
+      <div class="ctl"><span data-t="l_theme"></span><div class="sw" id="swTheme"></div></div>
+      <div class="ctl"><span data-t="l_shape"></span><div class="seg" id="segShape"><button data-v="pill" aria-pressed="true" data-t="sh_pill"></button><button data-v="notch" aria-pressed="false" data-t="sh_notch"></button></div></div>
+      <div class="ctl"><span data-t="l_size"></span><input type="range" id="size" min="75" max="130" value="100" aria-label="Ukuran"><output id="sizeOut">100%</output></div>
+    </div>
+    <div class="scr small" id="lookScr" data-theme="kopi">
+      <div class="wp"><i></i><i></i><i></i></div>
+      <div class="win w1"><b></b><s></s><s></s><s></s></div>
+      <div class="isl-wrap"><div class="isl" id="lookIsl"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- DOCK -->
+<section class="dockS">
+  <div class="wrap two rev">
+    <div class="scr small" id="dockScr">
+      <div class="wp"><i></i><i></i><i></i></div>
+      <div class="win w2"><b></b><s></s><s></s></div>
+      <div class="dock big" id="bigDock"></div>
+    </div>
+    <div>
+      <p class="eyebrow" data-t="dock_k"></p>
+      <h2 data-t="dock_h"></h2>
+      <p class="sub" data-t="dock_p"></p>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq" id="faq">
+  <div class="wrap narrow">
+    <p class="eyebrow" data-t="faq_k"></p>
+    <h2 data-t="faq_h"></h2>
+    <div id="faqList"></div>
+  </div>
+</section>
+
+<!-- PASANG -->
+<section class="end" id="pasang">
+  <div class="wrap">
+    <div class="endcard">
+      <img class="endlogo" src="assets/logo.png" alt="Luti'o">
+      <h2 data-t="end_h"></h2>
+      <p data-t="end_p"></p>
+      <div class="cta c"><a class="pill coral dl" href="#pasang" data-t="store"></a><a class="pill light dl" href="#pasang" data-t="exe"></a></div>
+      <small data-t="req"></small>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot"><div class="wrap"><span>© 2026 Luti'o</span><span data-t="foot"></span></div></footer>
+
+<script src="assets/i18n.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
