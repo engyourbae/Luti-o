@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="id" data-theme="kopi"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' file: blob:; script-src 'self'">
+<link rel="stylesheet" href="style.css"><title>Atol</title></head>
+<body>
+<div id="isl">
+  <div class="pg" id="pgPill"><div class="pill"><span class="rb" id="rb"><i></i><i></i></span><span id="pillTxt"></span><button id="pillMic" class="mic" hidden title="Mic">●</button><span id="dots"></span></div></div>
+  <div class="pg" id="pgAlert"><div class="al"><div class="ico" id="alIco">☾</div><div class="g"><b id="alT"></b><small id="alS"></small></div><button id="alBtn" class="b" hidden></button></div></div>
+  <div class="pg" id="pgOpen">
+    <nav class="tabs" id="tabs"></nav>
+    <section class="pane" data-t="music">
+      <div class="row"><div class="ico">♪</div><div class="g"><b id="mTitle">Tidak ada musik</b><small id="mArtist">Putar lagu di Spotify, YouTube, dll.</small></div>
+        <button class="c" data-m="prev">⏮</button><button class="c big" id="mPlay" data-m="playpause">▶</button><button class="c" data-m="next">⏭</button></div>
+      <div class="lyr"><div id="lyrBox"></div></div>
+      <div class="row"><div class="bar g"><i id="mBar"></i></div><small id="mOff" class="off" title="Geser waktu lirik">⇆ 0.0s</small><button class="c sm" id="offM">−</button><button class="c sm" id="offP">+</button></div>
+    </section>
+    <section class="pane" data-t="time">
+      <div class="row center"><div class="seg" id="tMode"><button data-v="timer" class="on">Timer</button><button data-v="stop">Stopwatch</button><button data-v="pomo">Pomodoro</button></div></div>
+      <div class="row center"><div class="big-t" id="tNum">25:00</div></div>
+      <div class="bar"><i id="tBar"></i></div>
+      <div class="row wrap" id="tPre"></div>
+      <div class="row center"><input id="tCustom" type="number" min="1" max="600" placeholder="menit" class="in sm"><button class="b" id="tStart">Mulai</button><button class="b ghost" id="tReset">Atur ulang</button></div>
+    </section>
+    <section class="pane scroll" data-t="day">
+      <div class="row"><div class="g"><b id="dDate"></b><small id="dHol"></small></div><div class="wx" id="dWx"></div></div>
+      <div class="row"><input id="tdIn" class="in" placeholder="Tugas baru…"><input id="tdTime" type="time" class="in sm"><button class="b" id="tdAdd">+</button></div>
+      <div id="tdList"></div>
+      <div class="row water"><b>💧</b><div class="g"><div class="bar"><i id="wBar"></i></div><small id="wTxt"></small></div><button class="b ghost" data-w="250">+250</button><button class="b ghost" data-w="500">+500</button><button class="x" data-w="reset" title="Atur ulang">↺</button></div>
+      <div class="row wid" id="dWid"></div>
+    </section>
+    <section class="pane" data-t="prayer"><div class="small" id="pCity"></div><div id="pList"></div></section>
+    <section class="pane" data-t="shelf"><div class="drop" id="shDrop">Seret file ke sini</div><div id="shList"></div></section>
+    <section class="pane" data-t="phone">
+      <div class="row top"><img id="qr" alt="" width="132" height="132" hidden><div class="g"><b>Sambung HP</b><small id="phSub">Satu Wi-Fi, pindai QR, kirim file dan teks dua arah.</small><button class="b" id="phBtn">Nyalakan</button><small class="url" id="phUrl"></small></div></div>
+      <div id="phLog" class="small"></div>
+    </section>
+    <section class="pane" data-t="clip"><div id="clList"></div></section>
+    <section class="pane" data-t="ask">
+      <div class="row"><select id="aMode" class="in sm"><option value="ask">Tanya</option><option value="tr">Terjemah ke</option></select><select id="aLang" class="in sm" hidden><option>Inggris</option><option>Indonesia</option><option>Jepang</option><option>Arab</option><option>Mandarin</option></select><small>Enter kirim · Shift+Enter baris baru · bisa hitung &amp; kurs (mis. 100 usd ke idr)</small></div>
+      <textarea id="aIn" class="in" rows="2" placeholder="Tanya Atol…"></textarea>
+      <div class="ans" id="aOut"></div>
+    </section>
+    <section class="pane" data-t="cap">
+      <div class="capg">
+        <button class="cb" data-c="full"><b>▣</b>Layar penuh</button><button class="cb" data-c="area"><b>⛶</b>Pilih area</button>
+        <button class="cb" data-c="ocr"><b>Aa</b>Salin teks dari layar</button><button class="cb" id="recBtn" data-c="rec"><b>●</b><span>Rekam layar</span></button>
+      </div>
+      <small>Hasil tangkapan disalin ke clipboard dan disimpan di Gambar\Atol. Rekaman di Video\Atol.</small>
+    </section>
+    <section class="pane scroll" data-t="set">
+      <div class="sg">
+        <label>Bahasa<select id="sLang" class="in"><option value="id">Indonesia</option><option value="en">English</option></select></label>
+        <label>Tema<select id="sTheme" class="in"><option value="kopi">Kopi</option><option value="laut">Laut</option><option value="senja">Senja</option><option value="neon">Neon</option></select></label>
+        <label>Bentuk<select id="sShape" class="in"><option value="pill">Dynamic (pill)</option><option value="notch">Notch</option></select></label>
+        <label>Ukuran <output id="sSizeO">100%</output><input id="sSize" type="range" min="75" max="130" step="5"></label>
+        <label>Monitor<select id="sMon" class="in"></select></label>
+        <label>Kota (sholat &amp; cuaca)<select id="sCity" class="in"></select></label>
+        <label>Istirahat mata (mnt, 0=mati)<input id="sEye" type="number" min="0" max="180" class="in"></label>
+        <label>Target minum (ml)<input id="sWG" type="number" min="500" max="6000" step="250" class="in"></label>
+        <label>Ingatkan minum (mnt, 0=mati)<input id="sWM" type="number" min="0" max="240" class="in"></label>
+        <label class="full">Kunci Gemini (Tanya &amp; Terjemah)<input id="sKey" type="password" class="in" placeholder="AIza…"></label>
+        <label class="chk"><input type="checkbox" id="sClip"> Riwayat clipboard</label>
+        <label class="chk"><input type="checkbox" id="sAuto"> Mulai bersama Windows</label>
+        <label class="chk"><input type="checkbox" id="sDock"> Tampilkan dock</label>
+        <label class="chk"><input type="checkbox" id="sFs"> Sembunyi saat layar penuh</label>
+        <div class="full row"><button class="b ghost" id="sAdz">Pilih suara adzan…</button><small id="sAdzN"></small></div>
+        <div class="full"><small>Aplikasi di dock</small><div id="sPins"></div><button class="b ghost" id="sPinAdd">+ Tambah aplikasi</button></div>
+        <div class="full row"><button class="b ghost" id="sQuit">Keluar Atol</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+<script src="i18n.js"></script>
+<script src="renderer.js"></script>
+</body></html>

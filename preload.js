@@ -1,0 +1,13 @@
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
+const on = (ch, fn) => ipcRenderer.on(ch, (_, d) => fn(d)), inv = (ch, ...a) => ipcRenderer.invoke(ch, ...a), snd = (ch, ...a) => ipcRenderer.send(ch, ...a);
+contextBridge.exposeInMainWorld("atol", {
+  size: (w, h) => snd("win-size", w, h), focus: () => snd("focus"), get: () => inv("settings:get"), set: p => inv("settings:set", p),
+  mediaCmd: c => snd("media:cmd", c), seek: s => snd("media:seek", s), vol: v => snd("vol", v), micMute: m => snd("micmute", m),
+  lyrics: q => inv("lyrics", q), ai: p => inv("ai", p), convert: (a, f, t) => inv("convert", a, f, t), weather: () => inv("weather"), holidays: y => inv("holidays", y),
+  capFull: () => inv("cap:full"), capArea: () => inv("cap:area"), capOcr: () => inv("cap:ocr"), recSave: b => inv("rec:save", b),
+  phoneStart: () => inv("phone:start"), phoneStop: () => snd("phone:stop"), clipCopy: t => snd("clip:copy", t), clipGet: () => inv("clip:get"),
+  shelfSet: l => snd("shelf:set", l), shelfDrag: p => snd("shelf:drag", p), openPath: p => snd("open", p), quit: () => snd("quit"), pathOf: f => webUtils.getPathForFile(f),
+  monitors: () => inv("monitors"), pickAdzan: () => inv("pick:adzan"), pinAdd: () => inv("pin:add"), pinRemove: i => inv("pin:remove", i), pinList: () => inv("pin:list"),
+  onMedia: fn => on("media", fn), onSys: fn => on("sys", fn), onBt: fn => on("bt", fn), onNotif: fn => on("notif", fn), onDl: fn => on("dl", fn),
+  onClip: fn => on("clip", fn), onPhone: fn => on("phone", fn), onAsk: fn => on("open-ask", fn), onMusic: fn => on("open-music", fn)
+});
