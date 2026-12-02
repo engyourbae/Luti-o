@@ -1,9 +1,9 @@
 {
-  "name": "atol",
+  "name": "lutio",
   "version": "1.0.0",
-  "description": "Atol — pulau kecil di atas layar Windows",
+  "description": "Luti'o — pulau kecil di atas layar Windows",
   "main": "main.js",
-  "author": "Atol",
+  "author": "Luti'o",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
@@ -18,8 +18,8 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "app.atol.island",
-    "productName": "Atol",
+    "appId": "app.lutio.island",
+    "productName": "Lutio",
     "directories": {
       "output": "dist"
     },
@@ -28,6 +28,7 @@
       "preload.js",
       "lib/**",
       "renderer/**",
+      "assets/**",
       "build/**",
       "package.json"
     ],
@@ -42,7 +43,7 @@
       "oneClick": true,
       "perMachine": false
     },
-    "artifactName": "Atol-${version}-${target}.${ext}",
+    "artifactName": "Lutio-${version}-${target}.${ext}",
     "asarUnpack": [
       "node_modules/better-sqlite3/**"
     ],

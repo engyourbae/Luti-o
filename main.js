@@ -1,14 +1,15 @@
-// Atol — proses utama: jendela pulau + dock, tray, pintasan, dan semua layanan native.
+// Luti'o — proses utama: jendela pulau + dock, tray, pintasan, dan semua layanan native.
+const { spawn } = require("child_process");
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, globalShortcut, clipboard, nativeImage, session, desktopCapturer, shell, dialog } = require("electron");
 const path = require("path"), fs = require("fs"), os = require("os"), http = require("http"), crypto = require("crypto");
 const QRCode = require("qrcode");
-const createSys = require("./lib/sys"), startNotif = require("./lib/notif"), cap = require("./lib/capture"), NET = require("./lib/net");
+const ICAL = require("./lib/ical"), createSys = require("./lib/sys"), startNotif = require("./lib/notif"), cap = require("./lib/capture"), NET = require("./lib/net");
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let win, dockWin, tray, S = {}, clipHist = [], shelf = [], phone = null, sys, stopNotif = () => {}, lastClip = "", curW = 400, curH = 60, dockW = 600, dockH = 150, hidden = false, lastSys = {};
+let win, dockWin, tray, S = {}, clipHist = [], shelf = [], phone = null, sys, stopNotif = () => {}, lastClip = "", curW = 400, curH = 60, dockW = 600, dockH = 290, hidden = false, lastSys = {};
 const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model: "gemini-2.0-flash", eyeMin: 20, clipOn: true, autostart: false, theme: "kopi", shape: "pill", size: 100, monitor: 0,
-  dockOn: true, pinned: null, adzanFile: "", hideFs: true, lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [] };
+  dockOn: true, pinned: null, adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [] };
 const sfile = () => path.join(app.getPath("userData"), "settings.json");
 const load = () => { try { S = { ...DEF, ...JSON.parse(fs.readFileSync(sfile(), "utf8")) }; } catch { S = { ...DEF }; } };
 const save = () => { try { fs.writeFileSync(sfile(), JSON.stringify(S, null, 1)); } catch {} };
@@ -62,9 +63,9 @@ setInterval(() => { const c = os.cpus(); let idle = 0, tot = 0; c.forEach((x, i)
 /* ---------- sambung HP ---------- */
 function lanIP() { const bad = /vmware|virtualbox|vethernet|vpn|hyper-v|wsl|docker|tailscale|loopback/i; let best = "127.0.0.1";
   for (const [n, list] of Object.entries(os.networkInterfaces())) { if (bad.test(n)) continue; for (const a of list || []) if (a.family === "IPv4" && !a.internal && /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01]))/.test(a.address)) { if (/^192\.168/.test(a.address)) return a.address; best = a.address; } } return best; }
-const PAGE = t => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Atol</title>
+const PAGE = t => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Luti'o</title>
 <style>body{font:16px system-ui;background:#f2ece0;color:#14120f;margin:0;padding:20px}h1{font-size:22px}button,label.b{display:block;width:100%;padding:14px;border-radius:14px;border:0;background:#14120f;color:#fff;font:600 16px system-ui;margin:10px 0;text-align:center}textarea{width:100%;height:90px;border-radius:12px;border:1px solid #bbb;padding:10px;font:16px system-ui;box-sizing:border-box}a{display:block;padding:12px;background:#fff;border-radius:12px;margin:6px 0;color:#14120f;text-decoration:none;word-break:break-all}#m{color:#0f6b66;min-height:22px}</style>
-<h1>Atol ⇄ HP</h1><p id=m></p><label class=b>Kirim file ke laptop<input id=f type=file multiple hidden></label>
+<h1>Luti'o ⇄ HP</h1><p id=m></p><label class=b>Kirim file ke laptop<input id=f type=file multiple hidden></label>
 <textarea id=t placeholder="Teks untuk laptop"></textarea><button id=s>Kirim teks</button><h1>File dari laptop</h1><div id=l>…</div>
 <script>const T=${JSON.stringify(t)},m=s=>document.getElementById('m').textContent=s;
 f.onchange=async()=>{for(const x of f.files){m('Mengirim '+x.name+'…');await fetch('/up?t='+T,{method:'POST',headers:{'x-name':encodeURIComponent(x.name)},body:x});}m('Terkirim ✓');f.value=''};
@@ -78,7 +79,7 @@ async function phoneStart() {
     if (u.pathname === "/list") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify(shelf.map(p => path.basename(p)))); }
     if (u.pathname === "/dl") { const p = shelf[+u.searchParams.get("i")]; if (!p || !fs.existsSync(p)) { res.writeHead(404); return res.end(); } res.writeHead(200, { "content-disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(path.basename(p)) }); return fs.createReadStream(p).pipe(res); }
     if (u.pathname === "/txt" && req.method === "POST") { let b = ""; req.on("data", c => (b += c)); req.on("end", () => { lastClip = b; clipboard.writeText(b); send("phone", { kind: "teks", name: b.slice(0, 60) }); res.end("ok"); }); return; }
-    if (u.pathname === "/up" && req.method === "POST") { const dir = path.join(app.getPath("downloads"), "Atol"); fs.mkdirSync(dir, { recursive: true });
+    if (u.pathname === "/up" && req.method === "POST") { const dir = path.join(app.getPath("downloads"), "Lutio"); fs.mkdirSync(dir, { recursive: true });
       const name = path.basename(decodeURIComponent(req.headers["x-name"] || "file")), f = path.join(dir, name), ws = fs.createWriteStream(f); req.pipe(ws); ws.on("finish", () => { send("phone", { kind: "file", name, path: f }); res.end("ok"); }); return; }
     res.writeHead(404); res.end();
   });
@@ -101,10 +102,20 @@ setInterval(() => {
 const H = (ch, fn) => ipcMain.handle(ch, (_, ...a) => fn(...a));
 ipcMain.on("win-size", (_, w, h) => place(w, h));
 ipcMain.on("focus", () => win.focus());
-H("settings:get", () => S);
+const bundledAdzan = () => { const f = path.join(__dirname, "assets", "adzan.mp3"); return fs.existsSync(f) ? f : ""; };
+H("settings:get", () => ({ ...S, adzanDefault: bundledAdzan() }));
+H("cal:get", async () => { if (!S.icalUrl) return { ok: false, ev: [] }; try { return { ok: true, ev: await ICAL.upcoming(S.icalUrl) }; } catch (e) { return { ok: false, err: String(e.message || e), ev: [] }; } });
+ipcMain.on("app:open", (_, id) => { if (/^[\w.!\-_ {}\\]+$/.test(String(id)) && process.platform === "win32") spawn("explorer.exe", ["shell:AppsFolder\\" + id], { detached: true, stdio: "ignore" }).unref(); });
+H("dock:preview", async exe => {
+  const titles = new Set([].concat(lastSys.win || []).filter(w => w.split("|")[0].toLowerCase() === String(exe).toLowerCase()).map(w => w.slice(w.indexOf("|") + 1)));
+  if (!titles.size) return [];
+  const src = await desktopCapturer.getSources({ types: ["window"], thumbnailSize: { width: 320, height: 200 } });
+  return src.filter(x => titles.has(x.name)).slice(0, 5).map(x => ({ title: x.name, id: (x.id.split(":")[1] || ""), thumb: x.thumbnail.isEmpty() ? "" : x.thumbnail.toDataURL() }));
+});
+ipcMain.on("win:focus", (_, id) => sys.focus(id));
 H("settings:set", p => { Object.assign(S, p); save();
   if ("autostart" in p) app.setLoginItemSettings({ openAtLogin: !!p.autostart });
-  if ("dockOn" in p) syncDock(); if ("monitor" in p) { place(curW, curH); placeDock(); } if ("pinned" in p) sendDock("dock:refresh"); return S; });
+  if ("dockOn" in p) syncDock(); if ("hideTaskbar" in p) sys.taskbar(!!p.hideTaskbar); if ("monitor" in p) { place(curW, curH); placeDock(); } if ("pinned" in p) sendDock("dock:refresh"); return S; });
 ipcMain.on("media:cmd", (_, c) => sys.mediaKey(c));
 ipcMain.on("media:seek", (_, s) => sys.seek(s));
 ipcMain.on("vol", (_, v) => sys.setVol(v));
@@ -132,7 +143,7 @@ H("pin:list", () => pins());
 H("dock:list", () => dockList());
 ipcMain.on("dock:launch", (_, id) => { const p = pins()[id]; p && shell.openPath(p.path); });
 ipcMain.on("dock:music", () => send("open-music"));
-ipcMain.on("dock:size", (_, w, h) => { if (Math.abs(w - dockW) > 2 || h !== dockH) { dockW = w; dockH = h; placeDock(); } });
+ipcMain.on("dock:size", (_, w) => { const h = 290; if (Math.abs(w - dockW) > 2 || h !== dockH) { dockW = w; dockH = h; placeDock(); } });
 ipcMain.on("dock:ignore", (e, b) => dockWin && !dockWin.isDestroyed() && dockWin.setIgnoreMouseEvents(b, { forward: true }));
 
 /* ---------- mulai ---------- */
@@ -143,15 +154,15 @@ app.whenReady().then(() => {
     if (ch === "sys") { lastSys = { ...lastSys, ...d, cpu }; send("sys", lastSys); if (d.procs) sendDock("procs", d.procs); if (S.hideFs) setHidden(d.fs === 3 || d.fs === 4); }
     else { if (ch === "media") sendDock("media", d); send(ch, d); }
   });
-  sys.start();
+  sys.start(); if (S.hideTaskbar) setTimeout(() => sys.taskbar(true), 1500);
   stopNotif = startNotif(dir, t => { send("notif", t); sendDock("bounce", t.appId + " " + t.app); });
   try { globalShortcut.register("Control+Alt+Space", () => { win.focus(); send("open-ask"); }); } catch {}
-  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 })); tray.setToolTip("Atol");
+  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 })); tray.setToolTip("Lutio");
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: "Buka pulau", click: () => send("open-music") },
     { label: "Dock", type: "checkbox", checked: !!S.dockOn, click: m => { S.dockOn = m.checked; save(); syncDock(); } },
     { label: "Mulai bersama Windows", type: "checkbox", checked: !!S.autostart, click: m => { S.autostart = m.checked; save(); app.setLoginItemSettings({ openAtLogin: m.checked }); } },
     { type: "separator" }, { label: "Keluar", click: () => app.quit() }]));
 });
-app.on("will-quit", () => { globalShortcut.unregisterAll(); sys && sys.stop(); stopNotif(); phoneStop(); });
+app.on("will-quit", () => { if (S.hideTaskbar) sys.taskbar(false); globalShortcut.unregisterAll(); sys && sys.stop(); stopNotif(); phoneStop(); });
 app.on("window-all-closed", () => app.quit());

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id" data-theme="kopi"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' file: blob:; script-src 'self'">
-<link rel="stylesheet" href="style.css"><title>Atol</title></head>
+<link rel="stylesheet" href="style.css"><title>Luti'o</title></head>
 <body>
 <div id="isl">
   <div class="pg" id="pgPill"><div class="pill"><span class="rb" id="rb"><i></i><i></i></span><span id="pillTxt"></span><button id="pillMic" class="mic" hidden title="Mic">●</button><span id="dots"></span></div></div>
@@ -23,6 +23,7 @@
     </section>
     <section class="pane scroll" data-t="day">
       <div class="row"><div class="g"><b id="dDate"></b><small id="dHol"></small></div><div class="wx" id="dWx"></div></div>
+      <div id="dCal"></div>
       <div class="row"><input id="tdIn" class="in" placeholder="Tugas baru…"><input id="tdTime" type="time" class="in sm"><button class="b" id="tdAdd">+</button></div>
       <div id="tdList"></div>
       <div class="row water"><b>💧</b><div class="g"><div class="bar"><i id="wBar"></i></div><small id="wTxt"></small></div><button class="b ghost" data-w="250">+250</button><button class="b ghost" data-w="500">+500</button><button class="x" data-w="reset" title="Atur ulang">↺</button></div>
@@ -37,7 +38,7 @@
     <section class="pane" data-t="clip"><div id="clList"></div></section>
     <section class="pane" data-t="ask">
       <div class="row"><select id="aMode" class="in sm"><option value="ask">Tanya</option><option value="tr">Terjemah ke</option></select><select id="aLang" class="in sm" hidden><option>Inggris</option><option>Indonesia</option><option>Jepang</option><option>Arab</option><option>Mandarin</option></select><small>Enter kirim · Shift+Enter baris baru · bisa hitung &amp; kurs (mis. 100 usd ke idr)</small></div>
-      <textarea id="aIn" class="in" rows="2" placeholder="Tanya Atol…"></textarea>
+      <textarea id="aIn" class="in" rows="2" placeholder="Tanya Luti'o…"></textarea>
       <div class="ans" id="aOut"></div>
     </section>
     <section class="pane" data-t="cap">
@@ -45,9 +46,10 @@
         <button class="cb" data-c="full"><b>▣</b>Layar penuh</button><button class="cb" data-c="area"><b>⛶</b>Pilih area</button>
         <button class="cb" data-c="ocr"><b>Aa</b>Salin teks dari layar</button><button class="cb" id="recBtn" data-c="rec"><b>●</b><span>Rekam layar</span></button>
       </div>
-      <small>Hasil tangkapan disalin ke clipboard dan disimpan di Gambar\Atol. Rekaman di Video\Atol.</small>
+      <small>Hasil tangkapan disalin ke clipboard dan disimpan di Gambar\Lutio. Rekaman di Video\Lutio.</small>
     </section>
     <section class="pane scroll" data-t="set">
+      <img class="logo" src="logo.png" alt="Luti'o">
       <div class="sg">
         <label>Bahasa<select id="sLang" class="in"><option value="id">Indonesia</option><option value="en">English</option></select></label>
         <label>Tema<select id="sTheme" class="in"><option value="kopi">Kopi</option><option value="laut">Laut</option><option value="senja">Senja</option><option value="neon">Neon</option></select></label>
@@ -58,14 +60,16 @@
         <label>Istirahat mata (mnt, 0=mati)<input id="sEye" type="number" min="0" max="180" class="in"></label>
         <label>Target minum (ml)<input id="sWG" type="number" min="500" max="6000" step="250" class="in"></label>
         <label>Ingatkan minum (mnt, 0=mati)<input id="sWM" type="number" min="0" max="240" class="in"></label>
+        <label class="full">Tautan iCal (Google Calendar → Alamat rahasia format iCal)<input id="sIcal" class="in" placeholder="https://calendar.google.com/…/basic.ics"></label>
         <label class="full">Kunci Gemini (Tanya &amp; Terjemah)<input id="sKey" type="password" class="in" placeholder="AIza…"></label>
         <label class="chk"><input type="checkbox" id="sClip"> Riwayat clipboard</label>
         <label class="chk"><input type="checkbox" id="sAuto"> Mulai bersama Windows</label>
         <label class="chk"><input type="checkbox" id="sDock"> Tampilkan dock</label>
         <label class="chk"><input type="checkbox" id="sFs"> Sembunyi saat layar penuh</label>
-        <div class="full row"><button class="b ghost" id="sAdz">Pilih suara adzan…</button><small id="sAdzN"></small></div>
+        <label class="chk"><input type="checkbox" id="sTb"> Sembunyikan taskbar Windows</label>
+        <div class="full row"><button class="b ghost" id="sAdz">Pilih suara adzan…</button><button class="b ghost" id="sAdzT">Uji</button><button class="b ghost" id="sAdzX">Hapus</button><small id="sAdzN"></small></div>
         <div class="full"><small>Aplikasi di dock</small><div id="sPins"></div><button class="b ghost" id="sPinAdd">+ Tambah aplikasi</button></div>
-        <div class="full row"><button class="b ghost" id="sQuit">Keluar Atol</button></div>
+        <div class="full row"><button class="b ghost" id="sQuit">Keluar Luti'o</button></div>
       </div>
     </section>
   </div>

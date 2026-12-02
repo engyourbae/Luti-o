@@ -1,4 +1,4 @@
-/* Atol — antarmuka pulau (final). Pegas untuk ukuran; semua tab, notifikasi, rapat, sistem, robot, i18n. */
+/* Luti'o — antarmuka pulau (final). Pegas untuk ukuran; semua tab, notifikasi, rapat, sistem, robot, i18n. */
 (() => {
   "use strict";
   const A = window.atol, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
@@ -189,13 +189,14 @@
   const rel = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}j ${m % 60}m` : `${m} ${L("mnt")}`; };
   function renderPrayer() { const day = prayDay(), nx = nextPrayer(); $("#pCity").textContent = `${(S.city || "Jakarta").replace("_", " ")} · ${L("hari ini")}`;
     $("#pList").innerHTML = day.map(x => `<div class="item ${x.n === nx.n && x.n !== "Terbit" ? "next" : ""}"><b>${L(x.n)}</b><span></span><b>${fmtH(x.h)}</b></div>`).join(""); }
-  function playAdzan() { if (S.adzanFile) { try { adz = new Audio("file:///" + S.adzanFile.replace(/\\/g, "/")); adz.play(); return true; } catch {} } beep(); return false; }
+  const adzFile = () => S.adzanFile || S.adzanDefault || "";
+  function playAdzan() { if (adzFile()) { try { adz = new Audio("file:///" + adzFile().replace(/\\/g, "/")); adz.play(); return true; } catch {} } beep(); return false; }
   const stopAdzan = () => { try { adz && adz.pause(); } catch {} adz = null; toPill(); };
   const fired = {};
   setInterval(() => {
     const now = Date.now();
     for (const x of prayDay()) { if (x.n === "Terbit") continue; const diff = x.d.getTime() - now, k = x.n + x.d.toDateString();
-      if (diff <= 0 && diff > -45000 && !fired[k]) { fired[k] = 1; if (media.playing) A.mediaCmd("playpause"); const has = S.adzanFile; notify("☾", `${L("Waktu")} ${L(x.n)}`, `${L("Saatnya sholat")} · ${fmtH(x.h)}`, has ? 60000 : 20000, has ? { t: "Hentikan", f: stopAdzan } : null, { quiet: !!has }); if (has) playAdzan(); }
+      if (diff <= 0 && diff > -45000 && !fired[k]) { fired[k] = 1; if (media.playing) A.mediaCmd("playpause"); const has = adzFile(); notify("☾", `${L("Waktu")} ${L(x.n)}`, `${L("Saatnya sholat")} · ${fmtH(x.h)}`, has ? 60000 : 20000, has ? { t: "Hentikan", f: stopAdzan } : null, { quiet: !!has }); if (has) playAdzan(); }
       if (diff <= 300000 && diff > 295000 && !fired[k + "p"]) { fired[k + "p"] = 1; notify("☾", `${L(x.n)} ${L("5 menit lagi")}`, fmtH(x.h), 6000); } }
     // pengingat tugas
     const hm = `${pad(new Date().getHours())}:${pad(new Date().getMinutes())}`;
@@ -217,6 +218,7 @@
   const moon = () => { const age = (((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588 + 29.530588) % 29.530588, ill = Math.round((1 - Math.cos(2 * Math.PI * age / 29.530588)) / 2 * 100);
     const ic = ["🌑", "🌒", "🌓", "🌔", "🌕", "🌖", "🌗", "🌘"][Math.round(age / 29.530588 * 8) % 8]; return `${ic} ${ill}%`; };
   function renderDay() {
+    renderCal();
     const now = new Date(), loc = lang === "en" ? "en-GB" : "id-ID", iso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     $("#dDate").textContent = now.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" });
     const h = hols.find(x => x.d === iso), nx = hols.find(x => x.d > iso);
@@ -231,6 +233,16 @@
   async function loadWx() { wx = await A.weather(); if (wx && wx.rainIn >= 0 && wx.rainIn <= 45 && Date.now() - rainAt > 3600000) { rainAt = Date.now(); notify("☂", L("Hujan sebentar lagi"), `~${wx.rainIn} ${L("menit lagi")}`, 8000); } if (tab === "day") renderDay(); }
   async function loadHol() { hols = await A.holidays(new Date().getFullYear()); }
   let waterT = 0; const waterReset = () => { clearInterval(waterT); if (S.waterMin > 0) waterT = setInterval(() => { const h = new Date().getHours(); if (h >= 8 && h < 21 && water() < (S.waterGoal || 2000)) notify("💧", L("Minum dulu"), `${L("Sudah")} ${water()} / ${S.waterGoal || 2000} ml`, 9000, { t: "+250", f: () => { setWater(water() + 250); toPill(); } }); }, S.waterMin * 60000); };
+
+  /* ---------- agenda iCal ---------- */
+  let cal = [];
+  const fmtEv = e => { const d = new Date(e.start), t0 = new Date(); t0.setHours(0, 0, 0, 0); const day = Math.floor((d - t0) / 864e5), loc = lang === "en" ? "en-GB" : "id-ID";
+    return (day <= 0 ? "" : day === 1 ? (lang === "en" ? "Tomorrow " : "Besok ") : d.toLocaleDateString(loc, { weekday: "short", day: "numeric" }) + " ") + (e.all ? (lang === "en" ? "All day" : "Seharian") : `${pad(d.getHours())}:${pad(d.getMinutes())}`); };
+  const renderCal = () => { $("#dCal").innerHTML = cal.slice(0, 4).map(e => `<div class="item"><span>📅 ${esc(e.title)}</span><small>${fmtEv(e)}</small></div>`).join(""); };
+  async function loadCal() { if (!S.icalUrl) { cal = []; return renderCal(); } const r = await A.calGet(); cal = (r.ev || []).filter(e => e.end > Date.now()); renderCal(); }
+  setInterval(() => { const now = Date.now(); cal.forEach(e => { if (e.all) return; const d = e.start - now, k = "ev" + e.start + e.title;
+    if (d > 0 && d <= 600000 && !fired[k]) { fired[k] = 1; notify("📅", e.title, `${Math.max(1, Math.round(d / 60000))} ${L("menit lagi")}`, 12000); } }); }, 5000);
+  setInterval(loadCal, 10 * 60000);
 
   /* ---------- istirahat mata ---------- */
   let eyeT = 0; const eyeReset = () => { clearInterval(eyeT); if (S.eyeMin > 0) eyeT = setInterval(() => { if (!focusMode) notify("◔", L("Istirahat mata"), L("Lihat objek jauh selama 20 detik"), 20000); }, S.eyeMin * 60000); };
@@ -267,7 +279,7 @@
     const all = `${n.title}\n${n.body}`, otp = /(?:kode|code|otp|verifikasi|verification|pin|passcode)\D{0,30}(\d{4,8})|(\d{4,8})\D{0,30}(?:adalah kode|is your|kode)/i.exec(all), code = otp && (otp[1] || otp[2]);
     const ico = (n.app || "?").trim().charAt(0).toUpperCase();
     if (code) notify("✉", `${L("Kode")} ${code}`, `${n.app} · ${n.title}`, 12000, { t: "Salin", f: () => { A.clipCopy(code); toPill(); } });
-    else notify(ico, n.title || n.app, `${n.app}${n.body ? " · " + n.body : ""}`, 7000, null, { expand: true });
+    else notify(ico, n.title || n.app, `${n.app}${n.body ? " · " + n.body : ""}`, 7000, n.appId ? { t: "Buka", f: () => { A.appOpen(n.appId); toPill(); } } : null, { expand: true });
   });
   A.onBt(d => notify("🎧", `${d.name} ${L("tersambung")}`, `🔋 ${d.battery}%`, 5000));
   A.onDl(d => { if (d.done) { dl = null; notify("⬇", L("Unduhan selesai"), d.name, 6000); } else if (d.none) { if (dl) { dl = null; pillKey = ""; renderPill(); } } else { dl = d; renderPill(); } });
@@ -275,7 +287,7 @@
 
   /* ---------- tanya, terjemah, hitung, kurs ---------- */
   const aIn = $("#aIn"), aOut = $("#aOut");
-  $("#aMode").onchange = e => { $("#aLang").hidden = e.target.value !== "tr"; aIn.placeholder = L(e.target.value === "tr" ? "Tempel teks untuk diterjemahkan…" : "Tanya Atol…"); };
+  $("#aMode").onchange = e => { $("#aLang").hidden = e.target.value !== "tr"; aIn.placeholder = L(e.target.value === "tr" ? "Tempel teks untuk diterjemahkan…" : "Tanya Luti'o…"); };
   const stream = r => { const w = r.split(/(\s+)/); let n = 0; aOut.textContent = ""; const id = setInterval(() => { n += 4; aOut.textContent = w.slice(0, n).join(""); if (n >= w.length) clearInterval(id); }, 28); };
   aIn.addEventListener("keydown", async e => {
     if (e.key !== "Enter" || e.shiftKey) return; e.preventDefault(); const q = aIn.value.trim(); if (!q) return; const tr = $("#aMode").value === "tr";
@@ -306,8 +318,8 @@
     const b = e.target.closest("[data-c]"); if (!b) return; const c = b.dataset.c;
     if (c === "rec") return rec ? recorder.stop() : startRec();
     toPill(); await new Promise(r => setTimeout(r, 400));
-    if (c === "full") { const f = await A.capFull(); notify("▣", L(f ? "Tangkapan layar tersalin" : "Gagal"), f ? "Pictures\\Atol" : "", 4500, f ? { t: "Buka", f: () => A.openPath(f) } : null); }
-    if (c === "area") { const f = await A.capArea(); if (f) notify("⛶", L("Tangkapan layar tersalin"), "Pictures\\Atol", 4500, { t: "Buka", f: () => A.openPath(f) }); }
+    if (c === "full") { const f = await A.capFull(); notify("▣", L(f ? "Tangkapan layar tersalin" : "Gagal"), f ? "Pictures\\Lutio" : "", 4500, f ? { t: "Buka", f: () => A.openPath(f) } : null); }
+    if (c === "area") { const f = await A.capArea(); if (f) notify("⛶", L("Tangkapan layar tersalin"), "Pictures\\Lutio", 4500, { t: "Buka", f: () => A.openPath(f) }); }
     if (c === "ocr") { const t = await A.capOcr(); if (t !== null) notify("Aa", L(t ? "Teks tersalin" : "Tidak ada teks"), (t || "").slice(0, 120), 5000); }
   });
   $("#pillTxt").addEventListener("click", () => { if (rec) recorder.stop(); });
@@ -335,7 +347,11 @@
   bind("#sKey", "geminiKey", e => e.value.trim()); bind("#sEye", "eyeMin", e => +e.value || 0, eyeReset);
   bind("#sWG", "waterGoal", e => +e.value || 2000, renderDay); bind("#sWM", "waterMin", e => +e.value || 0, waterReset);
   bind("#sClip", "clipOn", e => e.checked, renderClip); bind("#sAuto", "autostart", e => e.checked); bind("#sDock", "dockOn", e => e.checked); bind("#sFs", "hideFs", e => e.checked);
-  $("#sAdz").onclick = async () => { const f = await A.pickAdzan(); if (f) { S.adzanFile = f; A.set({ adzanFile: f }); $("#sAdzN").textContent = base(f); } };
+  const adzName = () => ($("#sAdzN").textContent = S.adzanFile ? base(S.adzanFile) : S.adzanDefault ? "(bawaan)" : "");
+  $("#sAdz").onclick = async () => { const f = await A.pickAdzan(); if (f) { S.adzanFile = f; A.set({ adzanFile: f }); adzName(); } };
+  $("#sAdzX").onclick = () => { S.adzanFile = ""; A.set({ adzanFile: "" }); adzName(); };
+  $("#sAdzT").onclick = () => { if (adz) { try { adz.pause(); } catch {} adz = null; } else playAdzan(); };
+  bind("#sIcal", "icalUrl", e => e.value.trim(), loadCal); bind("#sTb", "hideTaskbar", e => e.checked);
   const setPins = async () => { const l = await A.pinList(); $("#sPins").innerHTML = l.map((p, i) => `<div class="item"><span>${esc(p.name)}</span><button class="x" data-i="${i}">✕</button></div>`).join(""); };
   $("#sPins").addEventListener("click", async e => { const b = e.target.closest("[data-i]"); if (b) { await A.pinRemove(+b.dataset.i); setPins(); } });
   $("#sPinAdd").onclick = async () => { await A.pinAdd(); setPins(); };
@@ -345,9 +361,9 @@
   (async () => {
     S = await A.get(); lang = S.lang || "id";
     $("#sLang").value = lang; $("#sTheme").value = S.theme; $("#sShape").value = S.shape; $("#sSize").value = S.size; $("#sSizeO").textContent = S.size + "%"; $("#sCity").value = S.city; $("#sKey").value = S.geminiKey || "";
-    $("#sEye").value = S.eyeMin; $("#sWG").value = S.waterGoal; $("#sWM").value = S.waterMin; $("#sClip").checked = S.clipOn; $("#sAuto").checked = !!S.autostart; $("#sDock").checked = S.dockOn; $("#sFs").checked = S.hideFs; $("#sAdzN").textContent = S.adzanFile ? base(S.adzanFile) : "";
+    $("#sEye").value = S.eyeMin; $("#sWG").value = S.waterGoal; $("#sWM").value = S.waterMin; $("#sClip").checked = S.clipOn; $("#sAuto").checked = !!S.autostart; $("#sDock").checked = S.dockOn; $("#sFs").checked = S.hideFs; adzName(); $("#sIcal").value = S.icalUrl || ""; $("#sTb").checked = !!S.hideTaskbar;
     $("#sMon").innerHTML = (await A.monitors()).map((m, i) => `<option value="${i}">${m}</option>`).join(""); $("#sMon").value = S.monitor;
-    shelf = S.shelf || []; A.shelfSet(shelf); clip = await A.clipGet(); applyStyle(); eyeReset(); waterReset(); tPre(); tDraw(); loadWx(); loadHol(); setInterval(loadWx, 15 * 60000);
+    shelf = S.shelf || []; A.shelfSet(shelf); clip = await A.clipGet(); applyStyle(); eyeReset(); waterReset(); tPre(); tDraw(); loadWx(); loadHol(); loadCal(); setInterval(loadWx, 15 * 60000);
     if (lang !== "id") applyLang(); renderPill(); goto(pillW, 36); show("pill"); winSize(420, 60);
   })();
 })();

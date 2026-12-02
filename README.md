@@ -1,10 +1,10 @@
-# Atol (app Windows)
+# Luti'o (app Windows)
 Pulau kecil di atas layar + dock. Lihat daftar fitur di bawah.
 
 ## Bangun
     npm install
     npm start       # coba langsung (Windows)
-    npm run dist    # dist/Atol-*-nsis.exe + portable
+    npm run dist    # dist/Lutio-*-nsis.exe + portable
 Tanpa Windows: push ke GitHub → Actions → "Build Windows" → Run workflow → unduh artifact.
 
 ## Fitur
