@@ -360,6 +360,13 @@
   A.onAppMode(m => { appMode = m; applyStyle(); pillKey = ""; if (mode === "pill") goto(pw(), ph()); renderPill(); });
   A.onFs(v => { fsMode = v; if (v && mode !== "pill") toPill(); pillKey = ""; renderPill(); applyStyle(); });
   A.onAdzanTest(() => { if (adz) { try { adz.pause(); } catch {} adz = null; } else playAdzan(); });
+  let updKey = "";
+  A.onUpdate(u => {
+    const key = u.state + (u.version || ""); if (!["ready", "available", "manual"].includes(u.state) || key === updKey) return; updKey = key;
+    if (u.state === "ready") notify("download", L("Pembaruan siap"), `Luti'o v${u.version}`, 20000, { t: "Pasang & mulai ulang", f: () => A.updInstall() });
+    else if (u.state === "available") notify("download", L("Pembaruan tersedia"), `Luti'o v${u.version}`, 15000, { t: "Unduh", f: () => { A.updDownload(); toPill(); } });
+    else notify("download", L("Pembaruan tersedia"), `Luti'o v${u.version} · ${L("Buka Pengaturan → Tentang")}`, 12000, { t: "Buka", f: () => { A.openSettings("tentang"); toPill(); } });
+  });
   const adzFileBase = () => (S.adzanFile || "").split(/[\\/]/).pop();
 
   /* ---------- mulai ---------- */

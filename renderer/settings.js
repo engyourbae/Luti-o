@@ -64,6 +64,9 @@
     ] },
     { id: "tentang", ic: "info", name: "Tentang", sub: "Versi dan pemeliharaan.", items: [
       { t: "about" },
+      { t: "update" },
+      { t: "toggle", k: "autoCheck", label: "Cek pembaruan otomatis", desc: "Memeriksa rilis terbaru saat Luti'o dibuka, lalu setiap 6 jam." },
+      { t: "toggle", k: "autoUpdate", label: "Unduh pembaruan otomatis", desc: "Pembaruan diunduh di latar belakang dan dipasang saat Anda memilih mulai ulang atau menutup Luti'o. Tidak berlaku untuk versi portable." },
       { t: "info", label: "Pintasan", desc: "Ctrl + Alt + Spasi membuka tab Tanya dari mana saja." },
       { t: "buttons", label: "Proyek", desc: "Kode dan rilis ada di GitHub.", btns: [["gh", "Buka GitHub"], ["web", "Buka situs"]] },
       { t: "buttons", label: "Atur ulang", desc: "Mengembalikan semua pengaturan ke bawaan. Tugas, shelf, dan kunci Gemini tetap ada.", btns: [["reset", "Atur ulang pengaturan", "danger"]] }
@@ -94,6 +97,7 @@
       case "info": return `<div class="row" data-s="${esc((it.label + " " + it.desc).toLowerCase())}">${lab(it)}</div>`;
       case "adzan": return row(it, `<div class="adz"><span id="adzN"></span><button class="btn" data-act="adzPick">Pilih file…</button><button class="btn ghost" data-act="adzTest">Uji</button><button class="btn ghost" data-act="adzX">Hapus</button></div>`);
       case "about": return `<div class="row about" data-s="versi tentang luti'o"><div class="logo"><span class="mark big"><i></i><i></i></span></div><div class="lab"><b>Luti'o</b><small id="aboutV">Versi …</small></div></div>`;
+      case "update": return `<div class="row upd" data-s="pembaruan update versi terbaru cek unduh pasang"><div class="lab"><b>Pembaruan</b><small id="updS">Memuat…</small><div class="pbar" id="updP" hidden><i></i></div></div><div class="ctl"><button class="btn" id="updB" data-act="updCheck">Cek pembaruan</button></div></div>`;
       case "rules": return `<div class="row stack" data-s="aplikasi aturan word excel powerpoint exe kecil sembunyi">${`<div class="lab"><b>Daftar aplikasi</b><small>Tulis nama proses, misalnya winword atau excel (tanpa .exe boleh). Kecil = kapsul mengecil, hover tetap membuka pulau. Sembunyi = pulau hilang total.</small></div>`}
         <div id="rules" class="list"></div>
         <div class="add"><input class="in" id="ruleExe" placeholder="nama proses, mis. winword" autocomplete="off" spellcheck="false"><select class="in" id="ruleMode"><option value="mini">Kecil</option><option value="hide">Sembunyi</option></select><button class="btn" data-act="ruleAdd">Tambah</button></div>
@@ -113,8 +117,25 @@
 
   async function fill() {
     const mon = $("#mon"); if (mon) { mon.innerHTML = (await window.lset.monitors()).map((m, i) => `<option value="${i}">${esc(m)}</option>`).join(""); mon.value = S.monitor; }
-    drawRules(); drawPins(); drawAdz();
+    drawRules(); drawPins(); drawAdz(); drawUpd(await window.lset.updGet());
     const i = await window.lset.info(); $("#aboutV") && ($("#aboutV").textContent = `Versi ${i.version} · Electron ${i.electron}`); $("#ver").textContent = `Versi ${i.version}`;
+  }
+  function drawUpd(u) {
+    const s = $("#updS"), b = $("#updB"), p = $("#updP"); if (!s) return; u = u || {}; let t = "", bt = "Cek pembaruan", act = "updCheck", dis = false, pc = null;
+    const cur = `Versi terpasang ${u.current || ""}`;
+    switch (u.state) {
+      case "checking": t = "Memeriksa rilis terbaru…"; bt = "Memeriksa…"; dis = true; break;
+      case "none": t = `${cur}. Sudah yang terbaru.`; break;
+      case "available": t = `Versi ${u.version} tersedia.`; bt = "Unduh sekarang"; act = "updDownload"; break;
+      case "downloading": t = `Mengunduh versi ${u.version || ""}… ${u.percent || 0}%`; bt = "Mengunduh…"; dis = true; pc = u.percent || 0; break;
+      case "ready": t = `Versi ${u.version} siap dipasang. Luti'o akan mulai ulang.`; bt = "Pasang & mulai ulang"; act = "updInstall"; break;
+      case "manual": t = `Versi ${u.version} tersedia. Versi portable perlu diunduh manual.`; bt = "Buka halaman rilis"; act = "updWeb"; break;
+      case "error": t = `Gagal memeriksa: ${u.err || "tidak diketahui"}`; break;
+      case "dev": t = `${cur}. Mode pengembangan: pembaruan nonaktif.`; dis = true; break;
+      default: t = `${cur}. ${u.portable ? "Versi portable: pembaruan harus diunduh manual." : "Belum diperiksa."}`;
+    }
+    s.textContent = t; b.textContent = bt; b.dataset.act = act; b.disabled = dis; b.classList.toggle("off", dis);
+    p.hidden = pc === null; if (pc !== null) p.firstElementChild.style.width = pc + "%";
   }
   const exeOf = x => String(x || "").trim().toLowerCase().replace(/\.exe$/, "");
   function drawRules() {
@@ -142,7 +163,8 @@
   pg.addEventListener("click", async e => {
     const c = e.target.closest("[data-card]"); if (c) { $$(`[data-card="${c.dataset.card}"]`).forEach(x => x.classList.toggle("on", x === c)); return put(c.dataset.card, c.dataset.v); }
     const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act, L = window.lset;
-    if (a === "quit") L.quit(); else if (a === "lyr") { L.lyrReset(); toast("Pergeseran lirik dihapus"); }
+    if (a === "updCheck") L.updCheck(); else if (a === "updDownload") L.updDownload(); else if (a === "updInstall") L.updInstall(); else if (a === "updWeb") L.openUrl("https://github.com/engyourbae/Luti-o/releases/latest");
+    else if (a === "quit") L.quit(); else if (a === "lyr") { L.lyrReset(); toast("Pergeseran lirik dihapus"); }
     else if (a === "gh") L.openUrl("https://github.com/engyourbae/Luti-o"); else if (a === "web") L.openUrl("https://engyourbae.github.io/Luti-o/");
     else if (a === "reset") { if (confirm("Kembalikan semua pengaturan ke bawaan?")) { S = await L.reset(); build(); toast("Pengaturan dikembalikan"); } }
     else if (a === "adzPick") { const f = await L.pickAdzan(); if (f) { put("adzanFile", f); drawAdz(); } } else if (a === "adzX") { put("adzanFile", ""); drawAdz(); } else if (a === "adzTest") L.adzanTest();
@@ -166,6 +188,7 @@
   $("#q").addEventListener("input", search);
   document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") { e.preventDefault(); $("#q").focus(); $("#q").select(); } if (e.key === "Escape" && $("#q").value) { $("#q").value = ""; search(); } });
 
+  window.lset.onUpdate(drawUpd);
   window.lset.onChanged(d => { const was = JSON.stringify(S); S = d; if (was !== JSON.stringify(S)) { drawRules(); drawAdz(); } });
   window.lset.onGoto(p => { if (PAGES.some(x => x.id === p)) { $("#q").value = ""; search(); show(p); } });
   (async () => { S = await window.lset.get(); const h = location.hash.slice(1); if (PAGES.some(x => x.id === h)) cur = h; build(); $$("[data-ic]").forEach(e => (e.innerHTML = IC(e.dataset.ic, 17))); })();

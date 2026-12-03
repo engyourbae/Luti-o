@@ -1,20 +1,11 @@
-## Luti'o v1.0.1
-
-### Perbaikan
-- Area di sekitar pulau kini bisa diklik (tombol jendela, tab, menu). Jendela pulau tembus klik, hanya kotak pulau yang menangkap mouse.
-- Animasi buka-tutup mulus: tidak ada lagi kotak abu-abu atau kedip saat pulau mengecil. Dock juga tidak lagi mengubah ukuran jendela.
-- Semua ikon memakai SVG buatan sendiri, bukan emoji bawaan sistem.
-- Taskbar yang disembunyikan benar-benar hilang dan tidak muncul saat kursor ke tepi bawah. Dipulihkan otomatis saat Luti'o ditutup.
-- Dock berada di atas taskbar, tidak menumpuk.
+## Luti'o v1.0.2
 
 ### Baru
-- Jendela Pengaturan sendiri dengan pencarian dan kategori: Umum, Tampilan, Perilaku, Aplikasi, Robot, Dock, Musik & Lirik, Rapat & Notifikasi, Hari ini, Tentang.
-- Letak pulau: kiri atas, tengah, kanan atas.
-- Kapan pulau tampil: selalu, saat ada aktivitas, atau sembunyikan.
-- Aturan per aplikasi: pulau mengecil atau sembunyi saat Word, Excel, PowerPoint, dll. aktif (bisa diatur dan ditambah).
-- Musik saat layar penuh: lirik atau judul lagu tetap tampil dan tidak bisa diklik.
-- Saklar untuk notifikasi, kode OTP, mode rapat, titik mic/kamera, tanda volume/kecerahan, peringatan baterai, dan robot.
+- **Cek pembaruan** di Pengaturan → Tentang, plus cek otomatis saat dibuka dan setiap 6 jam.
+- **Pembaruan otomatis** untuk versi installer: diunduh di latar belakang, pulau memberi tahu, lalu pilih **Pasang & mulai ulang**. Bisa dimatikan di Pengaturan.
+- Versi portable hanya memberi tahu ada versi baru dan membuka halaman rilis.
+- Menu tray: **Cek pembaruan**.
 
 ### Catatan
+- **Pasang manual sekali** dari rilis ini. Versi 1.0.0 dan 1.0.1 belum punya pembaruan otomatis. Mulai dari versi ini, pembaruan berikutnya otomatis.
 - Aplikasi belum bertanda tangan kode: SmartScreen bisa muncul. Klik **Info lebih lanjut → Tetap jalankan**.
-- Fitur native masih dalam pengujian di Windows. Laporkan masalah lewat tab Issues.

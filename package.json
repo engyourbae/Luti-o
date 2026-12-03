@@ -1,6 +1,6 @@
 {
   "name": "lutio",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Luti'o — pulau kecil di atas layar Windows",
   "main": "main.js",
   "author": {
@@ -12,8 +12,9 @@
     "dist": "electron-builder --win --x64"
   },
   "dependencies": {
-    "qrcode": "^1.5.4",
-    "better-sqlite3": "^11.7.0"
+    "better-sqlite3": "^11.7.0",
+    "electron-updater": "^6.3.9",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -64,7 +65,15 @@
     "npmRebuild": true,
     "portable": {
       "artifactName": "Lutio-Portable-${version}.${ext}"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "engyourbae",
+        "repo": "Luti-o",
+        "releaseType": "release"
+      }
+    ]
   },
   "homepage": "https://engyourbae.github.io/Luti-o/",
   "repository": {

@@ -3,17 +3,17 @@ const { spawn } = require("child_process");
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, globalShortcut, clipboard, nativeImage, session, desktopCapturer, shell, dialog } = require("electron");
 const path = require("path"), fs = require("fs"), os = require("os"), http = require("http"), crypto = require("crypto");
 const QRCode = require("qrcode");
-const ICAL = require("./lib/ical"), createSys = require("./lib/sys"), startNotif = require("./lib/notif"), cap = require("./lib/capture"), NET = require("./lib/net");
+const createUpdater = require("./lib/updater"), ICAL = require("./lib/ical"), createSys = require("./lib/sys"), startNotif = require("./lib/notif"), cap = require("./lib/capture"), NET = require("./lib/net");
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null, sys, stopNotif = () => {}, lastClip = "", curW = 640, curH = 450, dockW = 760, dockH = 290, lastSys = {};
+let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null, sys, stopNotif = () => {}, lastClip = "", curW = 640, curH = 450, dockW = 760, dockH = 290, lastSys = {}, upd;
 let hit = { x: 0, y: 0, w: 0, h: 0 }, hov = false, fsLock = false, appMode = "normal", mediaPlaying = false, lastFg = "", fsOn = false;
 const why = { fs: false, app: false }, shown = { win: true, dock: true };
 const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model: "gemini-2.0-flash", eyeMin: 20, clipOn: true, autostart: false, theme: "kopi", shape: "pill", size: 100, monitor: 0,
   dockOn: true, pinned: null, adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [],
   pos: "center", vis: "always", fsMusic: true, appRulesOn: true, appRules: [{ exe: "winword", mode: "mini" }, { exe: "excel", mode: "mini" }, { exe: "powerpnt", mode: "mini" }],
-  notifOn: true, otpOn: true, meetOn: true, dotsOn: true, osdOn: true, batOn: true, robotOn: true, prayOn: true };
+  autoCheck: true, autoUpdate: true, notifOn: true, otpOn: true, meetOn: true, dotsOn: true, osdOn: true, batOn: true, robotOn: true, prayOn: true };
 const sfile = () => path.join(app.getPath("userData"), "settings.json");
 const load = () => { try { S = { ...DEF, ...JSON.parse(fs.readFileSync(sfile(), "utf8")) }; } catch { S = { ...DEF }; } };
 const save = () => { try { fs.writeFileSync(sfile(), JSON.stringify(S, null, 1)); } catch {} };
@@ -163,6 +163,8 @@ H("settings:set", p => { Object.assign(S, p); save();
   if ("appRules" in p || "appRulesOn" in p) evalApp();
   broadcast(); return S; });
 const broadcast = () => { const d = { ...S, adzanDefault: bundledAdzan() }; send("settings:changed", d); if (setWin && !setWin.isDestroyed()) setWin.webContents.send("settings:changed", d); };
+H("update:state", () => upd.state());
+ipcMain.on("update:check", () => upd.check()); ipcMain.on("update:download", () => upd.download()); ipcMain.on("update:install", () => upd.install());
 H("app:info", () => ({ version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node }));
 H("settings:reset", () => { const keep = { geminiKey: S.geminiKey, todos: S.todos, shelf: S.shelf }; S = { ...DEF, ...keep }; save(); sys.taskbar(false); place(); placeDock(); syncDock(); evalFs(); evalApp(); broadcast(); return S; });
 ipcMain.on("lyr:reset", () => { S.lyrOff = {}; save(); broadcast(); });
@@ -216,6 +218,7 @@ app.whenReady().then(() => {
       if (d.fg !== undefined && d.fg !== lastFg) { lastFg = d.fg; evalApp(); } }
     else { if (ch === "media") { sendDock("media", d); const pl = !!d.playing; if (pl !== mediaPlaying) { mediaPlaying = pl; if (fsOn) evalFs(); } } send(ch, d); }
   });
+  upd = createUpdater({ app, settings: () => S, onState: st => { send("update:state", st); if (setWin && !setWin.isDestroyed()) setWin.webContents.send("update:state", st); } }); upd.start();
   sys.start(); if (S.hideTaskbar) setTimeout(() => { sys.taskbar(true); setTimeout(placeDock, 1200); }, 1500);
   stopNotif = startNotif(dir, t => { send("notif", t); sendDock("bounce", t.appId + " " + t.app); });
   try { globalShortcut.register("Control+Alt+Space", () => { win.focus(); send("open-ask"); }); } catch {}
@@ -223,9 +226,10 @@ app.whenReady().then(() => {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: "Buka pulau", click: () => { if (S.vis === "hidden") { S.vis = "always"; save(); applyVis(); broadcast(); } send("open-music"); } },
     { label: "Pengaturan…", click: () => openSettings() },
+    { label: "Cek pembaruan", click: () => { upd.check(); openSettings("tentang"); } },
     { label: "Dock", type: "checkbox", checked: !!S.dockOn, click: m => { S.dockOn = m.checked; save(); syncDock(); } },
     { label: "Mulai bersama Windows", type: "checkbox", checked: !!S.autostart, click: m => { S.autostart = m.checked; save(); app.setLoginItemSettings({ openAtLogin: m.checked }); } },
     { type: "separator" }, { label: "Keluar", click: () => app.quit() }]));
 });
-app.on("will-quit", () => { if (S.hideTaskbar) sys.taskbar(false, true); globalShortcut.unregisterAll(); sys && sys.stop(); stopNotif(); phoneStop(); });
+app.on("will-quit", () => { if (S.hideTaskbar) sys.taskbar(false, true); globalShortcut.unregisterAll(); upd && upd.stop(); sys && sys.stop(); stopNotif(); phoneStop(); });
 app.on("window-all-closed", () => app.quit());
