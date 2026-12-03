@@ -15,15 +15,19 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npx electron-builder --win --x64 --publish never
-      - name: Daftar hasil build
+      - name: Periksa hasil build (latest.yml wajib ada untuk pembaruan otomatis)
         shell: bash
-        run: ls -la dist
+        run: |
+          ls -la dist
+          test -f dist/latest.yml || (echo "latest.yml tidak ditemukan" && exit 1)
       - uses: actions/upload-artifact@v4
         with:
           name: Lutio-Windows
           path: |
             dist/Lutio-Setup-*.exe
+            dist/Lutio-Setup-*.exe.blockmap
             dist/Lutio-Portable-*.exe
+            dist/latest.yml
           if-no-files-found: error
       - name: Buat GitHub Release (hanya saat tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -33,4 +37,6 @@ jobs:
           body_path: RELEASE_NOTES.md
           files: |
             dist/Lutio-Setup-*.exe
+            dist/Lutio-Setup-*.exe.blockmap
             dist/Lutio-Portable-*.exe
+            dist/latest.yml
