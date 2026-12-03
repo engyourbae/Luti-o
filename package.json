@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "description": "Luti'o — pulau kecil di atas layar Windows",
   "main": "main.js",
-  "author": "Luti'o",
+  "author": {
+    "name": "Luti'o"
+  },
   "license": "MIT",
   "scripts": {
     "start": "electron .",
@@ -34,19 +36,39 @@
     ],
     "win": {
       "target": [
-        "nsis",
-        "portable"
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": true,
-      "perMachine": false
+      "perMachine": false,
+      "artifactName": "Lutio-Setup-${version}.${ext}",
+      "shortcutName": "Lutio",
+      "deleteAppDataOnUninstall": false
     },
-    "artifactName": "Lutio-${version}-${target}.${ext}",
     "asarUnpack": [
       "node_modules/better-sqlite3/**"
     ],
-    "npmRebuild": true
+    "npmRebuild": true,
+    "portable": {
+      "artifactName": "Lutio-Portable-${version}.${ext}"
+    }
+  },
+  "homepage": "https://engyourbae.github.io/Luti-o/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/engyourbae/Luti-o.git"
   }
 }
