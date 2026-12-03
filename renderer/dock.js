@@ -7,14 +7,14 @@
   async function build() {
     items = await D.list(); el.innerHTML = ""; nodes = []; sp = [];
     const mk = it => { const d = document.createElement("div"); d.className = "ic" + (it.music ? " mus" : "");
-      if (it.music) d.innerHTML = `♪<svg viewBox="0 0 44 44"><circle class="b" cx="22" cy="22" r="20"/><circle class="f" cx="22" cy="22" r="20" stroke-dasharray="125.7" stroke-dashoffset="125.7"/></svg>`;
+      if (it.music) d.innerHTML = `<svg class="nt" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><svg viewBox="0 0 44 44"><circle class="b" cx="22" cy="22" r="20"/><circle class="f" cx="22" cy="22" r="20" stroke-dasharray="125.7" stroke-dashoffset="125.7"/></svg>`;
       else d.innerHTML = `<img src="${it.icon}" alt="">`;
       d.title = it.name; d.onclick = () => it.music ? D.music() : D.launch(it.id); el.appendChild(d); nodes.push(d); sp.push(new Spr(BASE)); };
     items.forEach((it, i) => { mk(it); if (it.music && items.length > 1) { const s = document.createElement("div"); s.className = "sep"; el.appendChild(s); } });
     paint(); fit(); status();
   }
   const paint = () => nodes.forEach((n, i) => { n.style.width = n.style.height = sp[i].x + "px"; });
-  let lw = 0; const fit = () => requestAnimationFrame(() => { const w = Math.ceil(el.getBoundingClientRect().width) + 140; if (Math.abs(w - lw) > 3) { lw = w; D.size(w, 150); } });
+  const fit = () => {};
   const status = () => nodes.forEach((n, i) => n.classList.toggle("on", !items[i].music && procs.includes(ID(items[i]))));
   const tick = ts => { const dt = Math.min(.04, (ts - last) / 1000); last = ts; const a = sp.map(s => s.step(dt)).some(Boolean); paint(); fit(); raf = a ? requestAnimationFrame(tick) : 0; };
   const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };

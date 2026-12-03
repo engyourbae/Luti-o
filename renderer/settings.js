@@ -1,0 +1,172 @@
+// Luti'o — jendela pengaturan (kode & tampilan sendiri). Halaman dirakit dari skema; perubahan langsung tersimpan & diterapkan ke pulau.
+(() => {
+  "use strict";
+  const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const CITY = { Jakarta: [-6.2088, 106.8456], Bandung: [-6.9175, 107.6191], Surabaya: [-7.2575, 112.7521], Semarang: [-6.9667, 110.4167], Yogyakarta: [-7.7956, 110.3695], Medan: [3.5952, 98.6722], Palembang: [-2.9761, 104.7754], Makassar: [-5.1477, 119.4327], Pontianak: [-0.0263, 109.3425], Banjarmasin: [-3.3186, 114.5944], Balikpapan: [-1.2379, 116.8529], Denpasar: [-8.6705, 115.2126], Manado: [1.4748, 124.8421], Padang: [-0.9471, 100.4172], Pekanbaru: [0.5071, 101.4478], Batam: [1.0456, 104.0305], Bandar_Lampung: [-5.3971, 105.2668], Malang: [-7.9666, 112.6326], Aceh: [5.5483, 95.3238], Jayapura: [-2.5337, 140.7181], Kuala_Lumpur: [3.139, 101.6869], Mataram: [-8.5833, 116.1167], Kupang: [-10.1772, 123.607], Ambon: [-3.6954, 128.1814], Samarinda: [-0.5022, 117.1536] };
+  const PRESET = [["Word", "winword"], ["Excel", "excel"], ["PowerPoint", "powerpnt"], ["Outlook", "outlook"], ["OneNote", "onenote"], ["Photoshop", "photoshop"]];
+  const THEMES = [["kopi", "Kopi", "#0c0b0a", "#ffb37a"], ["laut", "Laut", "#04141a", "#5ff0d4"], ["senja", "Senja", "#1a0a14", "#ffb347"], ["neon", "Neon", "#05030c", "#3dffe0"]];
+  const prevPos = p => `<span class="scr"><i class="pl ${p}"></i></span>`;
+
+  /* skema: t = jenis kontrol */
+  const PAGES = [
+    { id: "umum", ic: "sliders", name: "Umum", sub: "Bahasa, layar, dan akun layanan.", items: [
+      { t: "select", k: "lang", label: "Bahasa", desc: "Bahasa tampilan pulau.", opts: [["id", "Indonesia"], ["en", "English"]] },
+      { t: "toggle", k: "autostart", label: "Mulai bersama Windows", desc: "Pulau langsung muncul setelah masuk Windows." },
+      { t: "monitor", k: "monitor", label: "Monitor", desc: "Layar tempat pulau dan dock tampil." },
+      { t: "toggle", k: "clipOn", label: "Riwayat clipboard", desc: "Simpan 30 salinan terakhir di tab Klip. Hanya di komputer ini." },
+      { t: "password", k: "geminiKey", label: "Kunci Gemini", desc: "Untuk tab Tanya & Terjemah. Gratis di aistudio.google.com. Disimpan lokal.", ph: "AIza…", stack: true },
+      { t: "buttons", label: "Keluar", desc: "Menutup Luti'o dan mengembalikan taskbar.", btns: [["quit", "Keluar dari Luti'o", "danger"]] }
+    ] },
+    { id: "tampilan", ic: "palette", name: "Tampilan", sub: "Warna, bentuk, ukuran, dan letak pulau.", items: [
+      { t: "cards", k: "theme", label: "Tema", cols: 4, opts: THEMES.map(([v, n, a, b]) => [v, n, `<span class="sw2"><i style="background:${a}"></i><i style="background:${b}"></i></span>`]) },
+      { t: "cards", k: "shape", label: "Bentuk", cols: 2, opts: [["pill", "Kapsul", '<span class="shp pill"></span>'], ["notch", "Notch", '<span class="shp notch"></span>']] },
+      { t: "range", k: "size", label: "Ukuran pulau", desc: "Skala seluruh pulau, 75–130%.", min: 75, max: 130, step: 5, unit: "%" },
+      { t: "cards", k: "pos", label: "Letak pulau", desc: "Kiri atau kanan membantu menjauh dari judul dokumen dan tab.", cols: 3, opts: [["left", "Kiri atas", prevPos("l")], ["center", "Tengah", prevPos("c")], ["right", "Kanan atas", prevPos("r")]] }
+    ] },
+    { id: "perilaku", ic: "pointer", name: "Perilaku", sub: "Kapan pulau tampil dan bagaimana ia bersikap.", items: [
+      { t: "cards", k: "vis", label: "Kapan pulau tampil", cols: 3, opts: [["always", "Selalu tampil", '<small>Pulau selalu ada di layar.</small>'], ["activity", "Saat ada aktivitas", '<small>Muncul saat ada musik, timer, atau notifikasi.</small>'], ["hidden", "Sembunyikan", '<small>Pulau hilang. Buka lewat ikon tray.</small>']] },
+      { t: "toggle", k: "hideFs", label: "Sembunyi saat layar penuh", desc: "Pulau dan dock hilang saat game atau video layar penuh." },
+      { t: "toggle", k: "fsMusic", label: "Musik saat layar penuh", desc: "Saat layar penuh dan ada musik, pulau tetap menampilkan lirik atau judul lagu. Tidak bisa diklik, jadi game tidak terganggu. Game perlu mode borderless." },
+      { t: "toggle", k: "hideTaskbar", label: "Sembunyikan taskbar Windows", desc: "Taskbar benar-benar hilang dan tidak muncul lagi saat kursor ke tepi bawah. Dikembalikan otomatis saat Luti'o ditutup." }
+    ] },
+    { id: "aplikasi", ic: "apps", name: "Aplikasi", sub: "Perkecil atau sembunyikan pulau saat aplikasi tertentu aktif.", items: [
+      { t: "toggle", k: "appRulesOn", label: "Aktifkan aturan per aplikasi", desc: "Pulau mengecil atau sembunyi saat jendela aplikasi di bawah sedang aktif, agar tidak mengganggu pekerjaan." },
+      { t: "rules" }
+    ] },
+    { id: "robot", ic: "robot", name: "Robot", sub: "Robot kecil di pulau yang berubah suasana.", items: [
+      { t: "toggle", k: "robotOn", label: "Tampilkan robot", desc: "Matanya berkedip, melompat saat musik, marah saat baterai lemah, dan mengantuk larut malam." },
+      { t: "number", k: "eyeMin", label: "Istirahat mata", desc: "Pengingat setiap sekian menit. 0 untuk mati.", min: 0, max: 180, unit: "mnt" }
+    ] },
+    { id: "dock", ic: "dock", name: "Dock", sub: "Dock aplikasi di tepi bawah layar.", items: [
+      { t: "toggle", k: "dockOn", label: "Tampilkan dock", desc: "Ikon membesar saat didekati, titik untuk aplikasi yang terbuka, dan pratinjau jendela." },
+      { t: "pins" }
+    ] },
+    { id: "musik", ic: "music", name: "Musik & Lirik", sub: "Lirik sinkron dari LRCLIB untuk lagu yang sedang diputar.", items: [
+      { t: "buttons", label: "Pergeseran lirik", desc: "Geser waktu lirik per lagu lewat tombol − dan + di tab Musik. Hapus semua pergeseran yang tersimpan.", btns: [["lyr", "Hapus semua pergeseran"]] },
+      { t: "info", label: "Gestur di pulau", desc: "Scroll di kapsul untuk volume. Klik dua kali untuk putar atau jeda. Klik baris lirik untuk loncat ke bagian itu." }
+    ] },
+    { id: "rapat", ic: "bell", name: "Rapat & Notifikasi", sub: "Apa saja yang boleh tampil di pulau.", items: [
+      { t: "toggle", k: "notifOn", label: "Notifikasi Windows di pulau", desc: "Tampil di pulau dengan tombol Buka ke aplikasinya." },
+      { t: "toggle", k: "otpOn", label: "Kode OTP satu klik", desc: "Kode verifikasi dari notifikasi bisa disalin dengan satu klik." },
+      { t: "toggle", k: "meetOn", label: "Mode rapat", desc: "Deteksi Zoom, Teams, dan Meet, dengan tombol mic di kapsul." },
+      { t: "toggle", k: "dotsOn", label: "Titik mikrofon dan kamera", desc: "Penanda saat mikrofon atau kamera sedang dipakai." },
+      { t: "toggle", k: "osdOn", label: "Tanda Caps Lock, volume, kecerahan", desc: "Pemberitahuan singkat saat berubah." },
+      { t: "toggle", k: "batOn", label: "Peringatan baterai lemah", desc: "Muncul di 20% dan 10% saat tidak mengisi daya." }
+    ] },
+    { id: "hariini", ic: "sun", name: "Hari ini", sub: "Kota, sholat, minum, dan agenda.", items: [
+      { t: "city", k: "city", label: "Kota", desc: "Untuk jadwal sholat dan cuaca." },
+      { t: "toggle", k: "prayOn", label: "Hitung mundur sholat di kapsul", desc: "Satu jam sebelum waktu sholat, kapsul menampilkan sisa waktunya." },
+      { t: "adzan", label: "Suara adzan", desc: "Musik otomatis berhenti saat adzan. Tanpa file, hanya bunyi bip." },
+      { t: "number", k: "waterGoal", label: "Target minum", desc: "Target harian.", min: 500, max: 6000, step: 250, unit: "ml" },
+      { t: "number", k: "waterMin", label: "Ingatkan minum", desc: "Setiap sekian menit antara 08.00 dan 21.00. 0 untuk mati.", min: 0, max: 240, unit: "mnt" },
+      { t: "text", k: "icalUrl", label: "Tautan iCal", desc: "Google Calendar → Setelan → Alamat rahasia dalam format iCal. Agenda tampil di tab Hari.", ph: "https://calendar.google.com/…/basic.ics", stack: true }
+    ] },
+    { id: "tentang", ic: "info", name: "Tentang", sub: "Versi dan pemeliharaan.", items: [
+      { t: "about" },
+      { t: "info", label: "Pintasan", desc: "Ctrl + Alt + Spasi membuka tab Tanya dari mana saja." },
+      { t: "buttons", label: "Proyek", desc: "Kode dan rilis ada di GitHub.", btns: [["gh", "Buka GitHub"], ["web", "Buka situs"]] },
+      { t: "buttons", label: "Atur ulang", desc: "Mengembalikan semua pengaturan ke bawaan. Tugas, shelf, dan kunci Gemini tetap ada.", btns: [["reset", "Atur ulang pengaturan", "danger"]] }
+    ] }
+  ];
+
+  let S = {}, cur = "umum", saveT = {};
+  const val = k => S[k];
+  const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 1300); };
+  const put = (k, v, quiet) => { S[k] = v; window.lset.set({ [k]: v }); if (!quiet) toast("Tersimpan"); };
+  const putSoon = (k, v) => { S[k] = v; clearTimeout(saveT[k]); saveT[k] = setTimeout(() => { window.lset.set({ [k]: v }); toast("Tersimpan"); }, 450); };
+
+  const lab = (it, key) => `<div class="lab"><b>${esc(it.label)}</b>${it.desc ? `<small>${esc(it.desc)}</small>` : ""}</div>`;
+  const row = (it, ctl, extra = "") => `<div class="row${it.stack ? " stack" : ""}${extra}" data-s="${esc((it.label + " " + (it.desc || "")).toLowerCase())}">${lab(it)}<div class="ctl">${ctl}</div></div>`;
+
+  function render(it) {
+    const k = it.k, v = val(k);
+    switch (it.t) {
+      case "toggle": return row(it, `<label class="sw"><input type="checkbox" data-k="${k}" ${v ? "checked" : ""}><i></i></label>`);
+      case "select": return row(it, `<select class="in" data-k="${k}">${it.opts.map(([a, b]) => `<option value="${a}" ${a === v ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`);
+      case "city": return row(it, `<select class="in" data-k="city">${Object.keys(CITY).map(c => `<option value="${c}" ${c === v ? "selected" : ""}>${c.replace("_", " ")}</option>`).join("")}</select>`);
+      case "monitor": return row(it, `<select class="in" data-k="monitor" id="mon"></select>`);
+      case "range": return row(it, `<div class="rg"><input type="range" data-k="${k}" min="${it.min}" max="${it.max}" step="${it.step}" value="${v}"><output>${v}${it.unit}</output></div>`);
+      case "number": return row(it, `<div class="num"><input class="in" type="number" data-k="${k}" min="${it.min}" max="${it.max}" step="${it.step || 1}" value="${v}"><span>${it.unit}</span></div>`);
+      case "text": case "password": return row(it, `<input class="in" type="${it.t}" data-k="${k}" value="${esc(v || "")}" placeholder="${esc(it.ph || "")}" autocomplete="off" spellcheck="false">`);
+      case "cards": return `<div class="row stack" data-s="${esc((it.label + " " + (it.desc || "") + " " + it.opts.map(o => o[1]).join(" ")).toLowerCase())}">${lab(it)}<div class="cards c${it.cols}">${it.opts.map(([a, b, pv]) => `<button class="card${a === v ? " on" : ""}" data-card="${k}" data-v="${a}">${pv.startsWith("<small") ? `<b>${esc(b)}</b>${pv}` : `${pv}<b>${esc(b)}</b>`}<i class="tick">${IC("check", 13)}</i></button>`).join("")}</div></div>`;
+      case "buttons": return row(it, it.btns.map(([id, t, c]) => `<button class="btn ${c || ""}" data-act="${id}">${esc(t)}</button>`).join(""));
+      case "info": return `<div class="row" data-s="${esc((it.label + " " + it.desc).toLowerCase())}">${lab(it)}</div>`;
+      case "adzan": return row(it, `<div class="adz"><span id="adzN"></span><button class="btn" data-act="adzPick">Pilih file…</button><button class="btn ghost" data-act="adzTest">Uji</button><button class="btn ghost" data-act="adzX">Hapus</button></div>`);
+      case "about": return `<div class="row about" data-s="versi tentang luti'o"><div class="logo"><span class="mark big"><i></i><i></i></span></div><div class="lab"><b>Luti'o</b><small id="aboutV">Versi …</small></div></div>`;
+      case "rules": return `<div class="row stack" data-s="aplikasi aturan word excel powerpoint exe kecil sembunyi">${`<div class="lab"><b>Daftar aplikasi</b><small>Tulis nama proses, misalnya winword atau excel (tanpa .exe boleh). Kecil = kapsul mengecil, hover tetap membuka pulau. Sembunyi = pulau hilang total.</small></div>`}
+        <div id="rules" class="list"></div>
+        <div class="add"><input class="in" id="ruleExe" placeholder="nama proses, mis. winword" autocomplete="off" spellcheck="false"><select class="in" id="ruleMode"><option value="mini">Kecil</option><option value="hide">Sembunyi</option></select><button class="btn" data-act="ruleAdd">Tambah</button></div>
+        <div class="chips">${PRESET.map(([n, e]) => `<button class="chip" data-act="rulePre" data-exe="${e}">${IC("plus", 12)}${n}</button>`).join("")}</div></div>`;
+      case "pins": return `<div class="row stack" data-s="aplikasi dock sematkan ikon"><div class="lab"><b>Aplikasi di dock</b><small>Ikon yang selalu tampil di dock.</small></div><div id="pins" class="list"></div><div class="add"><button class="btn" data-act="pinAdd">${IC("plus", 14)} Tambah aplikasi…</button></div></div>`;
+    }
+    return "";
+  }
+
+  function build() {
+    $("#nav").innerHTML = PAGES.map(p => `<button data-p="${p.id}">${IC(p.ic, 18)}<span>${p.name}</span></button>`).join("");
+    $("#pages").innerHTML = PAGES.map(p => `<section data-p="${p.id}"><header><h1>${p.name}</h1><p>${p.sub}</p></header><div class="grp">${p.items.map(render).join("")}</div></section>`).join("");
+    $$("[data-ic]").forEach(e => (e.innerHTML = IC(e.dataset.ic, 17)));
+    show(cur); fill();
+  }
+  function show(id) { cur = id; $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.p === id)); $$("#pages section").forEach(s => (s.hidden = s.dataset.p !== id)); $("main").scrollTop = 0; }
+
+  async function fill() {
+    const mon = $("#mon"); if (mon) { mon.innerHTML = (await window.lset.monitors()).map((m, i) => `<option value="${i}">${esc(m)}</option>`).join(""); mon.value = S.monitor; }
+    drawRules(); drawPins(); drawAdz();
+    const i = await window.lset.info(); $("#aboutV") && ($("#aboutV").textContent = `Versi ${i.version} · Electron ${i.electron}`); $("#ver").textContent = `Versi ${i.version}`;
+  }
+  const exeOf = x => String(x || "").trim().toLowerCase().replace(/\.exe$/, "");
+  function drawRules() {
+    const l = $("#rules"); if (!l) return; const rs = S.appRules || [];
+    l.innerHTML = rs.length ? rs.map((r, i) => `<div class="li"><span class="ex">${IC("apps", 15)}<b>${esc(r.exe)}</b><em>.exe</em></span><select class="in sm" data-rule="${i}"><option value="mini" ${r.mode === "mini" ? "selected" : ""}>Kecil</option><option value="hide" ${r.mode === "hide" ? "selected" : ""}>Sembunyi</option></select><button class="ix" data-act="ruleDel" data-i="${i}" title="Hapus">${IC("trash", 15)}</button></div>`).join("") : `<div class="empty">Belum ada aturan.</div>`;
+  }
+  async function drawPins() { const l = $("#pins"); if (!l) return; const p = await window.lset.pinList(); l.innerHTML = p.length ? p.map((x, i) => `<div class="li"><span class="ex">${IC("apps", 15)}<b>${esc(x.name)}</b></span><button class="ix" data-act="pinDel" data-i="${i}" title="Hapus">${IC("trash", 15)}</button></div>`).join("") : `<div class="empty">Dock kosong.</div>`; }
+  const base = p => String(p || "").split(/[\\/]/).pop();
+  const drawAdz = () => { const e = $("#adzN"); if (e) e.textContent = S.adzanFile ? base(S.adzanFile) : S.adzanDefault ? "Bawaan" : "Belum ada"; };
+  const saveRules = r => { S.appRules = r; window.lset.set({ appRules: r }); drawRules(); toast("Tersimpan"); };
+
+  /* ---- peristiwa ---- */
+  $("#nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { $("#q").value = ""; search(); show(b.dataset.p); } });
+  const pg = $("#pages");
+  pg.addEventListener("change", e => {
+    const t = e.target, k = t.dataset.k, r = t.dataset.rule; if (r !== undefined) { const rs = S.appRules.map(x => ({ ...x })); rs[+r].mode = t.value; return saveRules(rs); } if (!k) return;
+    if (t.type === "checkbox") return put(k, t.checked);
+    if (t.type === "range") return put(k, +t.value);
+    if (t.type === "number") { const n = Math.min(+t.max, Math.max(+t.min, +t.value || 0)); t.value = n; return put(k, n); }
+    if (k === "monitor") return put(k, +t.value);
+    if (k === "city") { const c = CITY[t.value]; S.city = t.value; S.lat = c[0]; S.lng = c[1]; window.lset.set({ city: t.value, lat: c[0], lng: c[1] }); return toast("Tersimpan"); }
+    put(k, t.value);
+  });
+  pg.addEventListener("input", e => { const t = e.target; if (t.type === "range") { t.nextElementSibling.textContent = t.value + "%"; S[t.dataset.k] = +t.value; window.lset.set({ [t.dataset.k]: +t.value }); } else if (t.type === "text" || t.type === "password") putSoon(t.dataset.k, t.value.trim()); });
+  pg.addEventListener("click", async e => {
+    const c = e.target.closest("[data-card]"); if (c) { $$(`[data-card="${c.dataset.card}"]`).forEach(x => x.classList.toggle("on", x === c)); return put(c.dataset.card, c.dataset.v); }
+    const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act, L = window.lset;
+    if (a === "quit") L.quit(); else if (a === "lyr") { L.lyrReset(); toast("Pergeseran lirik dihapus"); }
+    else if (a === "gh") L.openUrl("https://github.com/engyourbae/Luti-o"); else if (a === "web") L.openUrl("https://engyourbae.github.io/Luti-o/");
+    else if (a === "reset") { if (confirm("Kembalikan semua pengaturan ke bawaan?")) { S = await L.reset(); build(); toast("Pengaturan dikembalikan"); } }
+    else if (a === "adzPick") { const f = await L.pickAdzan(); if (f) { put("adzanFile", f); drawAdz(); } } else if (a === "adzX") { put("adzanFile", ""); drawAdz(); } else if (a === "adzTest") L.adzanTest();
+    else if (a === "pinAdd") { await L.pinAdd(); drawPins(); } else if (a === "pinDel") { await L.pinRemove(+b.dataset.i); drawPins(); }
+    else if (a === "ruleDel") saveRules((S.appRules || []).filter((_, i) => i !== +b.dataset.i));
+    else if (a === "ruleAdd" || a === "rulePre") {
+      const exe = exeOf(a === "rulePre" ? b.dataset.exe : $("#ruleExe").value), mode = a === "rulePre" ? "mini" : $("#ruleMode").value;
+      if (!/^[\w.\- ]{1,60}$/.test(exe)) return toast("Nama proses tidak valid");
+      const rs = (S.appRules || []).filter(r => exeOf(r.exe) !== exe).concat({ exe, mode }); $("#ruleExe") && ($("#ruleExe").value = ""); saveRules(rs);
+    }
+  });
+  pg.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "ruleExe") $('[data-act="ruleAdd"]').click(); });
+
+  /* ---- cari ---- */
+  function search() {
+    const q = $("#q").value.trim().toLowerCase(); let any = false;
+    if (!q) { $$(".row").forEach(r => (r.hidden = false)); $$("#pages section").forEach(s => { s.hidden = s.dataset.p !== cur; s.classList.remove("srch"); }); $("#none").hidden = true; return; }
+    $$("#pages section").forEach(s => { let n = 0; $$(".row", s).forEach(r => { const m = (r.dataset.s || "").includes(q); r.hidden = !m; if (m) n++; }); s.hidden = !n; s.classList.add("srch"); if (n) any = true; });
+    $$("#nav button").forEach(b => b.classList.remove("on")); $("#none").hidden = any;
+  }
+  $("#q").addEventListener("input", search);
+  document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") { e.preventDefault(); $("#q").focus(); $("#q").select(); } if (e.key === "Escape" && $("#q").value) { $("#q").value = ""; search(); } });
+
+  window.lset.onChanged(d => { const was = JSON.stringify(S); S = d; if (was !== JSON.stringify(S)) { drawRules(); drawAdz(); } });
+  window.lset.onGoto(p => { if (PAGES.some(x => x.id === p)) { $("#q").value = ""; search(); show(p); } });
+  (async () => { S = await window.lset.get(); const h = location.hash.slice(1); if (PAGES.some(x => x.id === h)) cur = h; build(); $$("[data-ic]").forEach(e => (e.innerHTML = IC(e.dataset.ic, 17))); })();
+})();

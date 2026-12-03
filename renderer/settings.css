@@ -1,0 +1,82 @@
+:root{--bg:#f3eee5;--card:#fffdf9;--ink:#1c1915;--mu:#7a7266;--line:#e4dccb;--acc:#ff7a59;--acc2:#ffe6dc;--r:14px;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;overflow:hidden}
+body{display:grid;grid-template-columns:264px 1fr}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.ic{display:block;flex:none}
+aside{padding:20px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:14px;background:#efe9dd;min-height:0}
+.brand{display:flex;align-items:center;gap:12px;padding:2px 8px}
+.brand b{display:block;font:700 21px/1.1 "Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.01em}
+.brand small{color:var(--mu);font-size:12px}
+.mark{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:42px;height:30px;border-radius:15px;background:#14120f;flex:none}
+.mark i{width:6px;height:11px;border-radius:3px;background:#ffb37a;display:block}
+.mark.big{width:64px;height:44px;border-radius:22px;gap:6px}.mark.big i{width:9px;height:17px;border-radius:5px}
+.srch{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--mu);transition:border-color .2s,box-shadow .2s}
+.srch:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc2)}
+.srch input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;color:var(--ink)}
+nav{display:flex;flex-direction:column;gap:2px;overflow:auto;min-height:0}
+nav button{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:11px;color:#4a443a;text-align:left;transition:background .2s,color .2s}
+nav button:hover{background:rgba(0,0,0,.05)}
+nav button.on{background:var(--ink);color:#fff}
+main{overflow:auto;padding:30px 36px 44px;min-height:0}
+section header{margin-bottom:18px}
+h1{font:700 28px/1.15 "Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.015em}
+section header p{color:var(--mu);margin-top:4px}
+section.srch header{margin:22px 0 8px}section.srch header p{display:none}section.srch h1{font-size:18px}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px 20px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.stack{flex-direction:column;align-items:stretch;gap:12px}
+.lab{min-width:0;flex:1}.lab b{display:block;font-weight:600}.lab small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px;max-width:560px}
+.ctl{flex:none;display:flex;align-items:center;gap:8px}
+.row.stack .ctl{display:block}
+/* kontrol seragam */
+.in{height:38px;padding:0 12px;border-radius:10px;border:1px solid #d8cfbd;background:#fff;color:var(--ink);font:inherit;outline:0;min-width:0;transition:border-color .2s,box-shadow .2s}
+.in:hover{border-color:#c4b9a3}.in:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc2)}
+select.in{padding-right:30px;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237a7266' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 11px center;min-width:190px}
+select.in.sm{min-width:118px}
+.row.stack>.ctl>.in,.row.stack>input.in{width:100%}
+.li select.in{width:128px;min-width:0;flex:none}
+.add input.in{flex:1;width:auto}
+.add select.in{width:128px;min-width:0;flex:none}
+.num{display:flex;align-items:center;gap:8px;color:var(--mu)}.num .in{width:96px;text-align:right}
+.rg{display:flex;align-items:center;gap:14px;width:290px}.rg output{width:46px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{flex:1;accent-color:var(--acc);height:24px}
+.sw{position:relative;display:inline-block;width:46px;height:26px;cursor:pointer}
+.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.sw i{position:absolute;inset:0;border-radius:13px;background:#d6cdbb;transition:background .25s var(--ease)}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .3s var(--ease)}
+.sw input:checked+i{background:var(--acc)}.sw input:checked+i::after{transform:translateX(20px)}
+.sw input:focus-visible+i{box-shadow:0 0 0 3px var(--acc2)}
+.btn{height:38px;padding:0 16px;border-radius:10px;background:var(--ink);color:#fff;font-weight:600;white-space:nowrap;transition:transform .2s var(--ease),opacity .2s,background .2s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{opacity:.88}.btn:active{transform:scale(.96)}
+.btn.ghost{background:#ece5d6;color:var(--ink)}.btn.danger{background:#fff;color:#c43a22;border:1px solid #efc3b8}
+.adz{display:flex;align-items:center;gap:8px}.adz span{color:var(--mu);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:4px}
+/* kartu pilihan */
+.cards{display:grid;gap:10px}.c2{grid-template-columns:repeat(2,1fr)}.c3{grid-template-columns:repeat(3,1fr)}.c4{grid-template-columns:repeat(4,1fr)}
+.card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:12px;background:#fff;border:1.5px solid var(--line);text-align:left;transition:border-color .2s,background .2s,transform .25s var(--ease)}
+.card:hover{border-color:#cfc3ac}.card:active{transform:scale(.98)}
+.card.on{border-color:var(--acc);background:#fff7f3}
+.card b{font-weight:600}.card small{color:var(--mu);font-size:12px;line-height:1.35}
+.tick{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;opacity:0;transform:scale(.6);transition:.25s var(--ease)}
+.card.on .tick{opacity:1;transform:none}
+.sw2{display:flex}.sw2 i{width:34px;height:34px;border-radius:50%;display:block;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.sw2 i+i{margin-left:-10px}
+.shp{display:block;width:96px;height:30px;background:#14120f}.shp.pill{border-radius:15px}.shp.notch{border-radius:0 0 15px 15px}
+.scr{display:block;position:relative;width:100%;height:46px;border-radius:8px;background:#ece5d6;border:1px solid var(--line)}
+.pl{position:absolute;top:5px;width:30%;height:9px;border-radius:5px;background:#14120f}.pl.l{left:6px}.pl.c{left:35%}.pl.r{right:6px}
+/* daftar */
+.list{display:flex;flex-direction:column;gap:8px}
+.li{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:11px;background:#f7f2e8;border:1px solid var(--line)}
+.li .ex{flex:1;display:flex;align-items:center;gap:9px;min-width:0;color:var(--mu)}.li .ex b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.li .ex em{font-style:normal;margin-left:-6px}
+.ix{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--mu);transition:background .2s,color .2s}.ix:hover{background:#f1d7cf;color:#c43a22}
+.empty{padding:14px;text-align:center;color:var(--mu);border:1.5px dashed var(--line);border-radius:11px}
+.add{display:flex;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px 0 9px;border-radius:15px;background:#ece5d6;font-size:13px;font-weight:500;transition:background .2s}.chip:hover{background:var(--acc2)}
+.about{justify-content:flex-start;gap:18px}.about .lab b{font:700 20px/1.2 "Iowan Old Style","Palatino Linotype",Georgia,serif}
+#none{padding:60px 0;text-align:center;color:var(--mu)}
+#toast{position:fixed;left:50%;bottom:22px;translate:-50% 14px;padding:9px 16px;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s,translate .35s var(--ease)}
+#toast.on{opacity:1;translate:-50% 0}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#d3c9b4;border-radius:5px;border:2px solid var(--bg)}
+@media (max-width:860px){body{grid-template-columns:64px 1fr}.brand div,.srch,nav span{display:none}nav button{justify-content:center;padding:0}.rg{width:200px}}

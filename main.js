@@ -7,9 +7,13 @@ const ICAL = require("./lib/ical"), createSys = require("./lib/sys"), startNotif
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let win, dockWin, tray, S = {}, clipHist = [], shelf = [], phone = null, sys, stopNotif = () => {}, lastClip = "", curW = 400, curH = 60, dockW = 600, dockH = 290, hidden = false, lastSys = {};
+let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null, sys, stopNotif = () => {}, lastClip = "", curW = 640, curH = 450, dockW = 760, dockH = 290, lastSys = {};
+let hit = { x: 0, y: 0, w: 0, h: 0 }, hov = false, fsLock = false, appMode = "normal", mediaPlaying = false, lastFg = "", fsOn = false;
+const why = { fs: false, app: false }, shown = { win: true, dock: true };
 const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model: "gemini-2.0-flash", eyeMin: 20, clipOn: true, autostart: false, theme: "kopi", shape: "pill", size: 100, monitor: 0,
-  dockOn: true, pinned: null, adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [] };
+  dockOn: true, pinned: null, adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [],
+  pos: "center", vis: "always", fsMusic: true, appRulesOn: true, appRules: [{ exe: "winword", mode: "mini" }, { exe: "excel", mode: "mini" }, { exe: "powerpnt", mode: "mini" }],
+  notifOn: true, otpOn: true, meetOn: true, dotsOn: true, osdOn: true, batOn: true, robotOn: true, prayOn: true };
 const sfile = () => path.join(app.getPath("userData"), "settings.json");
 const load = () => { try { S = { ...DEF, ...JSON.parse(fs.readFileSync(sfile(), "utf8")) }; } catch { S = { ...DEF }; } };
 const save = () => { try { fs.writeFileSync(sfile(), JSON.stringify(S, null, 1)); } catch {} };
@@ -18,26 +22,61 @@ const sendDock = (ch, d) => { if (dockWin && !dockWin.isDestroyed()) dockWin.web
 const display = () => { const all = screen.getAllDisplays(); return all[S.monitor] || screen.getPrimaryDisplay(); };
 
 /* ---------- jendela ---------- */
-function place(w, h) { curW = w; curH = h; const d = display(); win.setBounds({ x: Math.round(d.bounds.x + (d.bounds.width - w) / 2), y: d.bounds.y, width: w, height: h }); }
-function placeDock() { if (!dockWin) return; const d = display(); dockWin.setBounds({ x: Math.round(d.bounds.x + (d.bounds.width - dockW) / 2), y: d.bounds.y + d.bounds.height - dockH - 4, width: dockW, height: dockH }); }
+// Jendela pulau berukuran TETAP dan tembus klik; hanya kotak pulau (dilaporkan renderer) yang menangkap mouse.
+// Tidak ada resize jendela saat animasi, jadi tidak ada kotak abu-abu / kedip, dan area di sekitar pulau tetap bisa diklik.
+const BASE_W = 640, BASE_H = 450;
+function place() {
+  if (!win || win.isDestroyed()) return; const d = display(), z = (S.size || 100) / 100, w = Math.round(BASE_W * z), h = Math.round(BASE_H * z), a = d.bounds;
+  let x = a.x + Math.round((a.width - w) / 2); if (S.pos === "left") x = a.x + 16 - Math.round(8 * z); else if (S.pos === "right") x = a.x + a.width - w - 16 + Math.round(8 * z);
+  curW = w; curH = h; win.setBounds({ x, y: a.y, width: w, height: h });
+}
+function placeDock() { if (!dockWin) return; const d = display(), a = S.hideTaskbar ? d.bounds : d.workArea; dockWin.setBounds({ x: Math.round(d.bounds.x + (d.bounds.width - dockW) / 2), y: a.y + a.height - dockH + 4, width: dockW, height: dockH }); }
 function mkWin(o, file) {
   const w = new BrowserWindow({ transparent: true, frame: false, resizable: false, movable: false, skipTaskbar: true, hasShadow: false, alwaysOnTop: true, show: false, backgroundColor: "#00000000", ...o });
   w.setAlwaysOnTop(true, "screen-saver"); w.setVisibleOnAllWorkspaces(true); w.loadFile(path.join(__dirname, "renderer", file)); return w;
 }
 function createWindows() {
   win = mkWin({ width: curW, height: curH, focusable: true, webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: false } }, "index.html");
-  win.once("ready-to-show", () => { place(curW, curH); win.showInactive(); });
+  win.setIgnoreMouseEvents(true, { forward: true });
+  win.once("ready-to-show", () => { place(); shown.win = S.vis !== "hidden"; if (shown.win) win.showInactive(); });
   session.defaultSession.setDisplayMediaRequestHandler((req, cb) => desktopCapturer.getSources({ types: ["screen"] }).then(s => cb({ video: s[0], audio: "loopback" })).catch(() => cb({})));
   syncDock();
-  screen.on("display-metrics-changed", () => { place(curW, curH); placeDock(); });
+  screen.on("display-metrics-changed", () => { place(); placeDock(); });
+  // hover: bandingkan posisi kursor dengan kotak pulau (tetap jalan saat drag file dari Explorer)
+  setInterval(() => {
+    if (!win || win.isDestroyed() || !win.isVisible()) return;
+    let inb = false;
+    if (!fsLock && hit.w > 0) { const p = screen.getCursorScreenPoint(), b = win.getBounds(), x = p.x - b.x, y = p.y - b.y, m = 6; inb = x >= hit.x - m && x <= hit.x + hit.w + m && y >= hit.y - m && y <= hit.y + hit.h + m; }
+    if (inb !== hov) { hov = inb; win.setIgnoreMouseEvents(!inb, { forward: true }); send("hover", inb); }
+  }, 33);
 }
 function syncDock() {
   if (S.dockOn && !dockWin) {
     dockWin = mkWin({ width: dockW, height: dockH, focusable: false, webPreferences: { preload: path.join(__dirname, "renderer", "dock-preload.js"), contextIsolation: true } }, "dock.html");
-    dockWin.once("ready-to-show", () => { placeDock(); dockWin.showInactive(); }); dockWin.on("closed", () => (dockWin = null));
+    dockWin.once("ready-to-show", () => { placeDock(); if (shown.dock) dockWin.showInactive(); }); dockWin.on("closed", () => (dockWin = null));
   } else if (!S.dockOn && dockWin) { dockWin.close(); dockWin = null; }
 }
-const setHidden = h => { if (h === hidden) return; hidden = h; [win, dockWin].forEach(w => w && !w.isDestroyed() && (h ? w.hide() : w.showInactive())); };
+// satu tempat menentukan tampil/sembunyi: layar penuh, aturan aplikasi, dan mode "Sembunyikan"
+function applyVis() {
+  const wantWin = !(why.fs || why.app || S.vis === "hidden"), wantDock = !why.fs;
+  if (wantWin !== shown.win && win && !win.isDestroyed()) { shown.win = wantWin; wantWin ? win.showInactive() : win.hide(); }
+  if (wantDock !== shown.dock) { shown.dock = wantDock; if (dockWin && !dockWin.isDestroyed()) wantDock ? dockWin.showInactive() : dockWin.hide(); }
+}
+// layar penuh: sembunyi, atau (opsi "Musik saat layar penuh") tetap tampil sebagai lirik/judul yang tidak bisa diklik
+function evalFs() {
+  const keep = fsOn && S.fsMusic && mediaPlaying, hideIt = fsOn && S.hideFs && !keep;
+  why.fs = hideIt; const lock = fsOn && keep;
+  if (lock !== fsLock) { fsLock = lock; if (win && !win.isDestroyed()) { win.setIgnoreMouseEvents(true, { forward: true }); hov = false; send("fsmode", lock); } }
+  applyVis();
+}
+// aturan per aplikasi (mis. winword = kecil, excel = sembunyi)
+const normExe = x => String(x || "").trim().toLowerCase().replace(/\.exe$/, "");
+function evalApp() {
+  const r = S.appRulesOn !== false && lastFg ? (S.appRules || []).find(x => normExe(x.exe) === lastFg) : null, m = r ? r.mode : "normal";
+  why.app = m === "hide"; const send_ = m === "hide" ? "normal" : m;
+  if (send_ !== appMode) { appMode = send_; send("appmode", appMode); }
+  applyVis();
+}
 
 /* ---------- dock ---------- */
 const PF = process.env["ProgramFiles"] || "C:\\Program Files", PF86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", WINDIR = process.env.windir || "C:\\Windows";
@@ -100,7 +139,8 @@ setInterval(() => {
 
 /* ---------- IPC ---------- */
 const H = (ch, fn) => ipcMain.handle(ch, (_, ...a) => fn(...a));
-ipcMain.on("win-size", (_, w, h) => place(w, h));
+ipcMain.on("isl:rect", (_, r) => { if (r && isFinite(r.w)) hit = { x: +r.x, y: +r.y, w: +r.w, h: +r.h }; });
+ipcMain.on("settings:open", (_, pg) => openSettings(pg));
 ipcMain.on("focus", () => win.focus());
 const bundledAdzan = () => { const f = path.join(__dirname, "assets", "adzan.mp3"); return fs.existsSync(f) ? f : ""; };
 H("settings:get", () => ({ ...S, adzanDefault: bundledAdzan() }));
@@ -115,7 +155,19 @@ H("dock:preview", async exe => {
 ipcMain.on("win:focus", (_, id) => sys.focus(id));
 H("settings:set", p => { Object.assign(S, p); save();
   if ("autostart" in p) app.setLoginItemSettings({ openAtLogin: !!p.autostart });
-  if ("dockOn" in p) syncDock(); if ("hideTaskbar" in p) sys.taskbar(!!p.hideTaskbar); if ("monitor" in p) { place(curW, curH); placeDock(); } if ("pinned" in p) sendDock("dock:refresh"); return S; });
+  if ("dockOn" in p) syncDock();
+  if ("hideTaskbar" in p) { sys.taskbar(!!p.hideTaskbar); setTimeout(placeDock, 1200); }
+  if ("monitor" in p || "size" in p || "pos" in p) { place(); placeDock(); }
+  if ("pinned" in p) sendDock("dock:refresh");
+  if ("vis" in p || "hideFs" in p || "fsMusic" in p) { evalFs(); applyVis(); }
+  if ("appRules" in p || "appRulesOn" in p) evalApp();
+  broadcast(); return S; });
+const broadcast = () => { const d = { ...S, adzanDefault: bundledAdzan() }; send("settings:changed", d); if (setWin && !setWin.isDestroyed()) setWin.webContents.send("settings:changed", d); };
+H("app:info", () => ({ version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node }));
+H("settings:reset", () => { const keep = { geminiKey: S.geminiKey, todos: S.todos, shelf: S.shelf }; S = { ...DEF, ...keep }; save(); sys.taskbar(false); place(); placeDock(); syncDock(); evalFs(); evalApp(); broadcast(); return S; });
+ipcMain.on("lyr:reset", () => { S.lyrOff = {}; save(); broadcast(); });
+ipcMain.on("adzan:test", () => send("adzan-test"));
+ipcMain.on("shell:open", (_, u) => { if (/^https:\/\//.test(String(u))) shell.openExternal(u); });
 ipcMain.on("media:cmd", (_, c) => sys.mediaKey(c));
 ipcMain.on("media:seek", (_, s) => sys.seek(s));
 ipcMain.on("vol", (_, v) => sys.setVol(v));
@@ -143,26 +195,37 @@ H("pin:list", () => pins());
 H("dock:list", () => dockList());
 ipcMain.on("dock:launch", (_, id) => { const p = pins()[id]; p && shell.openPath(p.path); });
 ipcMain.on("dock:music", () => send("open-music"));
-ipcMain.on("dock:size", (_, w) => { const h = 290; if (Math.abs(w - dockW) > 2 || h !== dockH) { dockW = w; dockH = h; placeDock(); } });
+ipcMain.on("dock:size", () => {}); // dock berukuran tetap: tidak ada resize jendela saat ikon membesar
 ipcMain.on("dock:ignore", (e, b) => dockWin && !dockWin.isDestroyed() && dockWin.setIgnoreMouseEvents(b, { forward: true }));
+
+/* ---------- jendela pengaturan ---------- */
+function openSettings(page) {
+  if (setWin && !setWin.isDestroyed()) { if (setWin.isMinimized()) setWin.restore(); setWin.show(); setWin.focus(); if (page) setWin.webContents.send("goto", page); return; }
+  setWin = new BrowserWindow({ width: 940, height: 660, minWidth: 780, minHeight: 540, title: "Pengaturan Luti'o", backgroundColor: "#f3eee5", autoHideMenuBar: true, icon: path.join(__dirname, "build", "icon.png"),
+    webPreferences: { preload: path.join(__dirname, "renderer", "settings-preload.js"), contextIsolation: true } });
+  setWin.setMenu(null); setWin.loadFile(path.join(__dirname, "renderer", "settings.html"), { hash: page || "" }); setWin.on("closed", () => (setWin = null));
+}
 
 /* ---------- mulai ---------- */
 app.whenReady().then(() => {
   load(); createWindows();
   const dir = app.getPath("userData");
   sys = createSys(dir, (ch, d) => {
-    if (ch === "sys") { lastSys = { ...lastSys, ...d, cpu }; send("sys", lastSys); if (d.procs) sendDock("procs", d.procs); if (S.hideFs) setHidden(d.fs === 3 || d.fs === 4); }
-    else { if (ch === "media") sendDock("media", d); send(ch, d); }
+    if (ch === "sys") { lastSys = { ...lastSys, ...d, cpu }; send("sys", lastSys); if (d.procs) sendDock("procs", d.procs);
+      if (d.fs !== undefined) { const f = d.fs === 3 || d.fs === 4; if (f !== fsOn) { fsOn = f; evalFs(); } }
+      if (d.fg !== undefined && d.fg !== lastFg) { lastFg = d.fg; evalApp(); } }
+    else { if (ch === "media") { sendDock("media", d); const pl = !!d.playing; if (pl !== mediaPlaying) { mediaPlaying = pl; if (fsOn) evalFs(); } } send(ch, d); }
   });
-  sys.start(); if (S.hideTaskbar) setTimeout(() => sys.taskbar(true), 1500);
+  sys.start(); if (S.hideTaskbar) setTimeout(() => { sys.taskbar(true); setTimeout(placeDock, 1200); }, 1500);
   stopNotif = startNotif(dir, t => { send("notif", t); sendDock("bounce", t.appId + " " + t.app); });
   try { globalShortcut.register("Control+Alt+Space", () => { win.focus(); send("open-ask"); }); } catch {}
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 })); tray.setToolTip("Lutio");
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: "Buka pulau", click: () => send("open-music") },
+    { label: "Buka pulau", click: () => { if (S.vis === "hidden") { S.vis = "always"; save(); applyVis(); broadcast(); } send("open-music"); } },
+    { label: "Pengaturan…", click: () => openSettings() },
     { label: "Dock", type: "checkbox", checked: !!S.dockOn, click: m => { S.dockOn = m.checked; save(); syncDock(); } },
     { label: "Mulai bersama Windows", type: "checkbox", checked: !!S.autostart, click: m => { S.autostart = m.checked; save(); app.setLoginItemSettings({ openAtLogin: m.checked }); } },
     { type: "separator" }, { label: "Keluar", click: () => app.quit() }]));
 });
-app.on("will-quit", () => { if (S.hideTaskbar) sys.taskbar(false); globalShortcut.unregisterAll(); sys && sys.stop(); stopNotif(); phoneStop(); });
+app.on("will-quit", () => { if (S.hideTaskbar) sys.taskbar(false, true); globalShortcut.unregisterAll(); sys && sys.stop(); stopNotif(); phoneStop(); });
 app.on("window-all-closed", () => app.quit());

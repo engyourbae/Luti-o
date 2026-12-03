@@ -1,13 +1,20 @@
-## Luti'o v1.0.0 — rilis pertama
+## Luti'o v1.0.1
 
-Pulau kecil di atas layar Windows: musik + lirik, timer & pomodoro, jadwal sholat + adzan, tab Hari, shelf file, tangkap layar, notifikasi di pulau, dock, dan lainnya.
+### Perbaikan
+- Area di sekitar pulau kini bisa diklik (tombol jendela, tab, menu). Jendela pulau tembus klik, hanya kotak pulau yang menangkap mouse.
+- Animasi buka-tutup mulus: tidak ada lagi kotak abu-abu atau kedip saat pulau mengecil. Dock juga tidak lagi mengubah ukuran jendela.
+- Semua ikon memakai SVG buatan sendiri, bukan emoji bawaan sistem.
+- Taskbar yang disembunyikan benar-benar hilang dan tidak muncul saat kursor ke tepi bawah. Dipulihkan otomatis saat Luti'o ditutup.
+- Dock berada di atas taskbar, tidak menumpuk.
 
-### Unduh
-- **Lutio-Setup-1.0.0.exe** — installer (disarankan).
-- **Lutio-Portable-1.0.0.exe** — tanpa instalasi, langsung jalan.
+### Baru
+- Jendela Pengaturan sendiri dengan pencarian dan kategori: Umum, Tampilan, Perilaku, Aplikasi, Robot, Dock, Musik & Lirik, Rapat & Notifikasi, Hari ini, Tentang.
+- Letak pulau: kiri atas, tengah, kanan atas.
+- Kapan pulau tampil: selalu, saat ada aktivitas, atau sembunyikan.
+- Aturan per aplikasi: pulau mengecil atau sembunyi saat Word, Excel, PowerPoint, dll. aktif (bisa diatur dan ditambah).
+- Musik saat layar penuh: lirik atau judul lagu tetap tampil dan tidak bisa diklik.
+- Saklar untuk notifikasi, kode OTP, mode rapat, titik mic/kamera, tanda volume/kecerahan, peringatan baterai, dan robot.
 
-### Catatan penting
-- Windows 10/11 64-bit.
+### Catatan
 - Aplikasi belum bertanda tangan kode: SmartScreen bisa muncul. Klik **Info lebih lanjut → Tetap jalankan**.
-- Rilis pertama: fitur native (media, notifikasi, mic/kamera, OCR, rekam layar, taskbar) masih dalam pengujian di Windows. Laporkan masalah lewat tab Issues.
-- Jika taskbar tertinggal tersembunyi setelah aplikasi crash, matikan opsi "sembunyikan taskbar" di Setelan Luti'o atau Setelan Windows.
+- Fitur native masih dalam pengujian di Windows. Laporkan masalah lewat tab Issues.

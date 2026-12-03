@@ -14,21 +14,25 @@
   const isl = $("#isl"), sw = new Spr(170), sh = new Spr(36), sr = new Spr(18, 260, 24); let raf = 0, last = 0;
   const radii = () => { const r = sr.x, t = S.shape === "notch" ? 0 : r; return `${t}px ${t}px ${r}px ${r}px`; };
   const tick = ts => { const dt = Math.min(.04, (ts - last) / 1000); last = ts; const a = [sw, sh, sr].map(s => s.step(dt)).some(Boolean);
-    isl.style.width = sw.x + "px"; isl.style.height = sh.x + "px"; isl.style.borderRadius = radii(); raf = a ? requestAnimationFrame(tick) : 0; };
+    isl.style.width = Math.max(sw.x, 8) + "px"; isl.style.height = Math.max(sh.x, 8) + "px"; isl.style.borderRadius = radii(); report(); raf = a ? requestAnimationFrame(tick) : 0; };
   const goto = (w, h) => { sw.t = w; sh.t = h; sr.t = Math.min(h / 2, 26); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
   const zoom = () => (S.size || 100) / 100;
+  /* laporkan kotak pulau ke proses utama: jendela transparan tembus klik, hanya kotak ini yang menangkap mouse */
+  let lastR = "";
+  const report = () => { const r = isl.getBoundingClientRect(), gone = document.body.classList.contains("gone"), k = gone ? "0" : [r.left, r.top, r.width, r.height].map(Math.round).join(","); if (k === lastR) return; lastR = k; A.rect(gone ? { x: 0, y: 0, w: 0, h: 0 } : { x: r.left, y: r.top, w: r.width, h: r.height }); };
 
   /* ---------- mode: pill / alert / open ---------- */
   const pgs = { pill: $("#pgPill"), alert: $("#pgAlert"), open: $("#pgOpen") };
-  const TH = { music: 176, time: 232, day: 336, prayer: 296, shelf: 240, phone: 262, clip: 262, ask: 300, cap: 210, set: 336 };
-  const TABS = [["music", "♪", "Musik"], ["time", "⏱", "Waktu"], ["day", "☀", "Hari"], ["prayer", "☾", "Sholat"], ["shelf", "▤", "Shelf"], ["phone", "☎", "HP"], ["clip", "⧉", "Klip"], ["ask", "✦", "Tanya"], ["cap", "◉", "Tangkap"], ["set", "⚙", "Setelan"]];
+  const TH = { music: 176, time: 232, day: 336, prayer: 296, shelf: 240, phone: 262, clip: 262, ask: 300, cap: 210 };
+  const TABS = [["music", "music", "Musik"], ["time", "timer", "Waktu"], ["day", "sun", "Hari"], ["prayer", "moon", "Sholat"], ["shelf", "shelf", "Shelf"], ["phone", "phone", "HP"], ["clip", "clip", "Klip"], ["ask", "spark", "Tanya"], ["cap", "capture", "Tangkap"], ["set", "gear", "Setelan"]];
+  let appMode = "normal", fsMode = false;
+  const pw = () => (appMode === "mini" ? 46 : pillW), ph = () => (appMode === "mini" ? 14 : 36);
   let mode = "pill", tab = "music", alertTimer = 0, closeTimer = 0, shrinkTimer = 0, pillW = 170, dragging = false;
-  const winSize = (w, h) => A.size(Math.round(w * zoom()), Math.round(h * zoom()));
+  const winSize = () => {}; // jendela berukuran tetap: hanya CSS yang beranimasi
   const show = m => { mode = m; Object.entries(pgs).forEach(([k, p]) => p.classList.toggle("on", k === m)); };
-  function toPill() { show("pill"); goto(pillW, 36); clearTimeout(shrinkTimer); shrinkTimer = setTimeout(() => mode === "pill" && winSize(420, 60), 650); }
+  function toPill() { show("pill"); goto(pw(), ph()); clearTimeout(shrinkTimer); }
   function openIsl(t) {
     clearTimeout(closeTimer); clearTimeout(shrinkTimer); clearTimeout(alertTimer);
-    if (mode !== "open") winSize(560, 390);
     if (t) tab = t; show("open"); setTab(tab);
   }
   function setTab(t) {
@@ -40,19 +44,22 @@
   }
   const pinned = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "") && isl.contains(document.activeElement);
   const scheduleClose = () => { clearTimeout(closeTimer); closeTimer = setTimeout(() => { if (pinned() || dragging) return scheduleClose(); if (mode === "open") toPill(); }, 650); };
-  isl.addEventListener("pointerenter", () => { clearTimeout(closeTimer); if (mode === "pill") openIsl(); });
-  isl.addEventListener("pointerleave", () => { if (mode === "open") scheduleClose(); });
+  /* hover ditentukan proses utama (jendela tembus klik), kirim sinyal masuk/keluar */
+  let inside = false;
+  A.onHover(v => { inside = v; if (v) { clearTimeout(closeTimer); if (mode === "pill" && !fsMode) openIsl(); } else if (mode === "open") scheduleClose(); });
+  window.addEventListener("blur", () => { const a = document.activeElement; if (a && a !== document.body) a.blur(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && mode !== "pill") { if (document.activeElement) document.activeElement.blur(); toPill(); } });
 
   let ac, adz = null;
   function beep() { try { ac = ac || new AudioContext(); [660, 880].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .0001; o.connect(g); g.connect(ac.destination);
     const t0 = ac.currentTime + i * .18; g.gain.exponentialRampToValueAtTime(.12, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .3); o.start(t0); o.stop(t0 + .32); }); } catch {} }
   const alEl = $(".al");
+  const setIco = k => { const e = $("#alIco"); if (IC.has(k)) e.innerHTML = IC(k, 20); else e.textContent = k; };
   /* notify(ico, judul, isi, ms, {tombol}, opsi {quiet, expand}) */
   function notify(ico, title, sub, ms = 6000, btn, o = {}) {
-    clearTimeout(alertTimer); $("#alIco").textContent = ico; $("#alT").textContent = title; $("#alS").textContent = sub || ""; alEl.classList.remove("ex");
+    clearTimeout(alertTimer); setIco(ico); $("#alT").textContent = title; $("#alS").textContent = sub || ""; alEl.classList.remove("ex");
     const b = $("#alBtn"); b.hidden = !btn; if (btn) { b.textContent = L(btn.t); b.onclick = () => { btn.f(); }; }
-    if (mode !== "open") { winSize(420, 150); show("alert"); goto(400, 72); alertTimer = setTimeout(() => { if (mode === "alert") toPill(); }, ms); }
+    if (mode !== "open") { show("alert"); goto(400, 72); alertTimer = setTimeout(() => { if (mode === "alert") toPill(); }, ms); }
     if (!o.quiet) beep();
   }
   pgs.alert.addEventListener("pointerenter", () => { clearTimeout(alertTimer); if ($("#alS").textContent.length > 70) { alEl.classList.add("ex"); goto(400, 132); } });
@@ -62,20 +69,20 @@
 
   /* ---------- tab bar ---------- */
   $$(".pane").forEach(p => (p.style.height = TH[p.dataset.t] + "px"));
-  $("#tabs").innerHTML = TABS.map(([k, i, l]) => `<button data-t="${k}" title="${l}">${i}</button>`).join("");
-  $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setTab(b.dataset.t); });
+  $("#tabs").innerHTML = TABS.map(([k, i, l]) => `<button data-t="${k}" title="${l}">${IC(i, 17)}</button>`).join("");
+  $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.t === "set") { A.openSettings(); return; } setTab(b.dataset.t); });
 
   /* ---------- sistem: caps, volume, kecerahan, mic, kamera, baterai, rapat ---------- */
   let sys = {}, first = true, meet = null, batWarn = 0;
   const MEETS = [[/^zoom$/i, /zoom meeting|zoom workplace/i, "Zoom"], [/teams/i, /meeting|rapat|\| microsoft teams/i, "Teams"], [/chrome|msedge|firefox|brave|opera/i, /meet - |google meet/i, "Meet"]];
   A.onSys(d => {
     const p = sys; sys = d;
-    if (!first) {
-      if (p.caps !== undefined && d.caps !== p.caps) toast("⇪", L(d.caps ? "Caps Lock menyala" : "Caps Lock mati"));
-      if (p.vol !== undefined && (d.vol !== p.vol || d.vmute !== p.vmute)) toast(d.vmute ? "🔇" : "🔊", `${L("Volume")} ${d.vmute ? "0" : d.vol}%`);
-      if (p.bri !== undefined && d.bri !== p.bri) toast("☀", `${L("Kecerahan")} ${d.bri}%`);
-      if (p.micmute !== undefined && d.micmute !== p.micmute && d.micmute !== null) toast("🎙", L(d.micmute ? "Mic bisu" : "Mic menyala"));
-      if (d.bat !== undefined && !d.ac) { const lv = d.bat <= 10 ? 10 : d.bat <= 20 ? 20 : 0; if (lv && batWarn !== lv) { batWarn = lv; notify("🔋", `${L("Baterai lemah")} ${d.bat}%`, L("Colokkan charger"), 7000); } if (!lv) batWarn = 0; }
+    if (!first && S.osdOn !== false) {
+      if (p.caps !== undefined && d.caps !== p.caps) toast("caps", L(d.caps ? "Caps Lock menyala" : "Caps Lock mati"));
+      if (p.vol !== undefined && (d.vol !== p.vol || d.vmute !== p.vmute)) toast(d.vmute ? "mute" : "volume", `${L("Volume")} ${d.vmute ? "0" : d.vol}%`);
+      if (p.bri !== undefined && d.bri !== p.bri) toast("sun", `${L("Kecerahan")} ${d.bri}%`);
+      if (p.micmute !== undefined && d.micmute !== p.micmute && d.micmute !== null) toast("mic", L(d.micmute ? "Mic bisu" : "Mic menyala"));
+      if (S.batOn !== false && d.bat !== undefined && !d.ac) { const lv = d.bat <= 10 ? 10 : d.bat <= 20 ? 20 : 0; if (lv && batWarn !== lv) { batWarn = lv; notify("battery", `${L("Baterai lemah")} ${d.bat}%`, L("Colokkan charger"), 7000); } if (!lv) batWarn = 0; }
       if (d.ac) batWarn = 0;
     }
     first = false;
@@ -94,18 +101,21 @@
   const mm = s => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
   const mb = b => b > 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.round(b / 1e3) + " KB";
   function renderPill() {
-    let txt;
-    if (rec) txt = "● REC " + mm((Date.now() - rec.t0) / 1000);
-    else if (meet) txt = `${L("Rapat")} · ${meet}`;
-    else if (T.run) txt = (T.mode === "stop" ? "⏱ " : "⏱ ") + mm(T.mode === "stop" ? T.el : T.left);
-    else if (dl) txt = `⬇ ${dl.name.length > 18 ? dl.name.slice(0, 17) + "…" : dl.name} · ${mb(dl.size)}`;
-    else if (media.playing && media.title) txt = media.title.length > 26 ? media.title.slice(0, 25) + "…" : media.title;
-    else { const n = nextPrayer(), ms = n.d.getTime() - Date.now(); if (ms < 3600000) txt = `☾ ${L(n.n)} ${rel(ms)}`; else { const d = new Date(); txt = `${pad(d.getHours())}:${pad(d.getMinutes())}`; } }
-    const mic = $("#pillMic"); mic.hidden = !meet; mic.classList.toggle("off", !!sys.micmute);
-    $("#dots").innerHTML = (sys.mic ? '<i class="m" title="Mikrofon"></i>' : "") + (sys.cam ? '<i class="c" title="Kamera"></i>' : "");
-    const k = txt + !!meet + !!sys.mic + !!sys.cam; if (k === pillKey) return; pillKey = k;
-    $("#pillTxt").textContent = txt; measure.textContent = txt;
-    pillW = Math.round(clamp(measure.offsetWidth + 64 + (meet ? 30 : 0) + (sys.mic ? 12 : 0) + (sys.cam ? 12 : 0), 120, 360)); if (mode === "pill") goto(pillW, 36);
+    let ic = "", txt;
+    const lyr = fsMode && media.playing && lrc[li] ? lrc[li].s : "";
+    if (rec) { ic = "rec"; txt = "REC " + mm((Date.now() - rec.t0) / 1000); }
+    else if (meet && S.meetOn !== false) txt = `${L("Rapat")} · ${meet}`;
+    else if (T.run) { ic = "timer"; txt = mm(T.mode === "stop" ? T.el : T.left); }
+    else if (dl) { ic = "download"; txt = `${dl.name.length > 18 ? dl.name.slice(0, 17) + "…" : dl.name} · ${mb(dl.size)}`; }
+    else if (media.playing && media.title) { ic = "music"; txt = lyr || (media.title.length > 26 ? media.title.slice(0, 25) + "…" : media.title); if (txt.length > 34) txt = txt.slice(0, 33) + "…"; }
+    else { const n = nextPrayer(), ms = n.d.getTime() - Date.now(); if (ms < 3600000 && S.prayOn !== false) { ic = "moon"; txt = `${L(n.n)} ${rel(ms)}`; } else { const d = new Date(); txt = `${pad(d.getHours())}:${pad(d.getMinutes())}`; } }
+    const showMic = !!meet && S.meetOn !== false, dm = S.dotsOn !== false && sys.mic, dc = S.dotsOn !== false && sys.cam;
+    const mic = $("#pillMic"); mic.hidden = !showMic; mic.classList.toggle("off", !!sys.micmute); mic.innerHTML = IC(sys.micmute ? "mute" : "mic", 12);
+    $("#dots").innerHTML = (dm ? '<i class="m" title="Mikrofon"></i>' : "") + (dc ? '<i class="c" title="Kamera"></i>' : "");
+    $("#rb").hidden = S.robotOn === false;
+    const k = ic + txt + showMic + !!dm + !!dc + (S.robotOn === false) + sys.micmute; if (k === pillKey) return; pillKey = k;
+    $("#pillTxt").innerHTML = (ic ? `<span class="pi${ic === "rec" ? " red" : ""}">${IC(ic, 14)}</span>` : "") + esc(txt); measure.textContent = txt;
+    pillW = Math.round(clamp(measure.offsetWidth + 60 + (ic ? 22 : 0) + (showMic ? 30 : 0) + (dm ? 12 : 0) + (dc ? 12 : 0) - (S.robotOn === false ? 30 : 0), 110, 380)); if (mode === "pill") goto(pw(), ph());
   }
   $("#pillMic").onclick = e => { e.stopPropagation(); sys.micmute = !sys.micmute; A.micMute(sys.micmute); renderPill(); };
   setInterval(() => { if (rec || T.run) renderPill(); }, 1000);
@@ -117,10 +127,10 @@
   let media = { title: "", artist: "", playing: false, pos: 0, dur: 0 }, mTs = 0, lrc = [], lrcKey = "", li = -2;
   const parseLrc = t => t.split("\n").flatMap(l => { const m = [...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)], tx = l.replace(/\[[^\]]*\]/g, "").trim(); return m.map(x => ({ t: +x[1] * 60 + +x[2], s: tx })); }).filter(x => x.s).sort((a, b) => a.t - b.t);
   const off = () => (S.lyrOff || {})[lrcKey] || 0;
-  const drawOff = () => ($("#mOff").textContent = `⇆ ${off() >= 0 ? "+" : ""}${off().toFixed(1)}s`);
+  const drawOff = () => ($("#mOff").innerHTML = `${IC("shift", 13)} ${off() >= 0 ? "+" : ""}${off().toFixed(1)}s`);
   A.onMedia(async m => {
     const key = m.title + "|" + m.artist, changed = key !== lrcKey; media = m; mTs = performance.now();
-    $("#mTitle").textContent = m.title || L("Tidak ada musik"); $("#mArtist").textContent = m.title ? m.artist : L("Putar lagu di Spotify, YouTube, dll."); $("#mPlay").textContent = m.playing ? "⏸" : "▶";
+    $("#mTitle").textContent = m.title || L("Tidak ada musik"); $("#mArtist").textContent = m.title ? m.artist : L("Putar lagu di Spotify, YouTube, dll."); $("#mPlay").innerHTML = IC(m.playing ? "pause" : "play", 18);
     if (changed) { lrcKey = key; lrc = []; li = -2; $("#lyrBox").innerHTML = ""; drawOff();
       if (m.title) { const t = await A.lyrics({ title: m.title, artist: m.artist, dur: m.dur }); if (key === lrcKey) { lrc = parseLrc(t || ""); $("#lyrBox").innerHTML = lrc.map((l, i) => `<p data-i="${i}">${esc(l.s)}</p>`).join("") || `<p class="dim">${L("Lirik tidak ditemukan")}</p>`; li = -2; } } }
     pillKey = ""; renderPill(); robot();
@@ -133,7 +143,7 @@
     const pos = media.pos + (media.playing ? (performance.now() - mTs) / 1000 : 0);
     $("#mBar").style.transform = `scaleX(${media.dur ? clamp(pos / media.dur, 0, 1) : 0})`;
     if (!lrc.length) return; const q = pos + off() + .25; let i = -1; for (let k = 0; k < lrc.length; k++) if (lrc[k].t <= q) i = k; else break;
-    if (i !== li) { li = i; $$("#lyrBox p").forEach((p, j) => p.classList.toggle("cur", j === i)); $("#lyrBox").style.transform = `translateY(${-(Math.max(i, 0) - 1) * 26}px)`; }
+    if (i !== li) { li = i; if (fsMode) { pillKey = ""; renderPill(); } $$("#lyrBox p").forEach((p, j) => p.classList.toggle("cur", j === i)); $("#lyrBox").style.transform = `translateY(${-(Math.max(i, 0) - 1) * 26}px)`; }
   }, 250);
 
   /* ---------- waktu: timer / stopwatch / pomodoro ---------- */
@@ -161,9 +171,9 @@
     if (T.mode === "stop") { T.el = (Date.now() - T.t0) / 1000; tDraw(); return; }
     T.left = Math.max(0, (T.end - Date.now()) / 1000); tDraw();
     if (T.left > 0) return; T.run = false;
-    if (T.mode === "pomo") { const wasFocus = T.phase === "focus"; T.phase = wasFocus ? "break" : "focus"; notify("⏱", L(wasFocus ? "Sesi fokus selesai" : "Istirahat selesai"), L(wasFocus ? "Istirahat" : "Fokus") + " 5 " + L("mnt"), 8000);
+    if (T.mode === "pomo") { const wasFocus = T.phase === "focus"; T.phase = wasFocus ? "break" : "focus"; notify("timer", L(wasFocus ? "Sesi fokus selesai" : "Istirahat selesai"), L(wasFocus ? "Istirahat" : "Fokus") + " 5 " + L("mnt"), 8000);
       T.total = T.left = (wasFocus ? 5 : S.pomo || 25) * 60; T.end = Date.now() + T.left * 1000; T.run = true; focusMode = !wasFocus; }
-    else { notify("⏱", L("Waktu habis"), `Timer ${Math.round(T.total / 60)} ${L("mnt")} ${L("selesai")}`, 8000); focusMode = false; }
+    else { notify("timer", L("Waktu habis"), `Timer ${Math.round(T.total / 60)} ${L("mnt")} ${L("selesai")}`, 8000); focusMode = false; }
     tDraw(); renderPill();
   }, 250);
 
@@ -196,11 +206,11 @@
   setInterval(() => {
     const now = Date.now();
     for (const x of prayDay()) { if (x.n === "Terbit") continue; const diff = x.d.getTime() - now, k = x.n + x.d.toDateString();
-      if (diff <= 0 && diff > -45000 && !fired[k]) { fired[k] = 1; if (media.playing) A.mediaCmd("playpause"); const has = adzFile(); notify("☾", `${L("Waktu")} ${L(x.n)}`, `${L("Saatnya sholat")} · ${fmtH(x.h)}`, has ? 60000 : 20000, has ? { t: "Hentikan", f: stopAdzan } : null, { quiet: !!has }); if (has) playAdzan(); }
-      if (diff <= 300000 && diff > 295000 && !fired[k + "p"]) { fired[k + "p"] = 1; notify("☾", `${L(x.n)} ${L("5 menit lagi")}`, fmtH(x.h), 6000); } }
+      if (diff <= 0 && diff > -45000 && !fired[k]) { fired[k] = 1; if (media.playing) A.mediaCmd("playpause"); const has = adzFile(); notify("moon", `${L("Waktu")} ${L(x.n)}`, `${L("Saatnya sholat")} · ${fmtH(x.h)}`, has ? 60000 : 20000, has ? { t: "Hentikan", f: stopAdzan } : null, { quiet: !!has }); if (has) playAdzan(); }
+      if (diff <= 300000 && diff > 295000 && !fired[k + "p"]) { fired[k + "p"] = 1; notify("moon", `${L(x.n)} ${L("5 menit lagi")}`, fmtH(x.h), 6000); } }
     // pengingat tugas
     const hm = `${pad(new Date().getHours())}:${pad(new Date().getMinutes())}`;
-    (S.todos || []).forEach(t => { const k = "td" + t.id + today(); if (t.time === hm && !t.done && !fired[k]) { fired[k] = 1; notify("✓", t.text, t.time, 9000); } });
+    (S.todos || []).forEach(t => { const k = "td" + t.id + today(); if (t.time === hm && !t.done && !fired[k]) { fired[k] = 1; notify("check", t.text, t.time, 9000); } });
     if (mode === "open" && tab === "prayer") renderPrayer(); renderPill();
   }, 1000);
 
@@ -216,7 +226,7 @@
   $("#tdList").addEventListener("click", e => { const it = e.target.closest(".item"); if (!it) return; const i = (S.todos || []).findIndex(t => t.id === +it.dataset.id); if (i < 0) return;
     if (e.target.closest(".x")) S.todos.splice(i, 1); else S.todos[i].done = !S.todos[i].done; saveTodos(); });
   const moon = () => { const age = (((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588 + 29.530588) % 29.530588, ill = Math.round((1 - Math.cos(2 * Math.PI * age / 29.530588)) / 2 * 100);
-    const ic = ["🌑", "🌒", "🌓", "🌔", "🌕", "🌖", "🌗", "🌘"][Math.round(age / 29.530588 * 8) % 8]; return `${ic} ${ill}%`; };
+    return `${IC.phase(ill / 100, age < 14.77, 15)} ${ill}%`; };
   function renderDay() {
     renderCal();
     const now = new Date(), loc = lang === "en" ? "en-GB" : "id-ID", iso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -224,33 +234,33 @@
     const h = hols.find(x => x.d === iso), nx = hols.find(x => x.d > iso);
     $("#dHol").textContent = h ? `${L("Libur")}: ${h.n}` : nx ? `${nx.n} · ${new Date(nx.d + "T00:00").toLocaleDateString(loc, { day: "numeric", month: "short" })}` : "";
     $("#dWx").innerHTML = wx ? `<b>${wx.temp}°</b>${L(wx.text)} · ${wx.lo}–${wx.hi}°` : "";
-    const td = S.todos || []; $("#tdList").innerHTML = td.length ? td.map(t => `<div class="item ${t.done ? "done" : ""}" data-id="${t.id}"><span>${t.done ? "☑" : "☐"} ${esc(t.text)}</span><small>${t.time || ""}</small><button class="x">✕</button></div>`).join("") : `<div class="small">${L("Belum ada tugas")}</div>`;
+    const td = S.todos || []; $("#tdList").innerHTML = td.length ? td.map(t => `<div class="item ${t.done ? "done" : ""}" data-id="${t.id}"><span class="ck">${IC(t.done ? "boxon" : "box", 16)}<em>${esc(t.text)}</em></span><small>${t.time || ""}</small><button class="x">${IC("x", 12)}</button></div>`).join("") : `<div class="small">${L("Belum ada tugas")}</div>`;
     const ml = water(), g = S.waterGoal || 2000; $("#wBar").style.transform = `scaleX(${clamp(ml / g, 0, 1)})`; $("#wTxt").textContent = `${ml} / ${g} ml`;
     const tz = [["London", "Europe/London"], ["New York", "America/New_York"], ["Tokyo", "Asia/Tokyo"]];
     $("#dWid").innerHTML = tz.map(([n, z]) => `<div><small>${n}</small><b>${new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: z }).format(now)}</b></div>`).join("") + `<div><small>${L("Fase bulan")}</small><b>${moon()}</b></div>`;
   }
   let rainAt = 0;
-  async function loadWx() { wx = await A.weather(); if (wx && wx.rainIn >= 0 && wx.rainIn <= 45 && Date.now() - rainAt > 3600000) { rainAt = Date.now(); notify("☂", L("Hujan sebentar lagi"), `~${wx.rainIn} ${L("menit lagi")}`, 8000); } if (tab === "day") renderDay(); }
+  async function loadWx() { wx = await A.weather(); if (wx && wx.rainIn >= 0 && wx.rainIn <= 45 && Date.now() - rainAt > 3600000) { rainAt = Date.now(); notify("rain", L("Hujan sebentar lagi"), `~${wx.rainIn} ${L("menit lagi")}`, 8000); } if (tab === "day") renderDay(); }
   async function loadHol() { hols = await A.holidays(new Date().getFullYear()); }
-  let waterT = 0; const waterReset = () => { clearInterval(waterT); if (S.waterMin > 0) waterT = setInterval(() => { const h = new Date().getHours(); if (h >= 8 && h < 21 && water() < (S.waterGoal || 2000)) notify("💧", L("Minum dulu"), `${L("Sudah")} ${water()} / ${S.waterGoal || 2000} ml`, 9000, { t: "+250", f: () => { setWater(water() + 250); toPill(); } }); }, S.waterMin * 60000); };
+  let waterT = 0; const waterReset = () => { clearInterval(waterT); if (S.waterMin > 0) waterT = setInterval(() => { const h = new Date().getHours(); if (h >= 8 && h < 21 && water() < (S.waterGoal || 2000)) notify("drop", L("Minum dulu"), `${L("Sudah")} ${water()} / ${S.waterGoal || 2000} ml`, 9000, { t: "+250", f: () => { setWater(water() + 250); toPill(); } }); }, S.waterMin * 60000); };
 
   /* ---------- agenda iCal ---------- */
   let cal = [];
   const fmtEv = e => { const d = new Date(e.start), t0 = new Date(); t0.setHours(0, 0, 0, 0); const day = Math.floor((d - t0) / 864e5), loc = lang === "en" ? "en-GB" : "id-ID";
     return (day <= 0 ? "" : day === 1 ? (lang === "en" ? "Tomorrow " : "Besok ") : d.toLocaleDateString(loc, { weekday: "short", day: "numeric" }) + " ") + (e.all ? (lang === "en" ? "All day" : "Seharian") : `${pad(d.getHours())}:${pad(d.getMinutes())}`); };
-  const renderCal = () => { $("#dCal").innerHTML = cal.slice(0, 4).map(e => `<div class="item"><span>📅 ${esc(e.title)}</span><small>${fmtEv(e)}</small></div>`).join(""); };
+  const renderCal = () => { $("#dCal").innerHTML = cal.slice(0, 4).map(e => `<div class="item"><span class="ck">${IC("calendar", 15)}<em>${esc(e.title)}</em></span><small>${fmtEv(e)}</small></div>`).join(""); };
   async function loadCal() { if (!S.icalUrl) { cal = []; return renderCal(); } const r = await A.calGet(); cal = (r.ev || []).filter(e => e.end > Date.now()); renderCal(); }
   setInterval(() => { const now = Date.now(); cal.forEach(e => { if (e.all) return; const d = e.start - now, k = "ev" + e.start + e.title;
-    if (d > 0 && d <= 600000 && !fired[k]) { fired[k] = 1; notify("📅", e.title, `${Math.max(1, Math.round(d / 60000))} ${L("menit lagi")}`, 12000); } }); }, 5000);
+    if (d > 0 && d <= 600000 && !fired[k]) { fired[k] = 1; notify("calendar", e.title, `${Math.max(1, Math.round(d / 60000))} ${L("menit lagi")}`, 12000); } }); }, 5000);
   setInterval(loadCal, 10 * 60000);
 
   /* ---------- istirahat mata ---------- */
-  let eyeT = 0; const eyeReset = () => { clearInterval(eyeT); if (S.eyeMin > 0) eyeT = setInterval(() => { if (!focusMode) notify("◔", L("Istirahat mata"), L("Lihat objek jauh selama 20 detik"), 20000); }, S.eyeMin * 60000); };
+  let eyeT = 0; const eyeReset = () => { clearInterval(eyeT); if (S.eyeMin > 0) eyeT = setInterval(() => { if (!focusMode) notify("eye", L("Istirahat mata"), L("Lihat objek jauh selama 20 detik"), 20000); }, S.eyeMin * 60000); };
 
   /* ---------- shelf ---------- */
   let shelf = []; const base = p => p.split(/[\\/]/).pop();
   const saveShelf = () => { A.set({ shelf }); A.shelfSet(shelf); renderShelf(); };
-  function renderShelf() { $("#shList").innerHTML = shelf.map((p, i) => `<div class="item" draggable="true" data-i="${i}" title="${L("Seret keluar ke jendela lain")}"><span>${esc(base(p))}</span><button class="x" data-x="${i}">✕</button></div>`).join(""); }
+  function renderShelf() { $("#shList").innerHTML = shelf.map((p, i) => `<div class="item" draggable="true" data-i="${i}" title="${L("Seret keluar ke jendela lain")}"><span>${esc(base(p))}</span><button class="x" data-x="${i}">${IC("x", 12)}</button></div>`).join(""); }
   $("#shList").addEventListener("dragstart", e => { const it = e.target.closest(".item"); if (!it) return; e.preventDefault(); A.shelfDrag(shelf[+it.dataset.i]); });
   $("#shList").addEventListener("click", e => { const x = e.target.closest("[data-x]"); if (x) { shelf.splice(+x.dataset.x, 1); saveShelf(); } else { const it = e.target.closest(".item"); it && A.openPath(shelf[+it.dataset.i]); } });
   document.addEventListener("dragenter", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { dragging = true; openIsl("shelf"); } });
@@ -265,25 +275,25 @@
     if (phoneOn) { A.phoneStop(); phoneOn = false; $("#qr").hidden = true; $("#phUrl").textContent = ""; $("#phBtn").textContent = L("Nyalakan"); return; }
     const r = await A.phoneStart(); phoneOn = true; $("#qr").src = r.qr; $("#qr").hidden = false; $("#phUrl").textContent = r.url; $("#phBtn").textContent = L("Matikan");
   };
-  A.onPhone(d => { const l = $("#phLog"); l.innerHTML = `${d.kind === "file" ? "📥 " : "✎ "}${esc(d.name)}<br>` + l.innerHTML; notify("☎", L(d.kind === "file" ? "File dari HP diterima" : "Teks dari HP disalin"), d.name, 5000, d.path ? { t: "Buka", f: () => A.openPath(d.path) } : null); });
+  A.onPhone(d => { const l = $("#phLog"); l.innerHTML = `${IC(d.kind === "file" ? "download" : "clip", 13)} ${esc(d.name)}<br>` + l.innerHTML; notify("phone", L(d.kind === "file" ? "File dari HP diterima" : "Teks dari HP disalin"), d.name, 5000, d.path ? { t: "Buka", f: () => A.openPath(d.path) } : null); });
 
   /* ---------- clipboard ---------- */
   let clip = [];
   const renderClip = () => { $("#clList").innerHTML = S.clipOn === false ? `<div class="small">${L("Riwayat clipboard mati. Nyalakan di Pengaturan.")}</div>` : clip.length ? clip.slice(0, 8).map((t, i) => `<div class="item" data-i="${i}"><span>${esc(t.replace(/\s+/g, " ").slice(0, 90))}</span></div>`).join("") : `<div class="small">${L("Salin sesuatu, riwayatnya muncul di sini.")}</div>`; };
-  $("#clList").addEventListener("click", e => { const it = e.target.closest(".item"); if (it) { A.clipCopy(clip[+it.dataset.i]); toast("⧉", L("Tersalin")); } });
+  $("#clList").addEventListener("click", e => { const it = e.target.closest(".item"); if (it) { A.clipCopy(clip[+it.dataset.i]); toast("clip", L("Tersalin")); } });
   A.onClip(l => { clip = l; if (tab === "clip") renderClip(); });
 
   /* ---------- notifikasi Windows ---------- */
   A.onNotif(n => {
-    if (focusMode) return;
+    if (focusMode || S.notifOn === false) return;
     const all = `${n.title}\n${n.body}`, otp = /(?:kode|code|otp|verifikasi|verification|pin|passcode)\D{0,30}(\d{4,8})|(\d{4,8})\D{0,30}(?:adalah kode|is your|kode)/i.exec(all), code = otp && (otp[1] || otp[2]);
     const ico = (n.app || "?").trim().charAt(0).toUpperCase();
-    if (code) notify("✉", `${L("Kode")} ${code}`, `${n.app} · ${n.title}`, 12000, { t: "Salin", f: () => { A.clipCopy(code); toPill(); } });
+    if (code && S.otpOn !== false) notify("mail", `${L("Kode")} ${code}`, `${n.app} · ${n.title}`, 12000, { t: "Salin", f: () => { A.clipCopy(code); toPill(); } });
     else notify(ico, n.title || n.app, `${n.app}${n.body ? " · " + n.body : ""}`, 7000, n.appId ? { t: "Buka", f: () => { A.appOpen(n.appId); toPill(); } } : null, { expand: true });
   });
-  A.onBt(d => notify("🎧", `${d.name} ${L("tersambung")}`, `🔋 ${d.battery}%`, 5000));
-  A.onDl(d => { if (d.done) { dl = null; notify("⬇", L("Unduhan selesai"), d.name, 6000); } else if (d.none) { if (dl) { dl = null; pillKey = ""; renderPill(); } } else { dl = d; renderPill(); } });
-  addEventListener("offline", () => notify("⚠", L("Internet terputus"), "", 5000)); addEventListener("online", () => { notify("✓", L("Internet kembali"), "", 3000); loadWx(); });
+  A.onBt(d => S.notifOn !== false && notify("headphones", `${d.name} ${L("tersambung")}`, `${L("Baterai")} ${d.battery}%`, 5000));
+  A.onDl(d => { if (d.done) { dl = null; notify("download", L("Unduhan selesai"), d.name, 6000); } else if (d.none) { if (dl) { dl = null; pillKey = ""; renderPill(); } } else { dl = d; renderPill(); } });
+  addEventListener("offline", () => notify("warn", L("Internet terputus"), "", 5000)); addEventListener("online", () => { notify("check", L("Internet kembali"), "", 3000); loadWx(); });
 
   /* ---------- tanya, terjemah, hitung, kurs ---------- */
   const aIn = $("#aIn"), aOut = $("#aOut");
@@ -310,7 +320,7 @@
       recorder = new MediaRecorder(st, { mimeType: "video/webm;codecs=vp9", videoBitsPerSecond: 6e6 }); rec = { t0: Date.now() };
       recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
       recorder.onstop = async () => { st.getTracks().forEach(t => t.stop()); rec = null; const f = await A.recSave(await new Blob(chunks, { type: "video/webm" }).arrayBuffer());
-        $("#recBtn span").textContent = L("Rekam layar"); pillKey = ""; renderPill(); robot(); notify("●", L("Rekaman disimpan"), f, 7000, f ? { t: "Buka", f: () => A.openPath(f) } : null); };
+        $("#recBtn span").textContent = L("Rekam layar"); pillKey = ""; renderPill(); robot(); notify("rec", L("Rekaman disimpan"), f, 7000, f ? { t: "Buka", f: () => A.openPath(f) } : null); };
       recorder.start(1000); $("#recBtn span").textContent = L("Hentikan rekaman"); pillKey = ""; robot(); toPill();
     } catch { rec = null; }
   }
@@ -318,52 +328,45 @@
     const b = e.target.closest("[data-c]"); if (!b) return; const c = b.dataset.c;
     if (c === "rec") return rec ? recorder.stop() : startRec();
     toPill(); await new Promise(r => setTimeout(r, 400));
-    if (c === "full") { const f = await A.capFull(); notify("▣", L(f ? "Tangkapan layar tersalin" : "Gagal"), f ? "Pictures\\Lutio" : "", 4500, f ? { t: "Buka", f: () => A.openPath(f) } : null); }
-    if (c === "area") { const f = await A.capArea(); if (f) notify("⛶", L("Tangkapan layar tersalin"), "Pictures\\Lutio", 4500, { t: "Buka", f: () => A.openPath(f) }); }
+    if (c === "full") { const f = await A.capFull(); notify("screen", L(f ? "Tangkapan layar tersalin" : "Gagal"), f ? "Pictures\\Lutio" : "", 4500, f ? { t: "Buka", f: () => A.openPath(f) } : null); }
+    if (c === "area") { const f = await A.capArea(); if (f) notify("area", L("Tangkapan layar tersalin"), "Pictures\\Lutio", 4500, { t: "Buka", f: () => A.openPath(f) }); }
     if (c === "ocr") { const t = await A.capOcr(); if (t !== null) notify("Aa", L(t ? "Teks tersalin" : "Tidak ada teks"), (t || "").slice(0, 120), 5000); }
   });
   $("#pillTxt").addEventListener("click", () => { if (rec) recorder.stop(); });
 
-  /* ---------- pengaturan ---------- */
-  $("#sCity").innerHTML = Object.keys(CITIES).map(c => `<option value="${c}">${c.replace("_", " ")}</option>`).join("");
+  /* ---------- gaya, bahasa, sinkron dengan jendela pengaturan ---------- */
   function applyStyle() {
-    document.documentElement.dataset.theme = S.theme || "kopi"; document.body.classList.toggle("notch", S.shape === "notch");
-    document.documentElement.style.setProperty("--z", zoom()); isl.style.borderRadius = radii();
+    const b = document.body.classList;
+    document.documentElement.dataset.theme = S.theme || "kopi"; b.toggle("notch", S.shape === "notch");
+    b.toggle("pos-left", S.pos === "left"); b.toggle("pos-right", S.pos === "right");
+    b.toggle("gone", S.vis === "activity" && !isActive() || S.vis === "hidden");
+    b.toggle("mini", appMode === "mini");
+    document.documentElement.style.setProperty("--z", zoom()); isl.style.borderRadius = radii(); lastR = ""; report();
   }
+  const isActive = () => mode !== "pill" || !!(media.playing || T.run || rec || meet || dl || sys.mic || sys.cam || fsMode);
+  setInterval(() => { const g = S.vis === "activity" && !isActive() || S.vis === "hidden"; if (g !== document.body.classList.contains("gone")) { document.body.classList.toggle("gone", g); lastR = ""; report(); } }, 400);
   function applyLang() {
     document.documentElement.lang = lang;
     const walk = el => { for (const c of el.children) { if (c.children.length === 0 && c.childNodes.length && c.tagName !== "SCRIPT") { if (c._i === undefined) c._i = c.textContent; if (c._i.trim() && !c.id.startsWith("d") ) c.textContent = L(c._i); } else walk(c); } };
     $$(".pane, .row, label, .capg, .seg").forEach(walk);
     $$("[placeholder]").forEach(e => { e._p = e._p ?? e.placeholder; e.placeholder = L(e._p); });
-    $$("label").forEach(l => { const n = [...l.childNodes].find(x => x.nodeType === 3 && x.textContent.trim()); if (n) { n._o = n._o ?? n.textContent; n.textContent = L(n._o.trim()) + " "; } });
-    $$(".tabs button").forEach((b, i) => (b.title = L(TABS[i][2]))); tPre(); tDraw(); pillKey = ""; renderPill(); renderDay(); renderPrayer(); renderClip(); renderShelf(); setPins();
+    $$(".tabs button").forEach((b, i) => (b.title = L(TABS[i][2]))); tPre(); tDraw(); pillKey = ""; renderPill(); renderDay(); renderPrayer(); renderClip(); renderShelf();
   }
-  const bind = (id, key, get, after) => $(id).addEventListener("change", e => { const v = get(e.target); S[key] = v; A.set({ [key]: v }); after && after(v); });
-  bind("#sLang", "lang", e => e.value, v => { lang = v; applyLang(); });
-  bind("#sTheme", "theme", e => e.value, applyStyle); bind("#sShape", "shape", e => e.value, () => { applyStyle(); });
-  $("#sSize").addEventListener("input", e => { S.size = +e.target.value; $("#sSizeO").textContent = S.size + "%"; applyStyle(); }); $("#sSize").addEventListener("change", e => A.set({ size: +e.target.value }));
-  bind("#sMon", "monitor", e => +e.value);
-  bind("#sCity", "city", e => e.value, v => { const c = CITIES[v]; S.lat = c[0]; S.lng = c[1]; A.set({ lat: c[0], lng: c[1] }); renderPill(); loadWx(); });
-  bind("#sKey", "geminiKey", e => e.value.trim()); bind("#sEye", "eyeMin", e => +e.value || 0, eyeReset);
-  bind("#sWG", "waterGoal", e => +e.value || 2000, renderDay); bind("#sWM", "waterMin", e => +e.value || 0, waterReset);
-  bind("#sClip", "clipOn", e => e.checked, renderClip); bind("#sAuto", "autostart", e => e.checked); bind("#sDock", "dockOn", e => e.checked); bind("#sFs", "hideFs", e => e.checked);
-  const adzName = () => ($("#sAdzN").textContent = S.adzanFile ? base(S.adzanFile) : S.adzanDefault ? "(bawaan)" : "");
-  $("#sAdz").onclick = async () => { const f = await A.pickAdzan(); if (f) { S.adzanFile = f; A.set({ adzanFile: f }); adzName(); } };
-  $("#sAdzX").onclick = () => { S.adzanFile = ""; A.set({ adzanFile: "" }); adzName(); };
-  $("#sAdzT").onclick = () => { if (adz) { try { adz.pause(); } catch {} adz = null; } else playAdzan(); };
-  bind("#sIcal", "icalUrl", e => e.value.trim(), loadCal); bind("#sTb", "hideTaskbar", e => e.checked);
-  const setPins = async () => { const l = await A.pinList(); $("#sPins").innerHTML = l.map((p, i) => `<div class="item"><span>${esc(p.name)}</span><button class="x" data-i="${i}">✕</button></div>`).join(""); };
-  $("#sPins").addEventListener("click", async e => { const b = e.target.closest("[data-i]"); if (b) { await A.pinRemove(+b.dataset.i); setPins(); } });
-  $("#sPinAdd").onclick = async () => { await A.pinAdd(); setPins(); };
-  $("#sQuit").onclick = () => A.quit();
+  A.onSettings(n => {
+    const o = S; S = n; if ((S.lang || "id") !== lang) { lang = S.lang || "id"; applyLang(); }
+    applyStyle(); if (o.eyeMin !== S.eyeMin) eyeReset(); if (o.waterMin !== S.waterMin) waterReset(); if (o.icalUrl !== S.icalUrl) loadCal(); if (o.city !== S.city) { renderPrayer(); loadWx(); }
+    pillKey = ""; renderPill(); renderDay(); renderClip();
+  });
+  A.onAppMode(m => { appMode = m; applyStyle(); pillKey = ""; if (mode === "pill") goto(pw(), ph()); renderPill(); });
+  A.onFs(v => { fsMode = v; if (v && mode !== "pill") toPill(); pillKey = ""; renderPill(); applyStyle(); });
+  A.onAdzanTest(() => { if (adz) { try { adz.pause(); } catch {} adz = null; } else playAdzan(); });
+  const adzFileBase = () => (S.adzanFile || "").split(/[\\/]/).pop();
 
   /* ---------- mulai ---------- */
+  const loadIcons = () => $$("[data-ic]").forEach(e => { e.innerHTML = IC(e.dataset.ic, +e.dataset.s || 16); });
   (async () => {
-    S = await A.get(); lang = S.lang || "id";
-    $("#sLang").value = lang; $("#sTheme").value = S.theme; $("#sShape").value = S.shape; $("#sSize").value = S.size; $("#sSizeO").textContent = S.size + "%"; $("#sCity").value = S.city; $("#sKey").value = S.geminiKey || "";
-    $("#sEye").value = S.eyeMin; $("#sWG").value = S.waterGoal; $("#sWM").value = S.waterMin; $("#sClip").checked = S.clipOn; $("#sAuto").checked = !!S.autostart; $("#sDock").checked = S.dockOn; $("#sFs").checked = S.hideFs; adzName(); $("#sIcal").value = S.icalUrl || ""; $("#sTb").checked = !!S.hideTaskbar;
-    $("#sMon").innerHTML = (await A.monitors()).map((m, i) => `<option value="${i}">${m}</option>`).join(""); $("#sMon").value = S.monitor;
+    S = await A.get(); lang = S.lang || "id"; loadIcons(); $("#mPlay").innerHTML = IC("play", 18); drawOff();
     shelf = S.shelf || []; A.shelfSet(shelf); clip = await A.clipGet(); applyStyle(); eyeReset(); waterReset(); tPre(); tDraw(); loadWx(); loadHol(); loadCal(); setInterval(loadWx, 15 * 60000);
-    if (lang !== "id") applyLang(); renderPill(); goto(pillW, 36); show("pill"); winSize(420, 60);
+    if (lang !== "id") applyLang(); renderPill(); goto(pw(), ph()); show("pill"); report();
   })();
 })();
