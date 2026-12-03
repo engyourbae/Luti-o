@@ -225,6 +225,11 @@
 
   /* unduh */
   const REPO = (window.LUTIO || {}).repo; $$(".dl").forEach(a => { a.href = REPO ? `https://github.com/${REPO}/releases/latest` : "#pasang"; });
+  /* langsung unduh installer rilis terbaru; jika gagal (offline / batas API), tetap ke halaman rilis */
+  if (REPO) fetch(`https://api.github.com/repos/${REPO}/releases/latest`).then(r => r.ok ? r.json() : null).then(j => {
+    const as = (j && j.assets) || [], x = as.find(a => /^Lutio-Setup-.*\.exe$/i.test(a.name));
+    if (x) $$(".dl").forEach(a => { a.href = x.browser_download_url; });
+  }).catch(() => {});
 
   /* bahasa */
   const applyLang = () => {
