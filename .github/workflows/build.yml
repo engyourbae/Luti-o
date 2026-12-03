@@ -6,13 +6,31 @@ on:
 jobs:
   win:
     runs-on: windows-latest
-    permissions: { contents: write }
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm install
-      - run: npm run dist
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx electron-builder --win --x64 --publish never
+      - name: Daftar hasil build
+        shell: bash
+        run: ls -la dist
       - uses: actions/upload-artifact@v4
-        with: { name: Lutio-Windows, path: "dist/*.exe" }
+        with:
+          name: Lutio-Windows
+          path: |
+            dist/Lutio-Setup-*.exe
+            dist/Lutio-Portable-*.exe
+          if-no-files-found: error
+      - name: Buat GitHub Release (hanya saat tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Luti'o ${{ github.ref_name }}
+          body_path: RELEASE_NOTES.md
+          files: |
+            dist/Lutio-Setup-*.exe
+            dist/Lutio-Portable-*.exe
