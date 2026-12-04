@@ -9,20 +9,24 @@ body.pos-left #isl{left:8px;translate:none;transform-origin:0 0}
 body.pos-right #isl{left:auto;right:8px;translate:none;transform-origin:100% 0}
 body.gone #isl{opacity:0;scale:.6;pointer-events:none}
 /* notch ala Apple: rata dengan tepi atas layar, telinga cekung di kedua sisi atas, sudut bawah membulat */
-.ear{position:absolute;top:0;width:var(--ear);height:var(--ear);display:none;pointer-events:none;transition:opacity .3s}
-.ear.l{left:calc(var(--ear) * -1);background:radial-gradient(circle at 0 100%,transparent calc(var(--ear) - .6px),var(--isl) var(--ear))}
-.ear.r{right:calc(var(--ear) * -1);background:radial-gradient(circle at 100% 100%,transparent calc(var(--ear) - .6px),var(--isl) var(--ear))}
+.ear{position:absolute;top:-1px;width:calc(var(--ear) + 1px);height:calc(var(--ear) + 1px);display:none;pointer-events:none}
+/* telinga menumpang 1px ke dalam badan pulau dan 1px ke atas: tidak ada celah/antialias seam */
+.ear.l{left:calc(var(--ear) * -1);background:radial-gradient(circle at 0 100%,transparent calc(var(--ear) - .5px),var(--isl) calc(var(--ear) + .5px))}
+.ear.r{right:calc(var(--ear) * -1);background:radial-gradient(circle at 100% 100%,transparent calc(var(--ear) - .5px),var(--isl) calc(var(--ear) + .5px))}
 body.notch #isl{top:0;box-shadow:0 14px 26px -16px rgba(0,0,0,.7)}
 body.notch .ear{display:block}
 body.notch.pos-left .ear.l,body.notch.pos-right .ear.r{display:none}
 #bgimg{position:absolute;inset:0;opacity:0;transition:opacity .5s;pointer-events:none;background-size:cover}
 body.bg #bgimg{opacity:.55}body.bg.on-pill #bgimg{opacity:.3}
-.pg{position:absolute;left:0;top:0;opacity:0;transform:scale(.97);transform-origin:50% 0;pointer-events:none;transition:opacity .18s,transform .3s var(--ease)}
+.pg{position:absolute;left:50%;top:0;translate:-50% 0;width:max-content;opacity:0;transform:scale(.97);transform-origin:50% 0;pointer-events:none;will-change:transform,opacity;backface-visibility:hidden;transition:opacity .18s,transform .3s var(--ease)}
+body.pos-left .pg{left:0;translate:none}body.pos-right .pg{left:auto;right:0;translate:none}
 .pg.on{opacity:1;transform:none;pointer-events:auto;transition:opacity .3s .1s,transform .42s .1s var(--ease)}
-#pgPill{width:100%;height:100%}
-.pill{width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;white-space:nowrap;font-weight:600;font-size:13px;min-width:0}
+#pgPill{width:var(--pw,170px);height:var(--ph,36px)}
+.pill{width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;white-space:nowrap;font-weight:600;font-size:13px;min-width:0}
 .pill>*{transition:opacity .25s}
-#pillTxt{display:inline-block}
+#pillTxt{display:inline-block;font-variant-numeric:tabular-nums}
+/* item kosong tidak boleh ikut menghitung gap: penyebab robot/jam bergeser dari tengah */
+#pillTxt:empty,#dots:empty{display:none}
 #pillTxt.wrap{white-space:normal;max-width:340px;text-align:center;line-height:1.25}
 #pillTxt.swap{animation:swap .38s var(--ease)}
 @keyframes swap{from{opacity:0;transform:translateY(5px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}

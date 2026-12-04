@@ -10,16 +10,16 @@
 
   /* ---------- pegas ---------- */
   class Spr { constructor(x, k = 240, d = 21) { this.x = this.t = x; this.v = 0; this.k = k; this.d = d; }
-    step(dt) { const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; for (let i = 0; i < n; i++) { this.v += (-this.k * (this.x - this.t) - this.d * this.v) * h; this.x += this.v * h; } return Math.abs(this.v) > .02 || Math.abs(this.x - this.t) > .02; } }
-  const isl = $("#isl"), sw = new Spr(170), sh = new Spr(36), sr = new Spr(18, 260, 24); let raf = 0, last = 0;
+    step(dt) { const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; for (let i = 0; i < n; i++) { const p0 = this.x - this.t; this.v += (-this.k * p0 - this.d * this.v) * h; this.x += this.v * h; if (p0 * (this.x - this.t) < 0) { this.x = this.t; this.v = 0; } } return Math.abs(this.v) > .6 || Math.abs(this.x - this.t) > .25; } }
+  const isl = $("#isl"), sw = new Spr(170, 300, 35), sh = new Spr(36, 300, 35), sr = new Spr(18, 300, 35); let raf = 0, last = 0;
   const radii = () => { const r = sr.x, t = S.shape === "notch" ? 0 : r; return `${t}px ${t}px ${r}px ${r}px`; };
-  const tick = ts => { const dt = Math.min(.04, (ts - last) / 1000); last = ts; const a = [sw, sh, sr].map(s => s.step(dt)).some(Boolean);
+  const tick = ts => { const dt = Math.min(.04, (ts - last) / 1000); last = ts; const a = [sw, sh, sr].map(s => s.step(dt)).some(Boolean); if (!a) [sw, sh, sr].forEach(s => { s.x = s.t; s.v = 0; });
     isl.style.width = Math.max(sw.x, 8) + "px"; isl.style.height = Math.max(sh.x, 8) + "px"; isl.style.borderRadius = radii(); report(); raf = a ? requestAnimationFrame(tick) : 0; };
-  const goto = (w, h) => { sw.t = w; sh.t = h; sr.t = Math.min(h / 2, 26); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
-  const zoom = () => (S.size || 100) / 100;
+  const goto = (w, h) => { if (mode === "pill") { pgs.pill.style.setProperty("--pw", w + "px"); pgs.pill.style.setProperty("--ph", h + "px"); } sw.t = w; sh.t = h; sr.t = Math.min(h / 2, 26); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  const zoom = () => (S.sizeEff || S.size || 100) / 100;
   /* laporkan kotak pulau ke proses utama: jendela transparan tembus klik, hanya kotak ini yang menangkap mouse */
   let lastR = "";
-  const report = () => { const r = isl.getBoundingClientRect(), gone = document.body.classList.contains("gone"), k = gone ? "0" : [r.left, r.top, r.width, r.height].map(Math.round).join(","); if (k === lastR) return; lastR = k; A.rect(gone ? { x: 0, y: 0, w: 0, h: 0 } : { x: r.left, y: r.top, w: r.width, h: r.height }); };
+  const report = () => { const r0 = isl.getBoundingClientRect(), z = zoom(), f = r0.width / Math.max(sw.x, 8), k = z !== 1 && Math.abs(f - 1) < Math.abs(f - z) ? z : 1, r = { left: r0.left * k, top: r0.top * k, width: r0.width * k, height: r0.height * k }, gone = document.body.classList.contains("gone"), kk = gone ? "0" : [r.left, r.top, r.width, r.height].map(Math.round).join(","); if (kk === lastR) return; lastR = kk; A.rect(gone ? { x: 0, y: 0, w: 0, h: 0 } : { x: r.left, y: r.top, w: r.width, h: r.height }); };
 
   /* ---------- mode: pill / alert / open ---------- */
   const pgs = { pill: $("#pgPill"), alert: $("#pgAlert"), open: $("#pgOpen") };
@@ -100,7 +100,7 @@
   }
 
   /* ---------- pill ---------- */
-  const measure = document.createElement("span"); measure.style.cssText = "position:absolute;visibility:hidden;left:-999px;top:0;font:600 13px 'Segoe UI',system-ui,sans-serif;line-height:1.25"; document.body.appendChild(measure);
+  const measure = document.createElement("span"); measure.style.cssText = "position:absolute;visibility:hidden;left:-999px;top:0;font:600 13px 'Segoe UI Variable','Segoe UI',system-ui,sans-serif;font-variant-numeric:tabular-nums;line-height:1.25"; document.body.appendChild(measure);
   let pillKey = "", dl = null, rec = null, lastTxt = "";
   const mm = s => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
   const mb = b => b > 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.round(b / 1e3) + " KB";
@@ -125,7 +125,7 @@
     if (txt !== lastTxt && wrap) { el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap"); } lastTxt = txt;
     measure.style.whiteSpace = wrap ? "normal" : "nowrap"; measure.style.maxWidth = wrap ? "330px" : "none"; measure.style.textAlign = "center"; measure.textContent = txt;
     const tw = txt ? Math.ceil(measure.getBoundingClientRect().width) : 0, th = txt ? Math.ceil(measure.getBoundingClientRect().height) : 0;
-    pillW = Math.round(clamp(tw + 40 + (robotOn ? (pm === "robot" ? 44 : 34) : 0) + (ic ? 22 : 0) + (showMic ? 30 : 0) + (dm ? 12 : 0) + (dc ? 12 : 0), 64, 440));
+    pillW = Math.round(clamp(tw + 40 + (robotOn ? (pm === "robot" ? 44 : 34) : 0) + (ic ? 22 : 0) + (showMic ? 30 : 0) + (dm ? 12 : 0) + (dc ? 12 : 0), 64, 440) / 2) * 2;
     pillH = wrap ? clamp(th + 18, 36, 68) : 36; if (mode === "pill") goto(pw(), ph());
   }
   $("#pillMic").onclick = e => { e.stopPropagation(); sys.micmute = !sys.micmute; A.micMute(sys.micmute); renderPill(); };
@@ -159,7 +159,9 @@
     else $("#lyrBox").innerHTML = `<p class="dim">${L("Lirik tidak ditemukan")}</p>`;
     $("#lyrBad").style.opacity = r.n > 1 ? 1 : .4; pillKey = ""; renderPill(); fitLyr();
   }
+  let mediaMiss = 0;
   A.onMedia(m => {
+    if (!m.title && media.title && ++mediaMiss < 4) return; if (m.title) mediaMiss = 0;
     const key = m.title + "|" + m.artist, changed = key !== lrcKey, wasPl = media.playing, lp = localPos(); media = m;
     if (changed || wasPl !== !!m.playing || Math.abs(lp - m.pos) > 1.2) { mPos = m.pos; mTs = performance.now(); }
     $("#mTitle").textContent = m.title || L("Tidak ada musik"); $("#mArtist").textContent = m.title ? m.artist : L("Putar lagu di Spotify, YouTube, dll."); $("#mPlay").innerHTML = IC(m.playing ? "pause" : "play", 18);

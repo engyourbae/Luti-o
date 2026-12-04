@@ -30,7 +30,8 @@
       { t: "cards", k: "pillMode", label: "Isi kapsul", desc: "Apa yang tampil saat pulau kecil. Mode Otomatis berganti sesuai aktivitas.", cols: 4, opts: [["auto", "Otomatis", "<small>Musik, lirik, timer, sholat, jam.</small>"], ["robot", "Luti'o saja", "<small>Hanya robot Luti'o.</small>"], ["robotclock", "Luti'o + jam", "<small>Robot dan jam.</small>"], ["clock", "Jam saja", "<small>Hanya jam.</small>"]] },
       { t: "cards", k: "shape", label: "Bentuk", desc: "Notch meniru takik Apple: rata di tepi atas dengan lengkung cekung di kedua sisi.", cols: 2, opts: [["notch", "Notch", '<span class="shp notch"></span>'], ["pill", "Kapsul", '<span class="shp pill"></span>']] },
       { t: "cards", k: "bgImg", label: "Latar pulau", desc: "Gambar lembut di belakang panel yang terbuka.", cols: 4, opts: LTHEMES.BGN.map(([v, n]) => [v, n, `<span class="sw2" style="height:26px;border-radius:8px;background:${(LTHEMES.BG[v] || "#333").replace("url(wp-nusa.webp) center/cover", "linear-gradient(135deg,#2a6,#36c)")},#222"></span>`]) },
-      { t: "range", k: "size", label: "Ukuran pulau", desc: "Skala seluruh pulau, 75–130%.", min: 75, max: 130, step: 5, unit: "%" },
+      { t: "toggle", k: "sizeAuto", label: "Ukuran otomatis sesuai layar", desc: "Luti'o menghitung ukuran dari resolusi dan skala layar (DPI). Layar besar atau resolusi tinggi otomatis mendapat pulau lebih besar. Nilai yang dipakai tampil di bawah." },
+      { t: "range", k: "size", label: "Ukuran pulau", desc: "Skala seluruh pulau, 75–200%. Dipakai bila ukuran otomatis mati.", min: 75, max: 200, step: 5, unit: "%" },
       { t: "cards", k: "pos", label: "Letak pulau", desc: "Kiri atau kanan membantu menjauh dari judul dokumen dan tab.", cols: 3, opts: [["left", "Kiri atas", prevPos("l")], ["center", "Tengah", prevPos("c")], ["right", "Kanan atas", prevPos("r")]] }
     ] },
     { id: "perilaku", ic: "pointer", name: "Perilaku", sub: "Kapan pulau tampil dan bagaimana ia bersikap.", items: [
@@ -51,7 +52,8 @@
     { id: "dock", ic: "dock", name: "Dock", sub: "Dock aplikasi di tepi bawah layar.", items: [
       { t: "toggle", k: "dockOn", label: "Tampilkan dock", desc: "Ikon membesar saat didekati, titik untuk aplikasi yang terbuka, dan pratinjau jendela." },
       { t: "toggle", k: "dockSync", label: "Ikuti taskbar Windows", desc: "Semua aplikasi yang disematkan di taskbar otomatis masuk ke dock. Aplikasi yang sedang terbuka dan belum ada di dock muncul sementara, lalu hilang saat ditutup." },
-      { t: "toggle", k: "dockReserve", label: "Dock tidak menimpa jendela", desc: "Menyisihkan ruang di bawah layar, jadi jendela yang dimaksimalkan (Spotify, browser, dll.) berhenti di atas dock seperti dock desktop asli." },
+      { t: "toggle", k: "dockReserve", label: "Dock tidak menimpa jendela", desc: "Menyisihkan ruang di bawah layar, jadi jendela yang dimaksimalkan (Spotify, browser, dll.) berhenti di atas dock seperti dock desktop asli. Skala layar (DPI) dihitung otomatis." },
+      { t: "range", k: "reservePx", label: "Tinggi ruang yang disisihkan", desc: "Naikkan jika tombol kontrol aplikasi (mis. play di Spotify) masih tertutup dock; turunkan jika terlalu banyak ruang kosong. Satuan piksel layar sebelum skala DPI.", min: 40, max: 200, step: 2, unit: "px" },
       { t: "info", label: "Pencarian aplikasi", desc: "Klik ikon kaca pembesar di dock, ketik nama aplikasi, lalu Enter. Klik kanan ikon untuk menyematkan atau menyembunyikan." },
       { t: "pins" }
     ] },
@@ -98,7 +100,7 @@
   const put = (k, v, quiet) => { S[k] = v; if (k === "theme" || k === "accent") tint(); window.lset.set({ [k]: v }); if (!quiet) toast("Tersimpan"); };
   const putSoon = (k, v) => { S[k] = v; clearTimeout(saveT[k]); saveT[k] = setTimeout(() => { window.lset.set({ [k]: v }); toast("Tersimpan"); }, 450); };
 
-  const lab = (it, key) => `<div class="lab"><b>${esc(it.label)}</b>${it.desc ? `<small>${esc(it.desc)}</small>` : ""}</div>`;
+  const lab = (it, key) => `<div class="lab"><b>${esc(it.label)}</b>${it.desc ? `<small>${esc(it.desc + (it.k === "sizeAuto" && S.sizeEff ? " Sekarang: " + S.sizeEff + "%." : ""))}</small>` : ""}</div>`;
   const row = (it, ctl, extra = "") => `<div class="row${it.stack ? " stack" : ""}${extra}" data-s="${esc((it.label + " " + (it.desc || "")).toLowerCase())}">${lab(it)}<div class="ctl">${ctl}</div></div>`;
 
   function render(it) {
@@ -180,7 +182,7 @@
     if (k === "city") { const c = CITY[t.value]; S.city = t.value; S.lat = c[0]; S.lng = c[1]; window.lset.set({ city: t.value, lat: c[0], lng: c[1] }); return toast("Tersimpan"); }
     put(k, t.value);
   });
-  pg.addEventListener("input", e => { const t = e.target; if (t.type === "range") { t.nextElementSibling.textContent = t.value + "%"; S[t.dataset.k] = +t.value; window.lset.set({ [t.dataset.k]: +t.value }); } else if (t.type === "text" || t.type === "password") putSoon(t.dataset.k, t.value.trim()); });
+  pg.addEventListener("input", e => { const t = e.target; if (t.type === "range") { t.nextElementSibling.textContent = t.value + (t.dataset.k === "reservePx" ? "px" : "%"); S[t.dataset.k] = +t.value; window.lset.set({ [t.dataset.k]: +t.value }); } else if (t.type === "text" || t.type === "password") putSoon(t.dataset.k, t.value.trim()); });
   pg.addEventListener("click", async e => {
     const c = e.target.closest("[data-card]"); if (c) { $$(`[data-card="${c.dataset.card}"]`).forEach(x => x.classList.toggle("on", x === c)); return put(c.dataset.card, c.dataset.v); }
     const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act, L = window.lset;

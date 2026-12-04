@@ -11,7 +11,7 @@ let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null,
 let hit = { x: 0, y: 0, w: 0, h: 0 }, hov = false, fsLock = false, appMode = "normal", mediaPlaying = false, lastFg = "", fsOn = false;
 const why = { fs: false, app: false }, shown = { win: true, dock: true };
 const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model: "gemini-2.0-flash", eyeMin: 20, clipOn: true, autostart: false, theme: "lutio", accent: "", eyeColor: "", bgImg: "none", shape: "notch", size: 100, monitor: 0,
-  pillMode: "auto", robotMusic: "auto", lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0,
+  sizeAuto: false, reservePx: 84, pillMode: "auto", robotMusic: "auto", lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0,
   dockOn: true, pinned: null, dockSync: true, dockReserve: true, dockHide: [], adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [],
   pos: "center", vis: "always", fsMusic: true, appRulesOn: true, appRules: [{ exe: "winword", mode: "mini" }, { exe: "excel", mode: "mini" }, { exe: "powerpnt", mode: "mini" }],
   autoCheck: true, autoUpdate: true, notifOn: true, notifPriv: "full", notifOpen: true, otpOn: true, meetOn: true, dotsOn: true, osdOn: true, batOn: true, robotOn: true, prayOn: true, sysLight: true };
@@ -25,24 +25,34 @@ const display = () => { const all = screen.getAllDisplays(); return all[S.monito
 /* ---------- jendela ---------- */
 // Jendela pulau berukuran TETAP dan tembus klik; hanya kotak pulau (dilaporkan renderer) yang menangkap mouse.
 // Tidak ada resize jendela saat animasi, jadi tidak ada kotak abu-abu / kedip, dan area di sekitar pulau tetap bisa diklik.
-const BASE_W = 720, BASE_H = 500;
+const BASE_W = 760, BASE_H = 560;
+// ukuran efektif: manual (75–200%) atau "otomatis" dari resolusi & DPI (lebar layar dalam DIP, acuan 1536 = 100%); dibatasi agar jendela tidak melebihi layar
+function effSize() {
+  const d = display(), auto = Math.round(Math.min(200, d.size.width / 1536 * 100) / 5) * 5, v = S.sizeAuto ? auto : (+S.size || 100), cap = Math.floor(Math.min(d.bounds.width / BASE_W, d.bounds.height / BASE_H) * 100);
+  return Math.max(50, Math.min(200, v, cap));
+}
+const pub = () => ({ ...S, adzanDefault: bundledAdzan(), sizeEff: effSize() });
 function place() {
-  if (!win || win.isDestroyed()) return; const d = display(), z = (S.size || 100) / 100, w = Math.round(BASE_W * z), h = Math.round(BASE_H * z), a = d.bounds;
+  if (!win || win.isDestroyed()) return; const d = display(), z = effSize() / 100, w = Math.round(BASE_W * z), h = Math.round(BASE_H * z), a = d.bounds;
   let x = a.x + Math.round((a.width - w) / 2); if (S.pos === "left") x = a.x + 16 - Math.round(8 * z); else if (S.pos === "right") x = a.x + a.width - w - 16 + Math.round(8 * z);
   curW = w; curH = h; win.setBounds({ x, y: a.y, width: w, height: h });
 }
-const RES_PX = 78; let reserved = false, baseWork = null, resTimer = 0, resBusy = 0;
+// tinggi yang disisihkan (DIP) dari Pengaturan; dikirim ke skrip dalam piksel FISIK (skala layar/DPI), plus handle jendela dock untuk cadangan AppBar
+const resDip = () => Math.max(40, Math.min(240, +S.reservePx || 84));
+const resArgs = () => { let h = "0"; try { h = String(dockWin.getNativeWindowHandle().readBigUInt64LE(0)); } catch {} return [Math.round(resDip() * screen.getPrimaryDisplay().scaleFactor), h, !!S.hideTaskbar]; };
+let reserved = false, baseWork = null, resTimer = 0, resBusy = 0;
 function placeDock() {
   if (!dockWin || dockWin.isDestroyed()) return; const d = display(), prim = screen.getPrimaryDisplay(), wa = reserved && baseWork && d.id === prim.id ? baseWork : d.workArea, a = S.hideTaskbar ? d.bounds : wa;
   dockW = Math.min(1400, Math.max(560, d.bounds.width - 40));
   dockWin.setBounds({ x: Math.round(d.bounds.x + (d.bounds.width - dockW) / 2), y: a.y + a.height - dockH + 4, width: dockW, height: dockH });
 }
 // dock "sungguhan": sisihkan strip di bawah layar dari ruang kerja Windows, jadi jendela maksimal berhenti di atas dock
-function syncReserve() {
+function syncReserve(force) {
   clearTimeout(resTimer);
   resTimer = setTimeout(() => {
     if (!sys) return; const d = display(), prim = screen.getPrimaryDisplay(), want = !!(S.dockOn && S.dockReserve !== false && dockWin && d.id === prim.id);
-    if (want && !reserved) { baseWork = { ...prim.workArea }; resBusy = Date.now(); sys.reserve(RES_PX); reserved = true; }
+    if (want && !reserved) { baseWork = { ...prim.workArea }; resBusy = Date.now(); sys.reserve(...resArgs()); reserved = true; }
+    else if (want && reserved && force) { resBusy = Date.now(); sys.reserve(...resArgs()); }
     else if (!want && reserved) { resBusy = Date.now(); sys.reserve(0); reserved = false; setTimeout(() => { baseWork = null; placeDock(); }, 900); }
     placeDock();
   }, 250);
@@ -58,7 +68,7 @@ function createWindows() {
   win.once("ready-to-show", () => { place(); shown.win = S.vis !== "hidden"; if (shown.win) win.showInactive(); });
   session.defaultSession.setDisplayMediaRequestHandler((req, cb) => desktopCapturer.getSources({ types: ["screen"] }).then(s => cb({ video: s[0], audio: "loopback" })).catch(() => cb({})));
   syncDock();
-  screen.on("display-metrics-changed", () => { place(); if (Date.now() - resBusy < 2800) return placeDock(); if (reserved) { dropReserve(); setTimeout(syncReserve, 1500); } placeDock(); });
+  screen.on("display-metrics-changed", () => { place(); broadcast(); if (Date.now() - resBusy < 2800) return placeDock(); if (reserved) { dropReserve(); setTimeout(syncReserve, 1500); } placeDock(); });
   // hover: bandingkan posisi kursor dengan kotak pulau (tetap jalan saat drag file dari Explorer)
   setInterval(() => {
     if (!win || win.isDestroyed() || !win.isVisible()) return;
@@ -241,7 +251,7 @@ ipcMain.on("isl:rect", (_, r) => { if (r && isFinite(r.w)) hit = { x: +r.x, y: +
 ipcMain.on("settings:open", (_, pg) => openSettings(pg));
 ipcMain.on("focus", () => win.focus());
 const bundledAdzan = () => { const f = path.join(__dirname, "assets", "adzan.mp3"); return fs.existsSync(f) ? f : ""; };
-H("settings:get", () => ({ ...S, adzanDefault: bundledAdzan() }));
+H("settings:get", () => pub());
 H("cal:get", async () => { if (!S.icalUrl) return { ok: false, ev: [] }; try { return { ok: true, ev: await ICAL.upcoming(S.icalUrl) }; } catch (e) { return { ok: false, err: String(e.message || e), ev: [] }; } });
 ipcMain.on("app:open", (_, id) => { if (/^[\w.!\-_ {}\\]+$/.test(String(id)) && process.platform === "win32") spawn("explorer.exe", ["shell:AppsFolder\\" + id], { detached: true, stdio: "ignore" }).unref(); });
 H("dock:preview", async exe => {
@@ -254,15 +264,15 @@ ipcMain.on("win:focus", (_, id) => sys.focus(id));
 H("settings:set", p => { Object.assign(S, p); save();
   if ("autostart" in p) app.setLoginItemSettings({ openAtLogin: !!p.autostart });
   if ("dockOn" in p) { syncDock(); syncReserve(); }
-  if ("dockReserve" in p) syncReserve();
+  if ("dockReserve" in p) syncReserve(); if ("reservePx" in p) syncReserve(true);
   if ("dockSync" in p || "dockHide" in p) schedDock(true);
   if ("hideTaskbar" in p) { dropReserve(); sys.taskbar(!!p.hideTaskbar); setTimeout(() => { placeDock(); syncReserve(); }, 2200); }
-  if ("monitor" in p || "size" in p || "pos" in p) { place(); placeDock(); if ("monitor" in p) { dropReserve(); setTimeout(syncReserve, 1200); } }
+  if ("monitor" in p || "size" in p || "sizeAuto" in p || "pos" in p) { place(); placeDock(); if ("monitor" in p) { dropReserve(); setTimeout(syncReserve, 1200); } }
   if ("pinned" in p) schedDock(true);
   if ("vis" in p || "hideFs" in p || "fsMusic" in p) { evalFs(); applyVis(); }
   if ("appRules" in p || "appRulesOn" in p) evalApp();
   broadcast(); return S; });
-const broadcast = () => { const d = { ...S, adzanDefault: bundledAdzan() }; send("settings:changed", d); sendDock("settings:changed", d); if (setWin && !setWin.isDestroyed()) setWin.webContents.send("settings:changed", d); };
+const broadcast = () => { const d = pub(); send("settings:changed", d); sendDock("settings:changed", d); if (setWin && !setWin.isDestroyed()) setWin.webContents.send("settings:changed", d); };
 H("update:state", () => upd.state());
 ipcMain.on("update:check", () => upd.check()); ipcMain.on("update:download", () => upd.download()); ipcMain.on("update:install", () => upd.install());
 H("app:info", () => ({ version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node }));
