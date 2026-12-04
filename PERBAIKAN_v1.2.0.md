@@ -1,9 +1,9 @@
 # Luti'O v1.2.0 — dikerjakan dalam 3 bagian
 
-## STATUS: Bagian 1 dan 2 dari 3 SELESAI
+## STATUS: SELESAI (3 dari 3)
 - [x] Bagian 1: animasi kapsul/notch mulus tanpa glitch + alas dock berwarna sesuai tema
 - [x] Bagian 2: kedipan mata atas+bawah menuju tengah + mesin ekspresi (kiri/kanan, senang, marah, diam, lelah, senyum, terkejut, berpikir, menguap)
-- [ ] Bagian 3: tombol ON/OFF "Mata mengikuti kursor" (Pengaturan) + sambungan i18n + integrasi mata mini/robot
+- [x] Bagian 3: tombol ON/OFF "Mata mengikuti kursor" (Pengaturan) + sambungan i18n + integrasi mata mini/robot
 
 ## Bagian 1 — yang diubah
 Akar penyebab animasi "goyang" saat membesar/mengecil:
@@ -33,7 +33,23 @@ Satu modul `Eyes` di `renderer/renderer.js` menggerakkan DUA kumpulan mata sekal
 4. Semua gerak hanya `transform`, `scale`, `opacity` (+ warna); tidak ada animasi layout. `Spr`, `snap`, `goto` tidak disentuh. Alis marah dan lengkung ^ memakai pseudo-elemen `i::after` / `i::before`.
 5. API yang sudah disiapkan untuk Bagian 3: `Eyes.set(nama, ms)`, `Eyes.lock(bool)`, `Eyes.follow(bool)` (bila true, acak lihat kiri/kanan/berpikir dilewati), `Eyes.gaze(x, y)` (menggeser pupil lewat variabel CSS `--fx/--fy`, sudah ikut dalam `transform`).
 
-File berubah (Bagian 2): renderer/renderer.js, renderer/style.css, PERBAIKAN_v1.2.0.md, LANJUTKAN_BAGIAN_3.md.
+File berubah (Bagian 2): renderer/renderer.js, renderer/style.css, PERBAIKAN_v1.2.0.md.
 
 Teruji di sini: `node --check` semua JS lolos; Playwright dengan jam palsu 15 menit: 0 galat konsol, ~245 kedipan (interval minimum 2 dtk, ~16% ganda), seluruh 9 ekspresi + menguap muncul sesuai bobot; tangkapan layar tiap ekspresi pada robot dan mata mini benar; `hot` dan `music ms-pulse` mengunci (0 ekspresi acak selama 5 menit simulasi) dan ekspresi acak kembali setelah dilepas.
 Belum teruji: tampilan nyata di Electron/Windows (hanya Chromium headless).
+
+## Bagian 3 — yang diubah (mata mengikuti kursor + integrasi)
+- Opsi baru `eyeFollow` (default ON): Pengaturan -> bagian robot, tepat di bawah "Gaya robot saat musik" (`renderer/settings.js`), nilai bawaan di `DEF` (`main.js`), terkirim ke renderer lewat `settings:changed`. Terjemahan EN ditambahkan di `renderer/i18n.js` (halaman Pengaturan sendiri memang berbahasa Indonesia).
+- `main.js`: interval 40 ms membaca `screen.getCursorScreenPoint()`, mengirim `cursor {x,y}` (koordinat jendela, DIP) HANYA bila posisi berubah, opsi ON, dan jendela terlihat. `preload.js`: `A.onCursor`.
+- `renderer/renderer.js`, modul `Follow`: menghitung arah kursor terhadap pusat mata aktif (robot, atau mata mini bila `body.mini`; memperhitungkan zoom), pergeseran dibatasi +-3 px (vertikal x0,8) dan makin kecil saat kursor dekat (penuh pada jarak >=140 px). Di-smooth dengan rAF (EMA 0,2), berhenti sendiri saat mata sudah diam, dibulatkan 0,25 px.
+- `renderer/style.css`: pergeseran pupil memakai properti `translate` (tanpa transisi CSS, jadi tidak ada dobel-smoothing); ekspresi dan kedip tetap lewat `transform`/`scale`. Tetap hanya transform/opacity.
+- ON: `Eyes.follow(true)` -> acak lihat kiri/kanan/berpikir dilewati (ekspresi lain, kedip, menguap tetap jalan). OFF: `Eyes.follow(false)`, mata kembali ke tengah dengan halus dan ekspresi acak lengkap lanjut. Kondisi terkunci (`hot`, `rec`, `angry`, musik) tetap mengikuti kursor; `sleepy` dan `ms-eq` tidak (mata kembali ke tengah).
+- Integrasi: robot dan mata mini memakai mesin `Eyes` + `Follow` yang sama.
+
+File berubah (Bagian 3): main.js, preload.js, renderer/renderer.js, renderer/style.css, renderer/settings.js, renderer/i18n.js, PERBAIKAN_v1.2.0.md, README_v1.2.0.md.
+
+Teruji (Chromium headless, jam palsu, stub `window.atol`): 0 galat konsol; kursor kanan -> +3 px; kursor sangat jauh tetap dalam +-3 px; kursor di tengah -> 0; saat ON selama 5 menit simulasi tidak ada lihat-kiri/kanan/berpikir acak; `hot` tetap mengikuti; OFF -> gaze 0 dan semua ekspresi acak kembali; `node --check` semua JS lolos; pemeriksaan regresi (semua `A.*`, handler `H("...")`, kunci pengaturan, dan `$("#id")` dari versi dasar masih ada).
+Belum teruji: Electron/Windows sungguhan (kehalusan 120 Hz, beban polling kursor pada multi-monitor).
+
+## Urutan menumpuk ZIP
+Luti-o-main.zip -> Luti-o-bagian1.zip -> Luti-o-bagian2.zip -> Luti-o-bagian3.zip (file sama diambil dari yang terbaru). Versi di package.json: 1.2.0.

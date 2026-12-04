@@ -47,6 +47,7 @@
     { id: "robot", ic: "robot", name: "Robot", sub: "Robot kecil di pulau yang berubah suasana.", items: [
       { t: "toggle", k: "robotOn", label: "Tampilkan robot", desc: "Matanya berkedip, melompat saat musik, marah saat baterai lemah, dan mengantuk larut malam." },
       { t: "select", k: "robotMusic", label: "Gaya robot saat musik", desc: "Otomatis memilih gaya berbeda untuk tiap lagu.", opts: [["auto", "Otomatis"], ["dance", "Menari"], ["eq", "Equalizer"], ["phones", "Headphone"], ["happy", "Mata senang"], ["pulse", "Berdenyut"], ["calm", "Santai"], ["off", "Tanpa gaya"]] },
+      { t: "toggle", k: "eyeFollow", label: "Mata mengikuti kursor", desc: "Mata robot dan mata mode mini melirik ke arah kursor. Mati: mata kembali berekspresi acak (lihat kiri-kanan, senang, lelah, dll.)." },
       { t: "number", k: "eyeMin", label: "Istirahat mata", desc: "Pengingat setiap sekian menit. 0 untuk mati.", min: 0, max: 180, unit: "mnt" }
     ] },
     { id: "dock", ic: "dock", name: "Dock", sub: "Dock aplikasi di tepi bawah layar.", items: [

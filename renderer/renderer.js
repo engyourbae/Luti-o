@@ -162,13 +162,39 @@
       get cur() { return cur; }
     };
   })();
+  /* ---------- mata mengikuti kursor (v1.2.0 bagian 3) ----------
+     main.js mengirim posisi kursor (koordinat jendela, DIP) lewat A.onCursor. Pergeseran pupil dibatasi +-3 px, di-smooth dengan rAF (EMA);
+     digambar lewat properti `translate` (tanpa transisi CSS -> tanpa dobel-smoothing). rAF berhenti sendiri saat mata sudah diam. */
+  const Follow = (() => {
+    const MAX = 3; let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, cur = null;
+    const hidden = () => document.hidden || document.body.classList.contains("gone");
+    const blocked = () => { const r = $("#rb"); return !!(r && r.matches(".sleepy,.ms-eq")); };
+    function aim() {
+      if (!S.eyeFollow || !cur || hidden() || blocked()) { tx = ty = 0; return; }
+      const el = document.body.classList.contains("mini") ? $("#miniEyes") : $("#rb"); let r = el && el.getBoundingClientRect();
+      if (!r || !r.width) r = isl.getBoundingClientRect();
+      const z = zoom(), dx = cur.x / z - (r.left + r.width / 2), dy = cur.y / z - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, f = Math.min(1, d / 140) * MAX;
+      tx = dx / d * f; ty = dy / d * f * .8;
+    }
+    function tick() {
+      raf = 0; cx += (tx - cx) * .2; cy += (ty - cy) * .2;
+      if (Math.abs(tx - cx) < .02 && Math.abs(ty - cy) < .02) { cx = tx; cy = ty; Eyes.gaze(Math.round(cx * 4) / 4, Math.round(cy * 4) / 4); return; }
+      Eyes.gaze(Math.round(cx * 4) / 4, Math.round(cy * 4) / 4); raf = requestAnimationFrame(tick);
+    }
+    const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    return {
+      pos(p) { cur = p; if (!S.eyeFollow) return; aim(); go(); },
+      sync() { Eyes.follow(!!S.eyeFollow); aim(); go(); } // dipanggil saat opsi / mode mata berubah (ON: ikut kursor; OFF: gaze kembali 0, ekspresi acak lanjut)
+    };
+  })();
+  A.onCursor(p => Follow.pos(p));
   const MSTY = ["dance", "eq", "phones", "happy", "pulse"], hsh = t => { let h = 0; for (const c of String(t || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
   function robot() {
     const rb = $("#rb"), mini = $("#miniEyes"), h = new Date().getHours(); let m = "", ms = "";
     if (rec) m = "rec"; else if (sys.bat !== undefined && sys.bat < 20 && !sys.ac) m = "angry"; else if ((sys.cpu || 0) > 85) m = "hot"; else if (media.playing) m = "music"; else if (h < 5) m = "sleepy";
     if (m === "music") { const st = S.robotMusic || "auto"; const v = st === "auto" ? MSTY[hsh(media.title) % MSTY.length] : st === "off" ? "" : st; if (v) ms = " ms-" + v; }
     rb.className = "rb " + m + ms + (S.pillMode === "robot" ? " big" : ""); mini.className = "meyes " + m + ms;
-    Eyes.lock(!!m && !(m === "music" && !ms)); // kondisi tetap mengalahkan ekspresi acak (musik tanpa gaya ms-* tidak mengunci)
+    Eyes.lock(!!m && !(m === "music" && !ms)); Follow.sync(); // kondisi tetap mengalahkan ekspresi acak (musik tanpa gaya ms-* tidak mengunci)
   }
 
   /* ---------- pill ---------- */
@@ -592,7 +618,7 @@
   }
   A.onSettings(n => {
     const o = S; if (JSON.stringify(o) === JSON.stringify(n)) return; S = n; if ((o.lyrOn !== false) !== lyrOn()) lyrToggled(); if ((S.lang || "id") !== lang) { lang = S.lang || "id"; applyLang(); }
-    applyStyle(); if (o.lyrSize !== S.lyrSize) fitLyr(); if (o.eyeMin !== S.eyeMin) eyeReset(); if (o.waterMin !== S.waterMin) waterReset(); if (o.icalUrl !== S.icalUrl) loadCal(); if (o.city !== S.city) { renderPrayer(); loadWx(); }
+    applyStyle(); if (o.eyeFollow !== S.eyeFollow) Follow.sync(); if (o.lyrSize !== S.lyrSize) fitLyr(); if (o.eyeMin !== S.eyeMin) eyeReset(); if (o.waterMin !== S.waterMin) waterReset(); if (o.icalUrl !== S.icalUrl) loadCal(); if (o.city !== S.city) { renderPrayer(); loadWx(); }
     pillKey = ""; renderPill(); renderDay(); renderClip();
   });
   A.onAppMode(m => { appMode = m; applyStyle(); pillKey = ""; if (mode === "pill") goto(pw(), ph()); renderPill(); });
@@ -612,6 +638,6 @@
   (async () => {
     S = await A.get(); lang = S.lang || "id"; loadIcons(); $("#mPlay").innerHTML = IC("play", 18); drawOff();
     shelf = S.shelf || []; A.shelfSet(shelf); clip = await A.clipGet(); applyStyle(); eyeReset(); waterReset(); tPre(); tDraw(); loadWx(); loadHol(); loadCal(); setInterval(loadWx, 15 * 60000);
-    if (lang !== "id") applyLang(); setIdle("nomedia"); fitLyr(); renderPill(); goto(pw(), ph()); show("pill"); report(); Eyes.start();
+    if (lang !== "id") applyLang(); setIdle("nomedia"); fitLyr(); renderPill(); goto(pw(), ph()); show("pill"); report(); Eyes.start(); Follow.sync();
   })();
 })();

@@ -11,7 +11,7 @@ let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null,
 let hit = { x: 0, y: 0, w: 0, h: 0 }, hov = false, fsLock = false, appMode = "normal", mediaPlaying = false, lastFg = "", fsOn = false;
 const why = { fs: false, app: false }, shown = { win: true, dock: true };
 const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model: "gemini-2.0-flash", eyeMin: 20, clipOn: true, autostart: false, theme: "lutio", accent: "", eyeColor: "", bgImg: "none", shape: "notch", size: 100, monitor: 0,
-  sizeAuto: false, reservePx: 84, pillMode: "auto", robotMusic: "auto", lyrOn: true, lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0, lyrSize: 100,
+  sizeAuto: false, reservePx: 84, pillMode: "auto", robotMusic: "auto", eyeFollow: true, lyrOn: true, lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0, lyrSize: 100,
   dockOn: true, pinned: null, dockSync: true, dockReserve: true, dockHide: [], adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [],
   pos: "center", vis: "always", fsMusic: true, appRulesOn: true, appRules: [{ exe: "winword", mode: "mini" }, { exe: "excel", mode: "mini" }, { exe: "powerpnt", mode: "mini" }],
   autoCheck: true, autoUpdate: true, notifOn: true, notifPriv: "full", notifOpen: true, otpOn: true, meetOn: true, dotsOn: true, osdOn: true, hideWinOsd: true, chargeAnim: true, batOn: true, robotOn: true, prayOn: true, sysLight: true };
@@ -107,6 +107,13 @@ function createWindows() {
     if (!fsLock && hit.w > 0) { const p = screen.getCursorScreenPoint(), b = win.getBounds(), x = p.x - b.x, y = p.y - b.y, m = 6; inb = x >= hit.x - m && x <= hit.x + hit.w + m && y >= hit.y - m && y <= hit.y + hit.h + m; }
     if (inb !== hov) { hov = inb; win.setIgnoreMouseEvents(!inb, { forward: true }); send("hover", inb); }
   }, 33);
+  // mata mengikuti kursor (v1.2.0): kirim posisi kursor (koordinat jendela, DIP) ke renderer ~25x/dtk, hanya bila berubah & opsi hidup
+  let lastCur = "";
+  setInterval(() => {
+    if (!S.eyeFollow || !win || win.isDestroyed() || !win.isVisible()) { lastCur = ""; return; }
+    const p = screen.getCursorScreenPoint(), b = win.getBounds(), k = (p.x - b.x) + "," + (p.y - b.y);
+    if (k !== lastCur) { lastCur = k; send("cursor", { x: p.x - b.x, y: p.y - b.y }); }
+  }, 40);
 }
 function syncDock() {
   if (S.dockOn && !dockWin) {

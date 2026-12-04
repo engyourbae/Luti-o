@@ -1,5 +1,6 @@
 // Luti'o — terjemahan UI. Kunci = teks Indonesia; bila tidak ada, teks asli dipakai.
 window.EN = {
+  "Mata mengikuti kursor": "Eyes follow cursor",
   "Baterai penuh": "Battery full", "Mengisi daya": "Charging",
   "Tautan iCal (Google Calendar → Alamat rahasia format iCal)": "iCal link (Google Calendar → Secret address in iCal format)", "Sembunyikan taskbar Windows": "Hide Windows taskbar", "Uji": "Test", "Hapus": "Remove", "10 menit lagi": "in 10 minutes",
   "Musik": "Music", "Waktu": "Time", "Hari": "Today", "Sholat": "Prayer", "Shelf": "Shelf", "HP": "Phone", "Klip": "Clip", "Tanya": "Ask", "Tangkap": "Capture", "Setelan": "Settings",

@@ -70,7 +70,7 @@ body.mini .meyes{opacity:1}body.mini .pill{opacity:0}
 
 /* ===== Mata hidup (v1.2.0 bagian 2): dikendalikan modul Eyes di renderer.js lewat atribut data-ex / data-bl / data-slow.
    Hanya transform, scale, opacity (+ warna) -> tanpa layout. Kedip = scaleY ke ~0.08 dari TENGAH (kelopak atas & bawah bertemu di tengah). */
-.rb i,.meyes i{--ex:0px;--ey:0px;--er:0deg;--esx:1;--esy:1;--sg:1;scale:1 1;transform:translate(calc(var(--ex) + var(--fx,0px)),calc(var(--ey) + var(--fy,0px))) rotate(calc(var(--er) * var(--sg))) scale(var(--esx),var(--esy));transform-origin:50% 50%;transition:transform .26s cubic-bezier(.3,.8,.3,1),scale .1s ease-out,background .4s,box-shadow .4s,height .3s}
+.rb i,.meyes i{--ex:0px;--ey:0px;--er:0deg;--esx:1;--esy:1;--sg:1;scale:1 1;translate:var(--fx,0px) var(--fy,0px);transform:translate(var(--ex),var(--ey)) rotate(calc(var(--er) * var(--sg))) scale(var(--esx),var(--esy));transform-origin:50% 50%;transition:transform .26s cubic-bezier(.3,.8,.3,1),scale .1s ease-out,background .4s,box-shadow .4s,height .3s}
 .rb i:nth-child(2),.meyes i:nth-child(2){--sg:-1}
 [data-slow="1"] i{transition-duration:.26s,.2s,.4s,.4s,.3s}
 [data-bl="1"] i{scale:1 .08;transition-duration:.26s,.06s,.4s,.4s,.3s}
