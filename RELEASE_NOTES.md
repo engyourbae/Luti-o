@@ -1,3 +1,8 @@
+## Luti'o v1.1.5
+
+### Diperbaiki
+- **Tombol volume fisik**: Luti'o tidak lagi menangkap tombol volume. Windows yang mengubah volume (volume asli dan slider taskbar ikut naik/turun), Luti'o hanya membaca perubahannya dan menampilkan OSD di pulau. Sebelumnya angka di pulau berubah tetapi volume Windows tidak.
+
 ## Luti'o v1.1.4
 
 ### Diperbaiki
