@@ -1,4 +1,4 @@
-## Luti'o v1.2.9
+## Luti'o v1.2.12
 
 ### Diperbaiki
 - **Pil kecerahan/volume Windows (kapsul di atas taskbar) kini disembunyikan dengan cara baru, tidak lagi menebak ukuran/kelas jendela.** Penyembunyi OSD dibangun ulang: (1) host OSD pasti (`NativeHWNDHost` / `XamlExplorerHostIslandWindow` milik `explorer` di tengah-bawah layar, sampai 70% layar) langsung disembunyikan; (2) berbasis pemicu: begitu kecerahan/volume berubah (peristiwa WMI `WmiMonitorBrightnessEvent`, perubahan yang dilaporkan proses audio, atau tombol volume Luti'o), jendela BARU tanpa bilah judul di area tengah-bawah selama 3 dtk disembunyikan, apa pun kelas, proses, ukuran, atau judulnya (termasuk OSD buatan ASUS/OEM). Jendela aplikasi biasa, jendela Luti'o sendiri, Menu Mulai/Pencarian/Pengaturan, dan menu/taskbar tidak disentuh. Pemindaian 8 ms saat siaga (sebelumnya 12-40 ms).
