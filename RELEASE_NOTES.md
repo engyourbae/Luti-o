@@ -1,3 +1,13 @@
+## Luti'o v1.1.10
+
+### Diperbaiki
+- **Pil kecerahan Windows tampil ganda**: pil kecerahan ternyata berupa jendela `NativeHWNDHost` yang punya judul sehingga selalu dilewati. Kini jendela berjudul juga disembunyikan bila berbentuk pil OSD (kecil, tengah-bawah layar utama); judulnya dicatat di `osd.log`.
+
+## Luti'o v1.1.9
+
+### Diperbaiki
+- **Pil kecerahan Windows tampil ganda**: penyembunyi OSD kini juga menyembunyikan jendela kecil tanpa judul di tengah-bawah layar milik explorer/ShellExperienceHost (pil kecerahan). Jendela serupa dari program lain hanya dicatat di `osd.log` ("OSD kandidat").
+
 ## Luti'o v1.1.8
 
 ### Diperbaiki
