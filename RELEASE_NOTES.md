@@ -1,3 +1,14 @@
+## Luti'o v1.3.1
+
+### Diperbaiki
+- **Pil kecerahan/volume Windows 11 (kapsul putih di atas taskbar) masih sempat tampil.** Overlay layar penuh `explorer` (`WorkerW`) sebelumnya baru disembunyikan setelah pemicu kecerahan masuk, sehingga pil sempat terlihat (~1 dtk), lalu overlay dipulihkan dan disembunyikan lagi sehingga berkedip. Kini overlay disembunyikan terus selama OSD Luti'o aktif dan tidak dipulihkan selama skrip hidup (Explorer menampilkannya kembali sendiri saat Luti'o berhenti). Fungsi kecerahan/volume tetap berjalan.
+
+### Diagnosis
+- `osd.log` diawali `OSD v1.3.1 mulai ...` dan mencatat baris `diagnostik-shell ...` untuk jendela shell lain saat siaga. Bila pil masih muncul, kirim `osd.log` terbaru.
+
+### Catatan
+- Belum teruji di Windows sungguhan; lulus `node --check`.
+
 ## Luti'o v1.3.0
 
 ### Diperbaiki
