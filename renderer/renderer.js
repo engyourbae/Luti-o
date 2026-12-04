@@ -168,7 +168,7 @@
     function rand() { if (locked || document.hidden) return next(); let n = pick(); if (folw && (n === "lookl" || n === "lookr" || n === "think")) n = "neutral"; if (n === "neutral") return next(); run(seq(n)); }
     const canBlink = () => { const r = $("#rb"); return !document.hidden && cur !== "happy" && cur !== "yawn" && !(r && r.matches(".sleepy,.ms-happy,.ms-eq")); };
     function blink(slowReq) { // data-bl: 1 = kedip normal (85-125 ms), 2 = kedip lambat/ngantuk (150-200 ms)
-      if (!canBlink()) return; const slow = slowReq || cur === "tired"; attr("data-bl", slow ? "2" : "1"); setTimeout(() => attr("data-bl", "0"), slow ? rnd(150, 200) : rnd(85, 125));
+      if (!canBlink()) return; const slow = slowReq || cur === "tired"; attr("data-bl", slow ? "2" : "1"); if (Eyes.onBlink) Eyes.onBlink(slow); setTimeout(() => attr("data-bl", "0"), slow ? rnd(150, 200) : rnd(85, 125));
     }
     function loopBlink() { // interval acak; kadang ganda, kadang lambat
       clearTimeout(tBl);
@@ -186,6 +186,44 @@
       gaze(x, y) { gx = x; gy = y; go(); },
       get cur() { return cur; }
     };
+  })();
+
+  /* ---------- idle tubuh robot (v1.2.12, tahap 3) ----------
+     Satu loop rAF menulis var --bx/--by/--br/--bsx/--bsy ke #rb dan #miniEyes; CSS memakainya lewat properti translate/rotate/scale
+     (terpisah dari `transform`/`animation` milik ms-*, jadi tidak bentrok). Napas, goyang kecil, squish saat kedip, sesekali melonjak/menoleh.
+     Saat gaya musik ms-* aktif, idle diredam ke 0 (ms-* yang bergerak); sleepy = napas lambat & dalam; rec/angry/hot = napas kecil saja. */
+  const Body = (() => {
+    const rnd = (a, b) => a + Math.random() * (b - a), els = () => [$("#rb"), $("#miniEyes")].filter(Boolean), TAU = 6.2832;
+    const v = { x: 0, y: 0, r: 0, sx: 1, sy: 1 }, ev = { hop: 0, hopT: 0, tilt: 0, tiltT: 0, sq: 0, sqT: 0 }; let raf = 0, lt = 0, tE = 0, amp = 1, ph = 0, ph2 = 0;
+    const R = [() => document.hidden || document.body.classList.contains("gone")];
+    const mode = () => { const r = $("#rb"); if (!r) return "off"; if (/\bms-/.test(r.className)) return "off"; if (r.classList.contains("sleepy")) return "sleepy"; if (r.matches(".rec,.angry,.hot")) return "calm"; return "idle"; };
+    const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    function frame(t) {
+      raf = 0; if (R[0]()) { lt = 0; return loop(); }
+      const dt = Math.min(48, lt ? t - lt : 16.7); lt = t; const m = mode(), tgt = m === "off" ? 0 : m === "calm" ? .45 : 1, ka = 1 - Math.pow(1 - .08, dt / 16.7);
+      amp += (tgt - amp) * ka; const sl = m === "sleepy";
+      ph += dt / (sl ? 4200 : 3100) * TAU; ph2 += dt / (sl ? 7600 : 5200) * TAU;
+      const br = Math.sin(ph), sw = Math.sin(ph2);
+      let hop = 0, tilt = 0, sq = 0;
+      if (ev.hopT) { const k = Math.min(1, (t - ev.hopT) / 520); hop = Math.sin(k * Math.PI) * ev.hop * (1 - k * .25); sq += k < .18 ? (k / .18) * .22 : k > .82 ? Math.sin((k - .82) / .18 * Math.PI) * .12 : 0; if (k >= 1) ev.hopT = 0; }
+      if (ev.tiltT) { const k = Math.min(1, (t - ev.tiltT) / 1500); tilt = Math.sin(k * Math.PI) * ev.tilt * (k < .5 ? 1 : 1); if (k >= 1) ev.tiltT = 0; }
+      if (ev.sqT) { const k = Math.min(1, (t - ev.sqT) / 190); sq += Math.sin(k * Math.PI) * ev.sq; if (k >= 1) ev.sqT = 0; }
+      const A = amp, tx = sw * .5 * A, ty = (-br * .55 - hop * 2.4) * A * (sl ? 1.2 : 1), tr = (sw * 1.1 + tilt * 4.5) * A, tsy = 1 + (br * .035 - sq) * A, tsx = 1 + (-br * .02 + sq * .6) * A;
+      const q = (a, b) => Math.round(a * b) / b, kk = 1 - Math.pow(1 - .35, dt / 16.7);
+      v.x += (tx - v.x) * kk; v.y += (ty - v.y) * kk; v.r += (tr - v.r) * kk; v.sx += (tsx - v.sx) * kk; v.sy += (tsy - v.sy) * kk;
+      els().forEach(e => { const s = e.style; s.setProperty("--bx", q(v.x, 16) + "px"); s.setProperty("--by", q(v.y, 16) + "px"); s.setProperty("--br", q(v.r, 16) + "deg"); s.setProperty("--bsx", q(v.sx, 1000)); s.setProperty("--bsy", q(v.sy, 1000)); });
+      loop();
+    }
+    const loop = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    function event() { // sesekali melonjak kecil atau menoleh miring; tidak saat kondisi tetap / musik / tersembunyi
+      clearTimeout(tE);
+      tE = setTimeout(() => {
+        if (mode() === "idle" && !R[0]()) { const now = performance.now(); if (Math.random() < .45) { ev.hop = rnd(.7, 1.1); ev.hopT = now; } else { ev.tilt = (Math.random() < .5 ? -1 : 1) * rnd(.6, 1); ev.tiltT = now; } }
+        event();
+      }, rnd(5000, 11000));
+    }
+    Eyes.onBlink = slow => { if (mode() === "off") return; ev.sq = slow ? .05 : .09; ev.sqT = performance.now(); };
+    return { start() { loop(); event(); } };
   })();
   /* ---------- mata mengikuti kursor (v1.2.0 bagian 3) ----------
      main.js mengirim posisi kursor (koordinat jendela, DIP) lewat A.onCursor. Pergeseran pupil dibatasi +-3 px, di-smooth dengan rAF (EMA);
@@ -657,6 +695,6 @@
   (async () => {
     S = await A.get(); lang = S.lang || "id"; loadIcons(); $("#mPlay").innerHTML = IC("play", 18); drawOff();
     shelf = S.shelf || []; A.shelfSet(shelf); clip = await A.clipGet(); applyStyle(); eyeReset(); waterReset(); tPre(); tDraw(); loadWx(); loadHol(); loadCal(); setInterval(loadWx, 15 * 60000);
-    if (lang !== "id") applyLang(); setIdle("nomedia"); fitLyr(); renderPill(); goto(pw(), ph()); show("pill"); report(); Eyes.start(); Follow.sync();
+    if (lang !== "id") applyLang(); setIdle("nomedia"); fitLyr(); renderPill(); goto(pw(), ph()); show("pill"); report(); Eyes.start(); Body.start(); Follow.sync();
   })();
 })();
