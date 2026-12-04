@@ -1,13 +1,10 @@
 const { contextBridge, ipcRenderer } = require("electron");
+const on = (ch, fn) => ipcRenderer.on(ch, (_, d) => fn(d));
 contextBridge.exposeInMainWorld("dock", {
-  list: () => ipcRenderer.invoke("dock:list"),
-  launch: id => ipcRenderer.send("dock:launch", id),
-  music: () => ipcRenderer.send("dock:music"),
+  list: () => ipcRenderer.invoke("dock:list"), click: k => ipcRenderer.send("dock:click", k), ctx: k => ipcRenderer.send("dock:ctx", k), music: () => ipcRenderer.send("dock:music"),
   preview: exe => ipcRenderer.invoke("dock:preview", exe), focus: id => ipcRenderer.send("win:focus", id),
-  size: (w, h) => ipcRenderer.send("dock:size", w, h),
-  ignore: b => ipcRenderer.send("dock:ignore", b),
-  onProcs: fn => ipcRenderer.on("procs", (_, d) => fn(d)),
-  onBounce: fn => ipcRenderer.on("bounce", (_, d) => fn(d)),
-  onMedia: fn => ipcRenderer.on("media", (_, d) => fn(d)),
-  onList: fn => ipcRenderer.on("dock:refresh", () => fn())
+  ignore: b => ipcRenderer.send("dock:ignore", b), focusable: b => ipcRenderer.send("dock:focusable", b),
+  search: q => ipcRenderer.invoke("apps:search", q), icon: id => ipcRenderer.invoke("icon:app", id), launchApp: id => ipcRenderer.send("apps:launch", id), pinApp: a => ipcRenderer.send("apps:pin", a),
+  get: () => ipcRenderer.invoke("settings:get"),
+  onItems: fn => on("dock:items", fn), onProcs: fn => on("procs", fn), onBounce: fn => on("bounce", fn), onMedia: fn => on("media", fn), onSettings: fn => on("settings:changed", fn), onList: fn => ipcRenderer.on("dock:refresh", () => fn())
 });

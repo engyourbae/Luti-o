@@ -1,19 +1,32 @@
 <!doctype html><html><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
 <style>
-html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none}
-#dock{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px;padding:9px 13px;border-radius:24px;background:rgba(12,11,10,.72);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 34px -10px rgba(0,0,0,.6)}
+:root{--isl:#0c0b0a;--acc:#f5e9d7;--fg:#fff;--on:#111;--mu:rgba(255,255,255,.6);--s1:rgba(255,255,255,.09);--s2:rgba(255,255,255,.16)}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;font:13px "Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:var(--fg)}
+#dock{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px;padding:9px 13px;border-radius:24px;background:color-mix(in srgb,var(--isl) 78%,transparent);backdrop-filter:blur(18px) saturate(1.3);border:1px solid var(--s2);box-shadow:0 14px 34px -10px rgba(0,0,0,.6);transition:background .4s}
 .ic{position:relative;flex:none;display:grid;place-items:center;cursor:pointer;will-change:width,height}
 .ic img{width:100%;height:100%;object-fit:contain;pointer-events:none}
-.ic.on::after{content:"";position:absolute;left:50%;bottom:-7px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#fff}
-.ic.bounce img{animation:bn .7s cubic-bezier(.3,1.4,.5,1) 3}
+.ic.enter{animation:pop .5s cubic-bezier(.3,1.4,.5,1)}@keyframes pop{from{opacity:0;transform:scale(.3) translateY(14px)}to{opacity:1;transform:none}}
+.ic.on::after{content:"";position:absolute;left:50%;bottom:-7px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--acc)}
+.ic.bounce img,.ic.bounce .lt{animation:bn .7s cubic-bezier(.3,1.4,.5,1) 3}
 @keyframes bn{0%,100%{transform:translateY(0)}40%{transform:translateY(-16px)}}
-.mus{border-radius:12px;background:linear-gradient(135deg,#ff7a4d,#ff4d79);color:#fff;font:600 18px "Segoe UI",sans-serif}
+.lt{width:100%;height:100%;border-radius:24%;display:grid;place-items:center;color:#fff;font:700 calc(var(--sz,40px)*.46) "Segoe UI",sans-serif;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.mus{border-radius:12px;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 40%,#ff4d79));color:var(--on)}
 .mus svg.nt{position:static;inset:auto;width:55%;height:55%;transform:none}
 .mus svg{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);transform:rotate(-90deg)}
-.mus circle{fill:none;stroke-width:2.5}.mus .b{stroke:rgba(255,255,255,.25)}.mus .f{stroke:#fff;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
-.sep{width:1px;height:30px;background:rgba(255,255,255,.18);align-self:center}
-#pv{position:absolute;bottom:122px;left:0;display:none;gap:8px;padding:10px;border-radius:16px;background:rgba(12,11,10,.88);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 34px -10px rgba(0,0,0,.6)}
-.pc{width:160px;cursor:pointer;color:#fff;font:12px "Segoe UI",sans-serif}.pc img,.pc i{display:block;width:160px;height:100px;object-fit:cover;border-radius:8px;background:#26241f}
-.pc span{display:block;margin-top:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pc:hover img,.pc:hover i{outline:2px solid #ffb37a}
-</style></head><body><div id="pv"></div><div id="dock"></div><script src="dock.js"></script></body></html>
+.mus circle{fill:none;stroke-width:2.5}.mus .b{stroke:rgba(0,0,0,.2)}.mus .f{stroke:var(--on);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.srch{border-radius:50%;background:var(--s2);color:var(--acc)}.srch svg{width:52%;height:52%}
+.sep{width:1px;height:30px;background:var(--s2);align-self:center}
+#pv{position:absolute;bottom:122px;left:0;display:none;gap:8px;padding:10px;border-radius:16px;background:color-mix(in srgb,var(--isl) 90%,transparent);backdrop-filter:blur(18px);border:1px solid var(--s2);box-shadow:0 14px 34px -10px rgba(0,0,0,.6)}
+.pc{width:160px;cursor:pointer;font-size:12px}.pc img,.pc i{display:block;width:160px;height:100px;object-fit:cover;border-radius:8px;background:var(--s1)}
+.pc span{display:block;margin-top:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pc:hover img,.pc:hover i{outline:2px solid var(--acc)}
+/* pencarian aplikasi */
+#sp{position:absolute;left:50%;bottom:88px;width:380px;transform:translateX(-50%) translateY(10px) scale(.97);opacity:0;pointer-events:none;border-radius:18px;background:color-mix(in srgb,var(--isl) 92%,transparent);backdrop-filter:blur(20px);border:1px solid var(--s2);box-shadow:0 18px 40px -12px rgba(0,0,0,.7);padding:10px;transition:opacity .2s,transform .35s cubic-bezier(.2,.8,.2,1)}
+#sp.open{opacity:1;pointer-events:auto;transform:translateX(-50%)}
+#q{width:100%;box-sizing:border-box;height:38px;border-radius:12px;border:1px solid var(--s1);background:var(--s1);color:var(--fg);padding:0 12px;font:inherit;font-size:14px;outline:none;user-select:text}#q:focus{border-color:var(--acc)}
+#rs{margin-top:6px;max-height:300px;overflow:auto}
+.r{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;cursor:pointer}.r.sel,.r:hover{background:var(--s2)}
+.r .ri{width:28px;height:28px;flex:none;border-radius:7px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;overflow:hidden}.r .ri img{width:100%;height:100%;object-fit:contain}
+.r span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r button{border:0;background:var(--s1);color:var(--fg);border-radius:8px;padding:3px 8px;font:inherit;font-size:11.5px;cursor:pointer;opacity:0}.r:hover button,.r.sel button{opacity:1}
+.hint{padding:8px;color:var(--mu);font-size:12px}
+</style></head><body><div id="pv"></div><div id="sp"><input id="q" placeholder="Cari aplikasi…" autocomplete="off" spellcheck="false"><div id="rs"></div></div><div id="dock"></div><script src="themes.js"></script><script src="dock.js"></script></body></html>
