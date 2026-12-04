@@ -1,5 +1,5 @@
 // Luti'o — proses utama: jendela pulau + dock, tray, pintasan, dan semua layanan native.
-const { spawn } = require("child_process");
+const { spawn, execFile } = require("child_process");
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, globalShortcut, clipboard, nativeImage, session, desktopCapturer, shell, dialog } = require("electron");
 const path = require("path"), fs = require("fs"), os = require("os"), http = require("http"), crypto = require("crypto");
 const QRCode = require("qrcode");
@@ -24,7 +24,7 @@ const VKEYS = ["VolumeUp", "VolumeDown", "VolumeMute"]; let vkOn = false;
 let volGuard = 0; const guardVol = () => { volGuard = Date.now() + 400; }; // 400 ms setelah kita yang mengubah volume: nilai lama dari proses audio/poll dibuang agar lastSys tidak mundur
 const dropStaleVol = d => { if (Date.now() < volGuard && (d.vol !== undefined || d.vmute !== undefined) && (d.vol !== lastSys.vol || (d.vmute !== undefined && !!d.vmute !== !!lastSys.vmute))) { d = { ...d }; delete d.vol; delete d.vmute; } return d; };
 const clampV = v => Math.max(0, Math.min(100, Math.round(v)));
-const volKey = k => { guardVol();
+const volKey = k => { guardVol(); try { sys.osdArm(); } catch {}
   if (k === "VolumeMute") { const m = !lastSys.vmute; lastSys.vmute = m; sys.setMute(0, m); }
   else { let v = clampV((lastSys.vol ?? 50) + (k === "VolumeUp" ? 2 : -2)); if (lastSys.vmute && v > 0) { sys.setMute(0, false); lastSys.vmute = false; } lastSys.vol = v; sys.setVol(v); }
   send("sys", { ...lastSys, key: Date.now() }); // key: dari tombol fisik -> renderer tidak menahan nilainya
@@ -154,16 +154,61 @@ const TB_DIR = path.join(process.env.APPDATA || "", "Microsoft", "Internet Explo
 const okId = id => typeof id === "string" && id.length < 400 && !/["\r\n\0]/.test(id);
 const openAumid = id => { if (okId(id) && process.platform === "win32") spawn("explorer.exe", ["shell:AppsFolder\\" + id], { detached: true, stdio: "ignore" }).unref(); };
 let tbCache = { t: 0, v: [] };
+const expandEnv = x => String(x || "").replace(/%([^%]+)%/g, (m, k) => process.env[k] || process.env[k.toUpperCase()] || m);
+// ID folder-pengetahuan Windows yang dipakai AppID aplikasi Win32 di Menu Mulai ("{GUID}\Folder\app.exe") -> jalur nyata
+const KNOWN_DIRS = { "6D809377-6AF0-444B-8957-A3773F02200E": process.env.ProgramW6432 || PF, "7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E": PF86, "905E63B6-C1BF-494E-B29C-65B732D3D21A": PF,
+  "1AC14E77-02E7-4E5D-B744-2EB1AE5198B7": path.join(WINDIR, "System32"), "D65231B0-B2F1-4857-A4CE-A8E7C6EA7D27": path.join(WINDIR, "SysWOW64"), "F38BF404-1D43-42F2-9305-67DE0B28FC23": WINDIR,
+  "F1B32785-6FBA-4FCF-9D55-7B8E7F157091": process.env.LOCALAPPDATA || "", "3EB685DB-65F9-4CF6-A03A-E3EF65729F3D": process.env.APPDATA || "", "62AB5D82-FDC1-4DC3-A9DD-070D1D495D97": process.env.ProgramData || "C:\\ProgramData",
+  "5E6C858F-0E22-4760-9AFE-EA3317B67173": os.homedir() };
+function appIdPath(id) {
+  id = String(id || ""); const m = /^\{([0-9A-Fa-f-]{36})\}[\\/]?(.*)$/.exec(id);
+  if (m) { const b = KNOWN_DIRS[m[1].toUpperCase()]; if (b && m[2]) { const q = path.join(b, m[2]); if (fs.existsSync(q)) return q; } return ""; }
+  try { return fs.existsSync(id) ? id : ""; } catch { return ""; }
+}
+const AUMID_RE = /[A-Za-z0-9][A-Za-z0-9.\-]{2,}_[a-z0-9]{13}![A-Za-z0-9._\-]+/g;
+// string di dalam blob biner: UTF-16LE pada dua penjajaran byte, lengkap dengan posisi byte-nya
+function blobHits(buf, re) {
+  const out = []; for (const off of [0, 1]) { if (buf.length <= off + 1) continue; const txt = buf.subarray(off, buf.length - ((buf.length - off) % 2)).toString("utf16le"); let m; re.lastIndex = 0; while ((m = re.exec(txt))) out.push({ s: m[0], pos: off + m.index * 2 }); }
+  return out.sort((x, y) => x.pos - y.pos);
+}
+// huruf sampah di depan hasil regex (byte panjang/penanda yang kebetulan terbaca huruf) dipangkas sampai cocok dengan AUMID yang dikenal Menu Mulai
+const trimAumid = (m, known) => { for (let i = 0; i < Math.min(10, m.length); i++) { const c = m.slice(i); if (!c.includes("_")) break; if (known(c.toLowerCase())) return c; } return ""; };
+// Pin taskbar Store/UWP (dan urutan taskbar yang sebenarnya) hanya ada di registri HKCU\...\Explorer\Taskband, bukan di folder pintasan. Dibaca async: tidak memblokir.
+let regPins = [], regTxt = null, regSig = "";
+function readTaskband() {
+  if (process.platform !== "win32") return;
+  execFile("reg.exe", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Taskband"], { windowsHide: true, timeout: 6000, maxBuffer: 8e6 }, async (err, out) => {
+    try {
+      if (err || !out) return; const bufs = [], re = /^\s*(?:Favorites|FavoritesResolve)\s+REG_BINARY\s+([0-9A-Fa-f]+)/gm; let m;
+      while ((m = re.exec(String(out)))) { try { bufs.push(Buffer.from(m[1], "hex")); } catch {} }
+      if (!bufs.length) return; const blob = Buffer.concat(bufs), apps = await loadApps(); if (!apps.length) return; // tanpa daftar aplikasi Menu Mulai tidak ada cara memastikan AUMID valid
+      const byId = new Map(apps.map(a => [String(a.AppID).toLowerCase(), a])), seenId = new Set(), list = [];
+      for (const h of blobHits(blob, AUMID_RE)) { const c = trimAumid(h.s, k => byId.has(k)), a = c && byId.get(c.toLowerCase()); if (!a || seenId.has(c.toLowerCase())) continue; seenId.add(c.toLowerCase()); list.push({ aumid: a.AppID, name: a.Name, pos: h.pos }); }
+      regTxt = [0, 1].map(off => ({ off, s: blob.subarray(off, blob.length - ((blob.length - off) % 2)).toString("utf16le").toLowerCase() }));
+      const sig = JSON.stringify(list.map(x => x.aumid)); regPins = list;
+      if (sig !== regSig) { regSig = sig; tbCache.t = 0; schedDock(true); }
+    } catch {}
+  });
+}
 function taskbarPins() {
   if (process.platform !== "win32") return []; if (Date.now() - tbCache.t < 15000) return tbCache.v.map(x => ({ ...x }));
   tbCache = { t: Date.now(), v: taskbarPinsRaw() }; return tbCache.v.map(x => ({ ...x }));
 }
 function taskbarPinsRaw() {
   if (process.platform !== "win32") return [];
-  let files = []; try { files = fs.readdirSync(TB_DIR).filter(f => /\.lnk$/i.test(f)).map(f => { const p = path.join(TB_DIR, f); let t = 0; try { const st = fs.statSync(p); t = st.birthtimeMs || st.mtimeMs; } catch {} return { p, t }; }).sort((a, b) => a.t - b.t); } catch { return []; }
-  return files.map(({ p }) => { let l = {}; try { l = shell.readShortcutLink(p); } catch {}
-    const t = l.target || "", ext = path.extname(t).toLowerCase(), m = /shell:appsfolder\\(.+)$/i.exec(l.args || "");
-    return { name: path.basename(p, ".lnk"), lnk: p, path: ext === ".exe" ? t : "", exe: ext === ".exe" && !/explorer\.exe$/i.test(t) ? path.basename(t, ext) : /explorer\.exe$/i.test(t) && !m ? "explorer" : "", aumid: (m && m[1]) || l.appUserModelId || "", iconFile: l.icon || "", src: "taskbar" }; });
+  let files = []; try { files = fs.readdirSync(TB_DIR).filter(f => /\.lnk$/i.test(f)).map(f => { const p = path.join(TB_DIR, f); let t = 0; try { const st = fs.statSync(p); t = st.birthtimeMs || st.mtimeMs; } catch {} return { p, t }; }).sort((a, b) => a.t - b.t); } catch { files = []; }
+  const out = files.map(({ p }) => { let l = {}; try { l = shell.readShortcutLink(p); } catch {}
+    const t = expandEnv(l.target), ext = path.extname(t).toLowerCase(), m = /shell:appsfolder\\([^"\r\n]+)/i.exec(l.args || ""), isExpl = /explorer\.exe$/i.test(t);
+    let aumid = String((m && m[1]) || l.appUserModelId || "").trim();
+    if (!aumid && !t) { try { for (const h of blobHits(fs.readFileSync(p), AUMID_RE)) { const c = appCache.length ? trimAumid(h.s, k => appCache.some(a => String(a.AppID).toLowerCase() === k)) : h.s; if (c) { aumid = c; break; } } } catch {} } // pintasan UWP tanpa target: AUMID ada di property store .lnk
+    return { name: path.basename(p, ".lnk"), lnk: p, path: ext === ".exe" ? t : "", exe: ext === ".exe" && !isExpl ? path.basename(t, ext) : isExpl && !m ? "explorer" : "", aumid, iconFile: expandEnv(l.icon || "").replace(/,\s*-?\d+$/, ""), iconIdx: +l.iconIndex || 0, src: "taskbar" }; });
+  const have = new Set(out.map(e => e.aumid.toLowerCase()).filter(Boolean));
+  for (const r of regPins) if (!have.has(r.aumid.toLowerCase())) { have.add(r.aumid.toLowerCase()); out.push({ name: r.name, lnk: "", path: "", exe: "", aumid: r.aumid, iconFile: "", iconIdx: 0, src: "taskbar", pos: r.pos }); }
+  if (regTxt) { // urutkan menurut urutan taskbar sebenarnya (posisi nama di blob Taskband); yang tak ditemukan tetap di belakang sesuai urutan semula
+    for (const e of out) if (e.pos === undefined) { const nm = (e.lnk ? path.basename(e.lnk, ".lnk") : e.name).toLowerCase(); if (nm.length < 3) continue; let best = Infinity; for (const { off, s: txt } of regTxt) { const i = txt.indexOf(nm); if (i >= 0) best = Math.min(best, off + i * 2); } if (best < Infinity) e.pos = best; }
+    out.sort((a, b) => (a.pos ?? 1e12) - (b.pos ?? 1e12));
+  }
+  return out;
 }
 function running() {
   const seen = new Map();
@@ -187,13 +232,22 @@ function uwpIcon(id) {
   const pr = new Promise(res => sys.uwpIcon(id, async f => { if (!f || !fs.existsSync(f)) return res(""); try { const im = nativeImage.createFromPath(f); res(im.isEmpty() ? "" : im.resize({ width: 64, height: 64, quality: "best" }).toDataURL()); } catch { res(""); } }));
   uwpCache.set(id, pr); pr.then(v => { if (!v) setTimeout(() => uwpCache.delete(id), 60000); }); return pr;
 }
+const dataUrl = b => (b && b.length > 80 ? "data:image/png;base64," + b : "");
+// Urutan: (1) petak aplikasi Store/UWP dari shell, (2) ikon khusus pada pintasan (mis. profil Chrome), (3) ikon exe, (4) item AppsFolder Win32, (5) pintasan itu sendiri.
+// Setiap langkah punya cadangan; huruf hanya muncul bila semuanya gagal.
 async function resolveIcon(e) {
-  if (e.iconTarget === "") return "";
-  let u = ""; if (e.path && !/explorer\.exe$/i.test(e.path)) u = await fileIcon(e.path); else if (e.path) u = await fileIcon(e.path);
-  if (!u && e.aumid && e.aumid.includes("!")) u = await uwpIcon(e.aumid);
-  if (!u && e.iconFile) u = await fileIcon(String(e.iconFile).replace(/,\-?\d+$/, ""));
-  if (!u && e.rpath) u = await fileIcon(e.rpath);
+  let u = ""; const id = e.aumid || "", p = e.path || appIdPath(id) || e.rpath || "";
+  if (id.includes("!")) { u = dataUrl(await sys.iconShell("shell:AppsFolder\\" + id)); if (!u) u = await uwpIcon(id); }
+  if (!u && e.iconFile && fs.existsSync(e.iconFile) && (!p || path.resolve(e.iconFile).toLowerCase() !== path.resolve(p).toLowerCase() || e.iconIdx)) u = dataUrl(await sys.iconFile(e.iconFile, e.iconIdx || 0));
+  if (!u && p) u = await fileIcon(p);
+  if (!u && p) u = dataUrl(await sys.iconShell(p));
+  if (!u && id && !id.includes("!")) u = dataUrl(await sys.iconShell("shell:AppsFolder\\" + id));
+  if (!u && e.lnk) { u = dataUrl(await sys.iconShell(e.lnk)); if (!u) u = await fileIcon(e.lnk); }
   return u;
+}
+async function iconById(id) { // untuk hasil pencarian: AppID UWP ("pkg!app") atau Win32 ("{GUID}\...\app.exe", jalur, atau nama bebas)
+  let u = ""; if (id.includes("!")) { u = dataUrl(await sys.iconShell("shell:AppsFolder\\" + id)); return u || uwpIcon(id); }
+  const p = appIdPath(id); if (p) u = await fileIcon(p); return u || dataUrl(await sys.iconShell("shell:AppsFolder\\" + id));
 }
 function iconFor(e) {
   if (iconCache.has(e.key)) return iconCache.get(e.key);
@@ -203,9 +257,13 @@ function iconFor(e) {
 }
 function dockEntries() {
   const hide = new Set(S.dockHide || []), out = [], seen = new Set(), runs = running(), used = new Set();
-  const base = [...(S.dockSync !== false ? taskbarPins() : []), ...pins().map(x => ({ name: x.name, path: /\.lnk$/i.test(x.path) ? "" : x.path, lnk: /\.lnk$/i.test(x.path) ? x.path : "", exe: /\.lnk$/i.test(x.path) ? "" : path.basename(x.path, path.extname(x.path)), aumid: x.aumid || "", iconFile: "", src: "manual" }))];
-  if (!base.length) DEFAULT_PINS.filter(p => fs.existsSync(p[1])).forEach(([name, p]) => base.push({ name, path: p, exe: path.basename(p, path.extname(p)), aumid: "", iconFile: "", src: "default" }));
-  for (const e of base) { e.key = "p:" + nrm(e.exe || e.name); if (seen.has(e.key) || hide.has(e.key)) continue; seen.add(e.key);
+  const base = [...(S.dockSync !== false ? taskbarPins() : []), ...pins().map(x => ({ name: x.name, path: /\.lnk$/i.test(x.path) ? "" : x.path, lnk: /\.lnk$/i.test(x.path) ? x.path : "", exe: /\.lnk$/i.test(x.path) ? "" : path.basename(x.path, path.extname(x.path)), aumid: x.aumid || "", iconFile: "", iconIdx: 0, src: "manual" }))];
+  if (!base.length) DEFAULT_PINS.filter(p => fs.existsSync(p[1])).forEach(([name, p]) => base.push({ name, path: p, exe: path.basename(p, path.extname(p)), aumid: "", iconFile: "", iconIdx: 0, src: "default" }));
+  for (const e of base) {
+    // kunci unik per pin taskbar: beberapa pin boleh memakai exe yang sama (mis. profil Chrome berbeda); pin manual yang kembar dengan pin taskbar tetap dibuang
+    let k = "p:" + nrm(e.exe || e.name);
+    if (seen.has(k)) { if (e.src !== "taskbar") continue; k += "-" + (nrm(e.lnk ? path.basename(e.lnk, ".lnk") : e.name || e.aumid) || "x"); let n = 2, k0 = k; while (seen.has(k)) k = k0 + n++; }
+    seen.add(k); e.key = k; if (hide.has(k)) continue;
     const r = runs.find(x => !used.has(x.k) && pinMatch(e, x)); if (r) used.add(r.k); e.run = !!r; e.h = r ? r.h : ""; e.rn = r ? r.name : ""; e.rpath = r ? r.path : ""; e.pinned = true; out.push(e); }
   for (const r of runs) { if (used.has(r.k)) continue; const key = "r:" + r.k; if (hide.has(key) || seen.has(key)) continue; out.push({ key, name: r.name.replace(/\.exe$/i, ""), path: r.path, exe: r.name, rpath: r.path, aumid: "", run: true, h: r.h, pinned: false, src: "run" }); }
   return out;
@@ -220,11 +278,15 @@ function schedDock(force) {
   clearTimeout(dockPushT); dockPushT = setTimeout(() => { if (!dockWin || dockWin.isDestroyed()) return; const v = dockView(), sig = JSON.stringify(v.map(x => [x.key, x.run, !!x.icon])); if (force || sig !== dockSig) { dockSig = sig; sendDock("dock:items", v); } }, 250);
 }
 const dockList = async () => { const v = dockView(); dockSig = JSON.stringify(v.map(x => [x.key, x.run, !!x.icon])); return v; };
+// buka aplikasinya: pintasan dulu (memuat argumen/profil), lalu AppID shell (berlaku untuk UWP DAN Win32 dari Menu Mulai), lalu jalur exe
+function openEntry(e) {
+  const viaId = () => { if (e.aumid) return openAumid(e.aumid); const q = e.path || e.rpath; if (q) shell.openPath(q); };
+  if (e.lnk && fs.existsSync(e.lnk)) return shell.openPath(e.lnk).then(err => { if (err) viaId(); }).catch(viaId);
+  viaId();
+}
 function launchEntry(e) {
-  if (e.run && e.h && /^\d+$/.test(String(e.h)) && +e.h > 0) return sys.focus(e.h);
-  if (e.lnk) return shell.openPath(e.lnk);
-  if (e.aumid && e.aumid.includes("!")) return openAumid(e.aumid);
-  if (e.path) shell.openPath(e.path);
+  if (e.run && e.h && /^\d+$/.test(String(e.h)) && +e.h > 0) return sys.focus(e.h, ok => { if (!ok) openEntry(e); }); // jendela hilang/gagal difokuskan: buka ulang
+  openEntry(e);
 }
 // pencarian aplikasi (Menu Mulai) untuk dock
 let appCache = [], appAt = 0;
@@ -362,9 +424,10 @@ H("apps:search", async q => {
   const sc = a => { const n = a.Name.toLowerCase(); return n.startsWith(t) ? 0 : n.split(/[\s\-_.]+/).some(w => w.startsWith(t)) ? 1 : n.includes(t) ? 2 : 9; };
   return l.map(a => ({ name: a.Name, id: a.AppID, s: sc(a) })).filter(a => a.s < 9).sort((a, b) => a.s - b.s || a.name.localeCompare(b.name)).slice(0, 8).map(({ name, id }) => ({ name, id }));
 });
-H("icon:app", async id => { if (!okId(id)) return ""; if (id.includes("!")) return uwpIcon(id); return fileIcon(id); });
+H("icon:app", async id => (okId(id) ? iconById(id) : ""));
 ipcMain.on("apps:launch", (_, id) => openAumid(id));
-ipcMain.on("apps:pin", (_, a) => { if (!a || !okId(a.id) || !a.name) return; const isPath = fs.existsSync(a.id); S.pinned = [...pins().filter(x => nrm(x.name) !== nrm(a.name)), { name: String(a.name).slice(0, 60), path: isPath ? a.id : "", aumid: isPath ? "" : a.id }]; S.dockHide = (S.dockHide || []).filter(k => k !== "p:" + nrm(a.name)); save(); schedDock(true); });
+ipcMain.on("apps:pin", (_, a) => { if (!a || !okId(a.id) || !a.name) return; const rp = appIdPath(a.id); // AppID "{GUID}\\...\\app.exe" diubah ke jalur nyata bila ada; selain itu disimpan sebagai AppID (dibuka lewat shell:AppsFolder)
+  S.pinned = [...pins().filter(x => nrm(x.name) !== nrm(a.name)), { name: String(a.name).slice(0, 60), path: rp, aumid: rp ? "" : a.id }]; S.dockHide = (S.dockHide || []).filter(k => k !== "p:" + nrm(a.name)); save(); schedDock(true); });
 ipcMain.on("notif:open", (_, id, name, web) => {
   // notifikasi web (WhatsApp Web, dll): fokuskan jendela/tab browser yang judulnya memuat nama situs, bukan membuka Menu Mulai
   if (web && typeof web === "object") { const key = String(web.key || web.name || "").replace(/[^\w .|\-]/g, "").slice(0, 60), br = /^(chrome|msedge|brave|opera|vivaldi|firefox)$/.test(web.browser) ? web.browser : "", url = /^https:\/\/[\w.-]+\/?$/.test(String(web.url || "")) ? web.url : ""; if (key) return sys.focusWeb(key, br, url); }
@@ -379,7 +442,7 @@ const ctlBase = () => ({ vol: lastSys.vol, vmute: lastSys.vmute, bri: lastSys.br
 H("ctl:base", () => ctlBase());
 H("ctl:get", () => new Promise(r => sys.radios(x => r({ ...x, ...ctlBase() }))));
 ipcMain.on("ctl:set", (_, p) => {
-  if ("vmute" in p) { guardVol(); sys.setMute(0, !!p.vmute); lastSys.vmute = !!p.vmute; } if ("bri" in p) { sys.setBri(p.bri); lastSys.bri = p.bri; } if ("wifi" in p) sys.setRadio("wifi", !!p.wifi); if ("bt" in p) sys.setRadio("bt", !!p.bt); if ("dark" in p) { sys.setDark(!!p.dark); lastSys.dark = !!p.dark; }
+  if ("vmute" in p) { guardVol(); sys.setMute(0, !!p.vmute); lastSys.vmute = !!p.vmute; } if ("bri" in p) { sys.osdArm(); sys.setBri(p.bri); lastSys.bri = p.bri; } if ("wifi" in p) sys.setRadio("wifi", !!p.wifi); if ("bt" in p) sys.setRadio("bt", !!p.bt); if ("dark" in p) { sys.setDark(!!p.dark); lastSys.dark = !!p.dark; }
   if ("sat" in p || "warm" in p) { if ("sat" in p) S.sat = Math.max(0, Math.min(200, +p.sat)); if ("warm" in p) S.warm = Math.max(0, Math.min(100, +p.warm)); save(); sys.fx((S.sat ?? 100) / 100, (S.warm ?? 0) / 100); }
 });
 
@@ -397,14 +460,14 @@ app.whenReady().then(() => {
   const dir = app.getPath("userData");
   NET.setDir(dir);
   sys = createSys(dir, (ch, d) => {
-    if (ch === "aud") { if (d.ac !== undefined) pwAud = true; if (d.bri !== undefined) briAud = true; d = dropStaleVol(d); lastSys = { ...lastSys, ...d }; send("sys", lastSys); return; } // volume/mute berubah (tombol keras, aplikasi lain, slider): teruskan seketika
-    if (ch === "sys") { d = dropStaleVol(d); if (pwAud) { delete d.ac; delete d.bat; } if (briAud) delete d.bri; /* proses audio lebih cepat & sumber utama: hindari nilai basi dari poll */ lastSys = { ...lastSys, ...d, cpu }; send("sys", lastSys); if (d.procs) sendDock("procs", d.procs); if (d.winx) schedDock();
+    if (ch === "aud") { if (d.ac !== undefined) pwAud = true; if (d.bri !== undefined) briAud = true; if (d.vol !== undefined || d.vmute !== undefined || d.bri !== undefined) sys.osdArm(); d = dropStaleVol(d); lastSys = { ...lastSys, ...d }; send("sys", lastSys); return; } // volume/mute berubah (tombol keras, aplikasi lain, slider): teruskan seketika
+    if (ch === "sys") { if (d.bri !== undefined && d.bri !== lastSys.bri) sys.osdArm(); d = dropStaleVol(d); if (pwAud) { delete d.ac; delete d.bat; } if (briAud) delete d.bri; /* proses audio lebih cepat & sumber utama: hindari nilai basi dari poll */ lastSys = { ...lastSys, ...d, cpu }; send("sys", lastSys); if (d.procs) sendDock("procs", d.procs); if (d.winx) schedDock();
       if (d.fs !== undefined) { const f = d.fs === 3 || d.fs === 4; if (f !== fsOn) { fsOn = f; evalFs(); } }
       if (d.fg !== undefined && d.fg !== lastFg) { lastFg = d.fg; evalApp(); } }
     else { if (ch === "media") { sendDock("media", d); const pl = !!d.playing; if (pl !== mediaPlaying) { mediaPlaying = pl; if (fsOn) evalFs(); } } send(ch, d); }
   }, { light: S.sysLight !== false });
   upd = createUpdater({ app, settings: () => S, onState: st => { send("update:state", st); if (setWin && !setWin.isDestroyed()) setWin.webContents.send("update:state", st); } }); upd.start();
-  sys.start(); setTimeout(syncOsd, 1500); if (S.hideTaskbar) { holdUntil = Date.now() + 3600; setTimeout(() => { sys.taskbar(true); placeDock(); }, 1500); }
+  sys.start(); setTimeout(syncOsd, 1500); setTimeout(readTaskband, 2500); setInterval(readTaskband, 60000); if (S.hideTaskbar) { holdUntil = Date.now() + 3600; setTimeout(() => { sys.taskbar(true); placeDock(); }, 1500); }
   if ((S.sat ?? 100) !== 100 || (S.warm ?? 0) > 0) setTimeout(() => sys.fx((S.sat ?? 100) / 100, (S.warm ?? 0) / 100), 2500);
   stopNotif = startNotif(dir, t => { send("notif", t); sendDock("bounce", t.appId + " " + t.app + (t.web ? " " + t.web.browser + " " + t.web.name : "")); });
   try { globalShortcut.register("Control+Alt+Space", () => { win.focus(); send("open-ask"); }); } catch {}

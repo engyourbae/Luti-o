@@ -1,3 +1,16 @@
+## Luti'o v1.2.2
+
+### Diperbaiki
+- **Pil kecerahan/volume Windows (kapsul di atas taskbar) kini disembunyikan dengan cara baru, tidak lagi menebak ukuran/kelas jendela.** Penyembunyi OSD dibangun ulang: (1) host OSD pasti (`NativeHWNDHost` / `XamlExplorerHostIslandWindow` milik `explorer` di tengah-bawah layar, sampai 70% layar) langsung disembunyikan; (2) berbasis pemicu: begitu kecerahan/volume berubah (peristiwa WMI `WmiMonitorBrightnessEvent`, perubahan yang dilaporkan proses audio, atau tombol volume Luti'o), jendela BARU tanpa bilah judul di area tengah-bawah selama 3 dtk disembunyikan, apa pun kelas, proses, ukuran, atau judulnya (termasuk OSD buatan ASUS/OEM). Jendela aplikasi biasa, jendela Luti'o sendiri, Menu Mulai/Pencarian/Pengaturan, dan menu/taskbar tidak disentuh. Pemindaian 8 ms saat siaga (sebelumnya 12-40 ms).
+- **Dock: aplikasi yang disematkan lewat pencarian kadang tidak bisa dibuka dan hanya berupa huruf.** Aplikasi Win32 dari Menu Mulai punya AppID `{GUID}\...\app.exe` (bukan `paket!app`) sehingga tidak dikenali sebagai target buka maupun sumber ikon. Kini AppID diubah ke jalur nyata bila ada; bila tidak, aplikasi dibuka lewat `shell:AppsFolder` dan ikonnya diambil dari shell.
+- **Dock: ikon kini sama dengan taskbar.** Pembantu ikon baru memakai shell Windows (`IShellItemImageFactory`) untuk petak aplikasi Store/UWP dan jalur file, serta mengekstrak ikon khusus pada pintasan (mis. avatar profil Chrome). Urutan: petak UWP -> ikon khusus pintasan -> ikon exe -> item AppsFolder -> pintasan itu sendiri; huruf hanya muncul bila semuanya gagal.
+- **Dock: semua pin taskbar ikut tampil.** Beberapa pin dengan exe yang sama (mis. beberapa profil Chrome) tidak lagi digabung menjadi satu. Pin Store/UWP (yang tidak punya file pintasan, hanya ada di registri `Taskband`) kini ikut ditarik, dan urutan dock mengikuti urutan taskbar bila terbaca.
+- **Dock: klik pada aplikasi yang sudah terbuka lebih andal.** Fokus jendela memakai `AttachThreadInput` (tidak menjadi sekadar kedip di taskbar); bila jendelanya sudah tidak ada atau gagal difokuskan, aplikasi dibuka ulang lewat pintasannya.
+
+### Catatan
+- `osd.log` kini diawali baris `OSD v1.2.2 mulai ...` (bukti versi baru yang berjalan), mencatat setiap penyembunyian (`disembunyikan (host|pemicu) ...`) dan jendela baru yang tidak disembunyikan (`kandidat ...`).
+- Belum teruji di Windows sungguhan (tidak ada Windows di lingkungan pengembangan); lulus `node --check` dan uji logika dock/AUMID di Node.
+
 ## Luti'o v1.2.1
 
 ### Diperbaiki
