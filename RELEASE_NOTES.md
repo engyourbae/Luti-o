@@ -1,3 +1,8 @@
+## Luti'o v1.1.7
+
+### Diperbaiki
+- **OSD volume Windows tidak tersembunyi**: skrip penyembunyi memakai variabel `Skip` yang tidak dideklarasikan, sehingga kompilasi C# gagal diam-diam dan penyembunyian tidak pernah berjalan. Sekarang dideklarasikan.
+
 ## Luti'o v1.1.6
 
 ### Diperbaiki
