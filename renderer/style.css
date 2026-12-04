@@ -238,3 +238,5 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 body.lt .logo{mix-blend-mode:multiply}
 .lyr.plainw{overflow-y:auto;mask:none}
 @keyframes hop{from{transform:translateY(0)}to{transform:translateY(-1.5px)}}
+/* lirik dimatikan (Pengaturan > Musik & Lirik): hanya judul + kontrol; tombol geser/ganti lirik ikut disembunyikan */
+.pane.nolyr #lyrWrap,.pane.nolyr #mOff,.pane.nolyr #offM,.pane.nolyr #offP,.pane.nolyr #lyrBad{display:none}

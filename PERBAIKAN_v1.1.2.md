@@ -31,3 +31,36 @@ Perbaikan:
 Teruji: `node --check` semua file; logika tombol volume (clamp 0-100, mute toggle, naik saat mute, daftar/lepas pintasan, buang nilai basi) dengan stub; skrip PowerShell hasil template diperiksa visual.
 Belum teruji (tidak ada Windows di sini): jalannya skrip AUD/WA di PowerShell asli, apakah `globalShortcut` menangkap tombol Fn+volume di ASUS Vivobook, dan apakah OSD Windows benar-benar tertahan.
 Bila OSD Windows masih muncul: periksa `%APPDATA%\Luti'o\osd.log` dan `aud.log` lalu kirim isinya.
+
+---
+
+# Bagian 3 dari 3: dock menggantikan taskbar (tidak tumpang tindih) + opsi "Tampilkan lirik"
+
+## 3A. Dock sebagai pengganti taskbar yang punya batas
+Alur: `set <px> <hwndDock> <abs>` -> skrip WA mengubah ruang kerja (SPI_SETWORKAREA, tinggi dikurangi `reservePx` x skala DPI) lalu `Refit` memaksa jendela yang sudah maksimal menyesuaikan tinggi; `off` memulihkan.
+Mode `abs` (taskbar disembunyikan): batas bawah = tinggi layar FISIK - px; bila tidak, tepi bawah ruang kerja asli - px.
+
+Celah yang ditutup:
+1. `lib/sys.js` (WA): `set` yang identik dengan keadaan berlaku dilewati (tanpa siaran ulang -> tanpa kedip); penjaga memakai `Refit` dari batas bawah SAAT INI (jendela mengikuti nilai Explorer, bukan nilai lama); bila resolusi/skala berubah, `orig` diambil ulang otomatis; AppBar cadangan kini juga `Refit` + mengatur `setB` sehingga `off` memulihkan benar; `Undo` melakukan `Refit` ke batas bawah aktual; `Refit` hanya menyentuh jendela di monitor utama (sebelumnya jendela maksimal di monitor lain yang tepinya kebetulan sama ikut berubah).
+2. `main.js`: semua `setTimeout` terpisah (900/1200/1500/2200/2600 ms) diganti SATU jalur: `syncReserve(ms)` -> `applyReserve()` dengan satu timer, plus `holdUntil` yang menahan pemasangan sampai Explorer selesai menyembunyikan/menampilkan taskbar. Perintah dikirim hanya bila berubah (`resSig`: px, handle, abs), jadi `off` lalu `set` selalu berurutan dan tidak ada siaran berulang.
+   - `setTaskbar(hide)`: `off` -> ubah taskbar -> tahan 2,2 dtk -> `set` (dipakai handler `hideTaskbar`, reset pengaturan; saat start 3,6 dtk).
+   - `display-metrics-changed`/`display-added`/`display-removed`: perubahan ruang kerja saja cukup `placeDock()`; hanya bila resolusi/skala/jumlah layar berubah dilakukan `off` lalu `set` (menggantikan penanda waktu `resBusy` yang bisa meleset).
+   - `baseWork` (ruang kerja asli) dipertahankan sampai ruang kerja pulih setelah `off`, jadi dock tidak melompat naik sesaat.
+   - Keluar: `reserve(0)` dulu, lalu taskbar ditampilkan (sinkron). Crash: WA membaca EOF stdin -> `Undo`; skrip taskbar memantau PID induk -> taskbar tampil lagi.
+3. `placeDock()`: taskbar disembunyikan -> dasar jendela dock = tepi bawah layar dan bilah dock rata dengan tepi itu (`--db: 0`); taskbar tampil -> 6 px di atas tepi bawah ruang kerja asli. `reservePx` dibatasi minimal 72 DIP (bilah 60 + celah 12) supaya isi diam dock tidak menutupi aplikasi; default 84 tetap. Ikon yang membesar tetap boleh naik di atas batas.
+4. `renderer/dock.js`: zona sambutan di atas dock sebelumnya tetap 40 px (menangkap klik di konten aplikasi, mis. bar pemutar Spotify). Kini dibatasi pada celah antara dock dan batas `reservePx` (6-40 px).
+5. `renderer/settings.js`: slider `reservePx` min 72 + teks bantuan "Dock menggantikan taskbar".
+
+## 3B. Opsi "Tampilkan lirik" (`lyrOn`, default true)
+- Mati: kapsul = robot bergaya musik (`ms-*`) + ikon musik + judul lagu; tab Musik tanpa `#lyrWrap` (juga tombol geser/ganti lirik), tinggi `TH.musicNL` = 136 (bukan `TH.music` = 214, karena tanpa area lirik akan ada ±88 px kosong); `lyrExtra = 0`; `loadLyr` tidak dipanggil (tanpa permintaan jaringan); layar penuh hanya judul.
+- Hidup lagi: `lyrToggled()` memuat lirik lagu yang sedang diputar (`loadLyr(lrcKey)`).
+- Ukuran lewat `goto()`/`applyMusicSize()`, teks kapsul lewat `setHtml()`/fade opacity yang sudah ada: tidak ada Glitter baru.
+- Diuji (Playwright, API di-stub): hidup -> kapsul "Baris satu"; mati -> "About You", `#lyrWrap` tersembunyi, tinggi 136, lirik 1x diminta dan tidak bertambah saat ganti lagu; hidup lagi -> diminta ulang. Tanpa galat konsol.
+
+File berubah: lib/sys.js, main.js, renderer/renderer.js, renderer/settings.js, renderer/dock.js, renderer/dock.html, renderer/style.css, PERBAIKAN_v1.1.2.md.
+
+## Yang TIDAK teruji (Windows tidak tersedia di sini)
+- Skrip PowerShell WA (kompilasi C#, SPI_SETWORKAREA, `Refit`, AppBar) hanya diperiksa keseimbangan kurung dan sintaks JS pembungkusnya; belum dijalankan di Windows.
+- Perilaku Explorer saat `AutoHide` dinyalakan/dimatikan (menghitung ulang ruang kerja) diasumsikan; penjaga 1,5 dtk dan AppBar cadangan dirancang menutup selisihnya.
+- Dock sebagai AppBar dari proses lain (hwnd Electron didaftarkan oleh proses PowerShell) belum terbukti diterima shell; ini hanya cadangan.
+- Jika tombol bawah aplikasi masih tertutup: naikkan "Tinggi ruang yang disisihkan" lalu laporkan bila masih terjadi.

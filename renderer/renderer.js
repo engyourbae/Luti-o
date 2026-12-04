@@ -25,7 +25,7 @@
 
   /* ---------- mode: pill / alert / open ---------- */
   const pgs = { pill: $("#pgPill"), alert: $("#pgAlert"), osd: $("#pgOsd"), chg: $("#pgChg"), open: $("#pgOpen") };
-  const TH = { music: 214, time: 232, day: 336, cal: 262, prayer: 236, shelf: 240, phone: 330, clip: 262, note: 230, ask: 300, cap: 210, ctl: 262 };
+  const TH = { music: 214, time: 232, day: 336, cal: 262, prayer: 236, shelf: 240, phone: 330, clip: 262, note: 230, ask: 300, cap: 210, ctl: 262, musicNL: 136 }; // musicNL: tab Musik tanpa area lirik (214 - 78 lirik - 10 jarak + sedikit napas)
   const TABS = [["music", "music", "Musik"], ["time", "timer", "Waktu"], ["day", "sun", "Hari"], ["cal", "cal", "Kalender"], ["prayer", "moon", "Sholat"], ["shelf", "shelf", "Shelf"], ["phone", "phone", "HP"], ["clip", "clip", "Klip"], ["note", "note", "Catatan"], ["ask", "spark", "Tanya"], ["cap", "capture", "Tangkap"], ["ctl", "ctl", "Kontrol"], ["set", "gear", "Setelan"]];
   let appMode = "normal", fsMode = false;
   let pillH = 36; const pw = () => (appMode === "mini" ? 58 : pillW), ph = () => (appMode === "mini" ? 20 : pillH);
@@ -40,7 +40,7 @@
   function setTab(t) {
     tab = t; $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
     $$(".pane").forEach(p => p.classList.toggle("on", p.dataset.t === t));
-    goto(560, 44 + TH[t] + (t === "music" ? lyrExtra : 0));
+    goto(560, 44 + (t === "music" ? musicH() : TH[t]));
     if (t === "cal") { cSel = new Date(); cView = new Date(cSel.getFullYear(), cSel.getMonth(), 1); renderCalTab(); } if (t === "ctl") loadCtl(); if (t === "note") renderNotes(); if (t === "phone") loadGal();
     if (t === "clip") renderClip(); if (t === "shelf") renderShelf(); if (t === "prayer") renderPrayer(); if (t === "day") renderDay();
     if (t === "ask") setTimeout(() => { A.focus(); $("#aIn").focus(); }, 350);
@@ -133,7 +133,7 @@
   const mb = b => b > 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.round(b / 1e3) + " KB";
   function renderPill() {
     let ic = "", txt = "", wrap = false, kind = ""; const pm = S.pillMode || "auto", d0 = new Date(), clk = `${pad(d0.getHours())}:${pad(d0.getMinutes())}`;
-    const lyr = media.playing && !lrcPlain && lrc[li] ? lrc[li].s : "";
+    const lyr = lyrOn() && media.playing && !lrcPlain && lrc[li] ? lrc[li].s : ""; // lirik mati: cabang "lyr" tidak pernah dipilih, kapsul = ikon musik + judul
     if (rec) { kind = "rec"; ic = "rec"; txt = "REC " + mm((Date.now() - rec.t0) / 1000); }
     else if (pm === "robot") kind = "robot";
     else if (pm === "robotclock" || pm === "clock") { kind = "clk"; txt = clk; }
@@ -183,14 +183,17 @@
   const off = () => (S.lyrOff || {})[lrcKey] || 0;
   const drawOff = () => ($("#mOff").innerHTML = `${IC("shift", 13)} ${off() >= 0 ? "+" : ""}${off().toFixed(1)}s`);
   const fillR = e => e.style.setProperty("--p", ((e.value - e.min) / (e.max - e.min) * 100) + "%");
-  function applyMusicSize() { const pn = $('.pane[data-t="music"]'); pn.style.height = TH.music + lyrExtra + "px"; if (mode === "open" && tab === "music") goto(560, 44 + TH.music + lyrExtra); }
+  // lirik mati (S.lyrOn === false): area lirik disembunyikan, tinggi tab Musik = TH.musicNL; ukuran selalu lewat goto()/applyMusicSize() (tanpa loncat)
+  const lyrOn = () => S.lyrOn !== false, musicH = () => (lyrOn() ? TH.music + lyrExtra : TH.musicNL);
+  function applyMusicSize() { const pn = $('.pane[data-t="music"]'); pn.classList.toggle("nolyr", !lyrOn()); pn.style.height = musicH() + "px"; if (mode === "open" && tab === "music") goto(560, 44 + musicH()); }
   /* lirik gaya Spotify: area TETAP (tinggi mengikuti pengaturan ukuran lirik), baris aktif selalu di tengah, bergeser dengan transform.
      Tinggi maksimum (160%): 44 + 214 + 129 = 387 < BASE_H 560, jadi tidak terpotong pada ukuran pulau berapa pun (jendela ikut diskalakan). */
   const lyrLF = () => 24 * clamp((+S.lyrSize || 100) / 100, .7, 1.6), lyrH = () => Math.round(lyrLF() * 1.46 * 3.7);
   function fitLyr(pi) {
+    if (!lyrOn()) { if (lyrExtra) lyrExtra = 0; applyMusicSize(); return; }
     const box = $("#lyrBox"), ps = $$("#lyrBox p"), wrap = $("#lyrWrap"), H = lyrH();
     wrap.style.setProperty("--lf", lyrLF() + "px"); wrap.style.height = H + "px"; wrap.classList.toggle("plainw", lrcPlain);
-    if (H - 78 !== lyrExtra) { lyrExtra = H - 78; applyMusicSize(); }
+    if (H - 78 !== lyrExtra || wrap.parentNode.classList.contains("nolyr")) { lyrExtra = H - 78; applyMusicSize(); }
     if (!ps.length || lrcPlain) { box.style.transform = ""; return; }
     const cur = ps[clamp(pi ?? li, 0, ps.length - 1)]; let hh = cur.offsetHeight; if (li >= 0 && hh > H * .8 && !cur.classList.contains("sm")) { cur.classList.add("sm"); hh = cur.offsetHeight; } // baris sangat panjang: huruf diperkecil agar muat
     const ty = hh > H * .7 ? H * .14 - cur.offsetTop : H / 2 - (cur.offsetTop + hh / 2);
@@ -207,9 +210,10 @@
     setIdle(i < 0 ? "gap" : ""); fitLyr(pi ?? i);
   }
   async function loadLyr(key) {
+    if (!lyrOn()) return; // lirik dimatikan: tidak ada permintaan jaringan
     const skip = (S.lyrBad || {})[key] || 0, m = media; let r;
     try { r = await A.lyrics({ title: m.title, artist: m.artist, dur: m.dur, skip }); } catch { r = null; }
-    if (key !== lrcKey) return; r = r || { lrc: "", plain: "", n: 0, i: 0 }; lyrInfo = r; lrc = parseLrc(r.lrc || ""); lrcPlain = false; li = -2;
+    if (key !== lrcKey || !lyrOn()) return; r = r || { lrc: "", plain: "", n: 0, i: 0 }; lyrInfo = r; lrc = parseLrc(r.lrc || ""); lrcPlain = false; li = -2;
     if (lrc.length) { $("#lyrBox").innerHTML = lrc.map((l, i) => `<p data-i="${i}">${esc(l.s)}</p>`).join(""); setIdle("gap"); }
     else if (r.plain) { lrcPlain = true; $("#lyrBox").innerHTML = r.plain.split("\n").filter(x => x.trim()).slice(0, 60).map(x => `<p class="plain">${esc(x)}</p>`).join(""); setIdle(""); }
     else { $("#lyrBox").innerHTML = ""; setIdle("none"); }
@@ -535,8 +539,14 @@
     $$("[placeholder]").forEach(e => { e._p = e._p ?? e.placeholder; e.placeholder = L(e._p); });
     $$(".tabs button").forEach((b, i) => (b.title = L(TABS[i][2]))); tPre(); tDraw(); pillKey = ""; renderPill(); renderDay(); renderPrayer(); renderClip(); renderShelf(); renderNotes(); if (tab === "cal") renderCalTab();
   }
+  // saat opsi lirik berubah: mati = kosongkan & batalkan; hidup = muat lirik lagu yang sedang diputar (loadLyr(lrcKey))
+  function lyrToggled() {
+    lrc = []; li = -2; lrcPlain = false; lyrInfo = { n: 0, i: 0 }; $("#lyrBox").innerHTML = "";
+    if (!lyrOn()) { lyrExtra = 0; applyMusicSize(); return; }
+    setIdle(media.title ? "load" : "nomedia"); fitLyr(); if (media.title && lrcKey) loadLyr(lrcKey);
+  }
   A.onSettings(n => {
-    const o = S; if (JSON.stringify(o) === JSON.stringify(n)) return; S = n; if ((S.lang || "id") !== lang) { lang = S.lang || "id"; applyLang(); }
+    const o = S; if (JSON.stringify(o) === JSON.stringify(n)) return; S = n; if ((o.lyrOn !== false) !== lyrOn()) lyrToggled(); if ((S.lang || "id") !== lang) { lang = S.lang || "id"; applyLang(); }
     applyStyle(); if (o.lyrSize !== S.lyrSize) fitLyr(); if (o.eyeMin !== S.eyeMin) eyeReset(); if (o.waterMin !== S.waterMin) waterReset(); if (o.icalUrl !== S.icalUrl) loadCal(); if (o.city !== S.city) { renderPrayer(); loadWx(); }
     pillKey = ""; renderPill(); renderDay(); renderClip();
   });

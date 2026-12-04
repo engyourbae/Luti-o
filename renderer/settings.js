@@ -53,13 +53,15 @@
       { t: "toggle", k: "dockOn", label: "Tampilkan dock", desc: "Ikon membesar saat didekati, titik untuk aplikasi yang terbuka, dan pratinjau jendela." },
       { t: "toggle", k: "dockSync", label: "Ikuti taskbar Windows", desc: "Semua aplikasi yang disematkan di taskbar otomatis masuk ke dock. Aplikasi yang sedang terbuka dan belum ada di dock muncul sementara, lalu hilang saat ditutup." },
       { t: "toggle", k: "dockReserve", label: "Dock tidak menimpa jendela", desc: "Menyisihkan ruang di bawah layar, jadi jendela yang dimaksimalkan (Spotify, browser, dll.) berhenti di atas dock seperti dock desktop asli. Skala layar (DPI) dihitung otomatis." },
-      { t: "range", k: "reservePx", label: "Tinggi ruang yang disisihkan", desc: "Naikkan jika tombol kontrol aplikasi (mis. play di Spotify) masih tertutup dock; turunkan jika terlalu banyak ruang kosong. Satuan piksel layar sebelum skala DPI.", min: 40, max: 200, step: 2, unit: "px" },
+      { t: "range", k: "reservePx", label: "Tinggi ruang yang disisihkan", desc: "Batas atas dock. Naikkan jika tombol kontrol aplikasi (mis. play di Spotify) masih tertutup dock; turunkan jika terlalu banyak ruang kosong. Minimal 72 (tinggi dock + celah). Satuan piksel layar sebelum skala DPI.", min: 72, max: 200, step: 2, unit: "px" },
+      { t: "info", label: "Dock menggantikan taskbar", desc: "Dock menyisihkan ruang di bawah layar seperti taskbar: jendela yang dimaksimalkan berhenti di atas dock, jadi tombol di bagian bawah aplikasi tidak tertutup. Bila \"Sembunyikan taskbar Windows\" (halaman Perilaku) aktif, dock menempel di tepi bawah layar dan menjadi satu-satunya bar. Ikon yang membesar saat disentuh boleh naik sementara di atas batas. Semuanya dikembalikan otomatis saat Luti'o ditutup." },
       { t: "info", label: "Pencarian aplikasi", desc: "Klik ikon kaca pembesar di dock, ketik nama aplikasi, lalu Enter. Klik kanan ikon untuk menyematkan atau menyembunyikan." },
       { t: "pins" }
     ] },
     { id: "musik", ic: "music", name: "Musik & Lirik", sub: "Lirik sinkron dari LRCLIB untuk lagu yang sedang diputar.", items: [
+      { t: "toggle", k: "lyrOn", label: "Tampilkan lirik", desc: "Matikan untuk menyembunyikan lirik sepenuhnya: kapsul hanya menampilkan robot yang ikut bermain musik dan judul lagu, tab Musik tanpa area lirik, dan lirik tidak diunduh (hemat jaringan). Hidupkan lagi, lirik lagu yang sedang diputar dimuat." },
       { t: "range", k: "lyrSize", label: "Ukuran lirik", desc: "Ukuran huruf lirik di tab Musik (70–160%). Area lirik ikut menyesuaikan dan tetap muat pada ukuran pulau sampai 200%.", min: 70, max: 160, step: 5, unit: "%" },
-      { t: "toggle", k: "lyrPill", label: "Lirik di kapsul", desc: "Baris lirik tampil di kapsul dan ukuran pulau menyesuaikan panjang barisnya, seperti ReyLand." },
+      { t: "toggle", k: "lyrPill", label: "Lirik di kapsul", desc: "Baris lirik tampil di kapsul dan ukuran pulau menyesuaikan panjang barisnya, seperti ReyLand. Berlaku bila \"Tampilkan lirik\" aktif." },
       { t: "buttons", label: "Pergeseran lirik", desc: "Geser waktu lirik per lagu lewat tombol − dan + di tab Musik. Hapus semua pergeseran yang tersimpan.", btns: [["lyr", "Hapus semua pergeseran"]] },
       { t: "info", label: "Gestur di pulau", desc: "Scroll di kapsul untuk volume. Klik dua kali untuk putar atau jeda. Klik baris lirik untuk loncat ke bagian itu." }
     ] },

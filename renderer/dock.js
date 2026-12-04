@@ -4,7 +4,7 @@
   class Spr { constructor(x) { this.x = this.t = x; this.v = 0; } step(dt) { const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; for (let i = 0; i < n; i++) { this.v += (-300 * (this.x - this.t) - 22 * this.v) * h; this.x += this.v * h; } return Math.abs(this.v) > .02 || Math.abs(this.x - this.t) > .02; } }
   const MAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
   const NOTE = '<svg class="nt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><svg viewBox="0 0 44 44"><circle class="b" cx="22" cy="22" r="20"/><circle class="f" cx="22" cy="22" r="20" stroke-dasharray="125.7" stroke-dashoffset="125.7"/></svg>';
-  let ready = false, items = [], nodes = [], raf = 0, last = 0, media = { pos: 0, dur: 0 }, searchOpen = false, results = [], sel = 0;
+  let topPad = 24, ready = false, items = [], nodes = [], raf = 0, last = 0, media = { pos: 0, dur: 0 }, searchOpen = false, results = [], sel = 0;
   const map = new Map(), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])), nrm = x => String(x || "").toLowerCase().replace(/\.exe$/, "").replace(/[^a-z0-9]/g, "");
   const badge = (name, hue, letter) => `<div class="lt" style="background:linear-gradient(145deg,hsl(${hue} 55% 46%),hsl(${(hue + 40) % 360} 55% 32%))">${esc(letter)}</div>`;
   function fill(n, it) { const sig = it.icon ? "i" + it.icon.length : "l" + it.letter; if (n._sig === sig) return; n._sig = sig; n.innerHTML = it.icon ? `<img src="${it.icon}" alt="">` : badge(it.name, it.hue, it.letter); }
@@ -30,7 +30,7 @@
   document.addEventListener("mousemove", e => {
     const r = el.getBoundingClientRect(), pr = pv.style.display === "flex" ? pv.getBoundingClientRect() : null, sr = searchOpen ? sp.getBoundingClientRect() : null;
     const inPv = !!pr && e.clientX >= pr.left - 6 && e.clientX <= pr.right + 6 && e.clientY >= pr.top - 6 && e.clientY <= r.top, inSp = !!sr && inRect(e, sr, 4);
-    const over = inPv || inSp || (e.clientX >= r.left - 6 && e.clientX <= r.right + 6 && e.clientY >= r.top - 40 && e.clientY <= r.bottom + 6);
+    const over = inPv || inSp || (e.clientX >= r.left - 6 && e.clientX <= r.right + 6 && e.clientY >= r.top - topPad && e.clientY <= r.bottom + 6);
     hoverIcon(e, inPv); D.ignore(!over);
     nodes.forEach(n => { const b = n.getBoundingClientRect(), c = b.left + b.width / 2; n._sp.t = over && !inSp ? BASE * (1 + .8 * Math.exp(-(((e.clientX - c) / 70) ** 2))) : BASE; }); kick();
   });
@@ -74,7 +74,11 @@
   D.onItems(render);
   D.onBounce(key => { const k = String(key || "").toLowerCase(); nodes.forEach(n => { const it = n._it, nm = nrm(it.exe || it.name); if (!it.music && !it.search && nm.length >= 3 && k.replace(/[^a-z0-9]/g, "").includes(nm)) { n.classList.remove("bounce"); void n.offsetWidth; n.classList.add("bounce"); } }); });
   D.onMedia(m => { const f = nodes[1] && nodes[1].querySelector(".f"); if (f) f.style.strokeDashoffset = 125.7 * (1 - (m.dur ? Math.min(1, m.pos / m.dur) : 0)); });
-  const theme = s => { if (window.LTHEMES) LTHEMES.apply(s, document.documentElement); };
+  // dock menempel di tepi bawah layar bila taskbar disembunyikan (--db 0), selain itu 6px di atas taskbar.
+  // topPad = tinggi zona sambutan di atas dock: dibatasi pada celah antara dock dan batas ruang kerja (reservePx), supaya zona ini tidak menangkap klik di konten aplikasi
+  const theme = s => { if (window.LTHEMES) LTHEMES.apply(s, document.documentElement); if (!s) return;
+    const db = s.hideTaskbar ? 0 : 6, res = Math.max(72, Math.min(240, +s.reservePx || 84)); document.documentElement.style.setProperty("--db", db + "px");
+    topPad = s.dockReserve !== false ? Math.max(6, Math.min(40, res - 60 - db)) : 24; };
   D.onSettings(theme); D.get().then(theme).catch(() => {}); D.onList(() => D.list().then(render));
   D.ignore(true); D.list().then(render);
 })();

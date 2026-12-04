@@ -11,7 +11,7 @@ let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null,
 let hit = { x: 0, y: 0, w: 0, h: 0 }, hov = false, fsLock = false, appMode = "normal", mediaPlaying = false, lastFg = "", fsOn = false;
 const why = { fs: false, app: false }, shown = { win: true, dock: true };
 const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model: "gemini-2.0-flash", eyeMin: 20, clipOn: true, autostart: false, theme: "lutio", accent: "", eyeColor: "", bgImg: "none", shape: "notch", size: 100, monitor: 0,
-  sizeAuto: false, reservePx: 84, pillMode: "auto", robotMusic: "auto", lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0, lyrSize: 100,
+  sizeAuto: false, reservePx: 84, pillMode: "auto", robotMusic: "auto", lyrOn: true, lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0, lyrSize: 100,
   dockOn: true, pinned: null, dockSync: true, dockReserve: true, dockHide: [], adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [],
   pos: "center", vis: "always", fsMusic: true, appRulesOn: true, appRules: [{ exe: "winword", mode: "mini" }, { exe: "excel", mode: "mini" }, { exe: "powerpnt", mode: "mini" }],
   autoCheck: true, autoUpdate: true, notifOn: true, notifPriv: "full", notifOpen: true, otpOn: true, meetOn: true, dotsOn: true, osdOn: true, hideWinOsd: true, chargeAnim: true, batOn: true, robotOn: true, prayOn: true, sysLight: true };
@@ -55,27 +55,35 @@ function place() {
   let x = a.x + Math.round((a.width - w) / 2); if (S.pos === "left") x = a.x + 16 - Math.round(8 * z); else if (S.pos === "right") x = a.x + a.width - w - 16 + Math.round(8 * z);
   curW = w; curH = h; win.setBounds({ x, y: a.y, width: w, height: h });
 }
-// tinggi yang disisihkan (DIP) dari Pengaturan; dikirim ke skrip dalam piksel FISIK (skala layar/DPI), plus handle jendela dock untuk cadangan AppBar
-const resDip = () => Math.max(40, Math.min(240, +S.reservePx || 84));
+// Dock = pengganti taskbar yang punya batas: ruang kerja Windows dikurangi reservePx, jadi jendela maksimal berhenti di atas dock.
+// Satu jalur saja ke skrip WA (syncReserve -> applyReserve) dengan satu timer, jadi perintah "off" lalu "set" selalu berurutan dan tidak balapan.
+const DOCK_BAR = 60; // tinggi dock saat diam (DIP): ikon 40 + padding 2x9 + border 2. Ikon yang membesar boleh naik sementara di atas batas.
+const resDip = () => Math.max(DOCK_BAR + 12, Math.min(240, +S.reservePx || 84)); // minimal dock + celah 12 DIP, supaya isi diam dock tidak menutupi aplikasi
+// dikirim ke skrip dalam piksel FISIK (skala layar/DPI) + handle jendela dock (cadangan AppBar) + mode "abs" (taskbar disembunyikan: acuan tepi layar fisik)
 const resArgs = () => { let h = "0"; try { h = String(dockWin.getNativeWindowHandle().readBigUInt64LE(0)); } catch {} return [Math.round(resDip() * screen.getPrimaryDisplay().scaleFactor), h, !!S.hideTaskbar]; };
-let reserved = false, baseWork = null, resTimer = 0, resBusy = 0;
+let reserved = false, baseWork = null, resTimer = 0, resSig = "", holdUntil = 0, lastGeom = "";
+const geom = () => { const p = screen.getPrimaryDisplay(); return [p.bounds.width, p.bounds.height, p.scaleFactor, screen.getAllDisplays().length].join(","); };
 function placeDock() {
-  if (!dockWin || dockWin.isDestroyed()) return; const d = display(), prim = screen.getPrimaryDisplay(), wa = reserved && baseWork && d.id === prim.id ? baseWork : d.workArea, a = S.hideTaskbar ? d.bounds : wa;
+  if (!dockWin || dockWin.isDestroyed()) return; const d = display(), prim = screen.getPrimaryDisplay(), hide = !!S.hideTaskbar;
+  // taskbar tampil: dasar = tepi bawah ruang kerja ASLI (baseWork, sebelum disisihkan); taskbar disembunyikan: tepi bawah layar
+  const wa = !hide && baseWork && d.id === prim.id ? baseWork : d.workArea, bottom = hide ? d.bounds.y + d.bounds.height : wa.y + wa.height;
   dockW = Math.min(1400, Math.max(560, d.bounds.width - 40));
-  dockWin.setBounds({ x: Math.round(d.bounds.x + (d.bounds.width - dockW) / 2), y: a.y + a.height - dockH + 4, width: dockW, height: dockH });
+  dockWin.setBounds({ x: Math.round(d.bounds.x + (d.bounds.width - dockW) / 2), y: bottom - dockH, width: dockW, height: dockH });
 }
-// dock "sungguhan": sisihkan strip di bawah layar dari ruang kerja Windows, jadi jendela maksimal berhenti di atas dock
-function syncReserve(force) {
-  clearTimeout(resTimer);
-  resTimer = setTimeout(() => {
-    if (!sys) return; const d = display(), prim = screen.getPrimaryDisplay(), want = !!(S.dockOn && S.dockReserve !== false && dockWin && d.id === prim.id);
-    if (want && !reserved) { baseWork = { ...prim.workArea }; resBusy = Date.now(); sys.reserve(...resArgs()); reserved = true; }
-    else if (want && reserved && force) { resBusy = Date.now(); sys.reserve(...resArgs()); }
-    else if (!want && reserved) { resBusy = Date.now(); sys.reserve(0); reserved = false; setTimeout(() => { baseWork = null; placeDock(); }, 900); }
-    placeDock();
-  }, 250);
+// ms = tunda; holdUntil menahan sampai taskbar selesai disembunyikan/ditampilkan (Explorer menghitung ulang ruang kerja)
+function syncReserve(ms = 250) { clearTimeout(resTimer); resTimer = setTimeout(applyReserve, Math.max(ms, holdUntil - Date.now())); }
+function applyReserve() {
+  if (!sys) return; const d = display(), prim = screen.getPrimaryDisplay(), want = !!(S.dockOn && S.dockReserve !== false && dockWin && !dockWin.isDestroyed() && d.id === prim.id);
+  if (want) {
+    if (!baseWork) baseWork = { ...prim.workArea };
+    const a = resArgs(), sig = a.join("|"); if (!reserved || sig !== resSig) { sys.reserve(...a); reserved = true; resSig = sig; }
+  } else if (reserved) { sys.reserve(0); reserved = false; resSig = ""; setTimeout(() => { if (!reserved) { baseWork = null; placeDock(); } }, 1200); } // baseWork dipertahankan sampai ruang kerja pulih, dock tidak melompat
+  placeDock();
 }
-const dropReserve = () => { if (reserved) { resBusy = Date.now(); sys.reserve(0); reserved = false; baseWork = null; } };
+// lepas semuanya (ruang kerja asli kembali); dipakai sebelum mengubah taskbar/geometri layar. Skrip memproses "off" sebelum "set" berikutnya.
+const dropReserve = () => { clearTimeout(resTimer); if (reserved) { sys.reserve(0); reserved = false; } resSig = ""; baseWork = null; };
+// taskbar disembunyikan/ditampilkan: lepas ruang kerja, ubah taskbar, lalu pasang ulang setelah Explorer selesai (penjaga skrip menutup sisa celah)
+function setTaskbar(hide) { dropReserve(); holdUntil = Date.now() + 2200; sys.taskbar(!!hide); placeDock(); syncReserve(0); }
 function mkWin(o, file) {
   const w = new BrowserWindow({ transparent: true, frame: false, resizable: false, movable: false, skipTaskbar: true, hasShadow: false, alwaysOnTop: true, show: false, backgroundColor: "#00000000", ...o });
   w.setAlwaysOnTop(true, "screen-saver"); w.setVisibleOnAllWorkspaces(true); w.loadFile(path.join(__dirname, "renderer", file)); return w;
@@ -86,7 +94,10 @@ function createWindows() {
   win.once("ready-to-show", () => { place(); shown.win = S.vis !== "hidden"; if (shown.win) win.showInactive(); });
   session.defaultSession.setDisplayMediaRequestHandler((req, cb) => desktopCapturer.getSources({ types: ["screen"] }).then(s => cb({ video: s[0], audio: "loopback" })).catch(() => cb({})));
   syncDock();
-  screen.on("display-metrics-changed", () => { place(); broadcast(); if (Date.now() - resBusy < 2800) return placeDock(); if (reserved) { dropReserve(); setTimeout(syncReserve, 1500); } placeDock(); });
+  // perubahan ruang kerja (akibat kita sendiri/Explorer) cukup memosisikan ulang dock; resolusi/skala/jumlah layar berubah = pasang ulang dari awal
+  lastGeom = geom();
+  const onMetrics = () => { place(); broadcast(); const g = geom(); if (g !== lastGeom) { lastGeom = g; dropReserve(); syncReserve(1500); } placeDock(); };
+  ["display-metrics-changed", "display-added", "display-removed"].forEach(ev => screen.on(ev, onMetrics));
   // hover: bandingkan posisi kursor dengan kotak pulau (tetap jalan saat drag file dari Explorer)
   setInterval(() => {
     if (!win || win.isDestroyed() || !win.isVisible()) return;
@@ -283,10 +294,10 @@ H("settings:set", p => { Object.assign(S, p); save();
   if ("autostart" in p) app.setLoginItemSettings({ openAtLogin: !!p.autostart });
   if ("dockOn" in p) { syncDock(); syncReserve(); }
   if ("hideWinOsd" in p || "osdOn" in p) syncOsd();
-  if ("dockReserve" in p) syncReserve(); if ("reservePx" in p) syncReserve(true);
+  if ("dockReserve" in p) syncReserve(); if ("reservePx" in p) syncReserve(350);
   if ("dockSync" in p || "dockHide" in p) schedDock(true);
-  if ("hideTaskbar" in p) { dropReserve(); sys.taskbar(!!p.hideTaskbar); setTimeout(() => { placeDock(); syncReserve(); }, 2200); }
-  if ("monitor" in p || "size" in p || "sizeAuto" in p || "pos" in p) { place(); placeDock(); if ("monitor" in p) { dropReserve(); setTimeout(syncReserve, 1200); } }
+  if ("hideTaskbar" in p) setTaskbar(!!p.hideTaskbar);
+  if ("monitor" in p || "size" in p || "sizeAuto" in p || "pos" in p) { place(); placeDock(); if ("monitor" in p) syncReserve(600); }
   if ("pinned" in p) schedDock(true);
   if ("vis" in p || "hideFs" in p || "fsMusic" in p) { evalFs(); applyVis(); }
   if ("appRules" in p || "appRulesOn" in p) evalApp();
@@ -295,7 +306,7 @@ const broadcast = () => { const d = pub(); send("settings:changed", d); sendDock
 H("update:state", () => upd.state());
 ipcMain.on("update:check", () => upd.check()); ipcMain.on("update:download", () => upd.download()); ipcMain.on("update:install", () => upd.install());
 H("app:info", () => ({ version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node }));
-H("settings:reset", () => { const keep = { geminiKey: S.geminiKey, todos: S.todos, shelf: S.shelf, notes: S.notes }; S = { ...DEF, ...keep }; save(); dropReserve(); sys.taskbar(false); sys.fx(1, 0); syncOsd(); place(); placeDock(); syncDock(); setTimeout(syncReserve, 1500); evalFs(); evalApp(); broadcast(); return S; });
+H("settings:reset", () => { const keep = { geminiKey: S.geminiKey, todos: S.todos, shelf: S.shelf, notes: S.notes }; S = { ...DEF, ...keep }; save(); dropReserve(); setTaskbar(false); sys.fx(1, 0); syncOsd(); place(); placeDock(); syncDock(); syncReserve(); evalFs(); evalApp(); broadcast(); return S; });
 ipcMain.on("lyr:reset", () => { S.lyrOff = {}; save(); broadcast(); });
 ipcMain.on("adzan:test", () => send("adzan-test"));
 ipcMain.on("shell:open", (_, u) => { if (/^https:\/\//.test(String(u))) shell.openExternal(u); });
@@ -384,7 +395,7 @@ app.whenReady().then(() => {
     else { if (ch === "media") { sendDock("media", d); const pl = !!d.playing; if (pl !== mediaPlaying) { mediaPlaying = pl; if (fsOn) evalFs(); } } send(ch, d); }
   }, { light: S.sysLight !== false });
   upd = createUpdater({ app, settings: () => S, onState: st => { send("update:state", st); if (setWin && !setWin.isDestroyed()) setWin.webContents.send("update:state", st); } }); upd.start();
-  sys.start(); setTimeout(syncOsd, 1500); if (S.hideTaskbar) setTimeout(() => { dropReserve(); sys.taskbar(true); setTimeout(() => { placeDock(); syncReserve(); }, 2600); }, 1500);
+  sys.start(); setTimeout(syncOsd, 1500); if (S.hideTaskbar) { holdUntil = Date.now() + 3600; setTimeout(() => { sys.taskbar(true); placeDock(); }, 1500); }
   if ((S.sat ?? 100) !== 100 || (S.warm ?? 0) > 0) setTimeout(() => sys.fx((S.sat ?? 100) / 100, (S.warm ?? 0) / 100), 2500);
   stopNotif = startNotif(dir, t => { send("notif", t); sendDock("bounce", t.appId + " " + t.app + (t.web ? " " + t.web.browser + " " + t.web.name : "")); });
   try { globalShortcut.register("Control+Alt+Space", () => { win.focus(); send("open-ask"); }); } catch {}
@@ -397,5 +408,5 @@ app.whenReady().then(() => {
     { label: "Mulai bersama Windows", type: "checkbox", checked: !!S.autostart, click: m => { S.autostart = m.checked; save(); app.setLoginItemSettings({ openAtLogin: m.checked }); } },
     { type: "separator" }, { label: "Keluar", click: () => app.quit() }]));
 });
-app.on("will-quit", () => { if (S.hideTaskbar) sys.taskbar(false, true); try { sys.reserve(0); } catch {} globalShortcut.unregisterAll(); upd && upd.stop(); sys && sys.stop(); stopNotif(); phoneStop(); });
+app.on("will-quit", () => { try { sys.reserve(0); } catch {} if (S.hideTaskbar) sys.taskbar(false, true); /* ruang kerja dilepas dulu, lalu taskbar ditampilkan (sinkron) */ globalShortcut.unregisterAll(); upd && upd.stop(); sys && sys.stop(); stopNotif(); phoneStop(); });
 app.on("window-all-closed", () => app.quit());
