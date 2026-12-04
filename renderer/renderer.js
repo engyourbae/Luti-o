@@ -77,7 +77,7 @@
     el.classList.toggle("mut", !!muted); $("#osdB").style.transform = `scaleX(${muted ? 0 : pct / 100})`; $("#osdN").textContent = muted ? "0" : pct;
     if (osdKey !== ik) { osdKey = ik; oi.innerHTML = IC(ik, 22); oi.classList.remove("pop"); void oi.offsetWidth; oi.classList.add("pop"); }
     if (mode !== "osd") { clearTimeout(alertTimer); clearTimeout(chgT); show("osd"); goto(300, 52); }
-    clearTimeout(osdT); osdT = setTimeout(() => { if (mode === "osd") { osdKey = ""; toPill(); } }, 1500);
+    clearTimeout(osdT); osdT = setTimeout(() => { if (mode === "osd") { osdKey = ""; toPill(); } }, 2200);
   }
   /* animasi charger: "plug" = kabel dicolokkan, "full" = baterai penuh. Warna ikut tema/aksen (--acc). */
   let cntRaf = 0;

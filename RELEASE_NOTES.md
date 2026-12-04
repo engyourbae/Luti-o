@@ -1,3 +1,8 @@
+## Luti'o v1.1.6
+
+### Diperbaiki
+- **OSD volume Windows (pil di bawah)**: kini dipindahkan keluar layar lalu disembunyikan, dan batas ukuran jendela dilonggarkan. OSD volume ditampilkan di pulau Luti'o (ikon, bar, angka), tampil sedikit lebih lama (2,2 dtk).
+
 ## Luti'o v1.1.5
 
 ### Diperbaiki
