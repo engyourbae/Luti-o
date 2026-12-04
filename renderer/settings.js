@@ -58,6 +58,7 @@
       { t: "pins" }
     ] },
     { id: "musik", ic: "music", name: "Musik & Lirik", sub: "Lirik sinkron dari LRCLIB untuk lagu yang sedang diputar.", items: [
+      { t: "range", k: "lyrSize", label: "Ukuran lirik", desc: "Ukuran huruf lirik di tab Musik (70–160%). Area lirik ikut menyesuaikan dan tetap muat pada ukuran pulau sampai 200%.", min: 70, max: 160, step: 5, unit: "%" },
       { t: "toggle", k: "lyrPill", label: "Lirik di kapsul", desc: "Baris lirik tampil di kapsul dan ukuran pulau menyesuaikan panjang barisnya, seperti ReyLand." },
       { t: "buttons", label: "Pergeseran lirik", desc: "Geser waktu lirik per lagu lewat tombol − dan + di tab Musik. Hapus semua pergeseran yang tersimpan.", btns: [["lyr", "Hapus semua pergeseran"]] },
       { t: "info", label: "Gestur di pulau", desc: "Scroll di kapsul untuk volume. Klik dua kali untuk putar atau jeda. Klik baris lirik untuk loncat ke bagian itu." }

@@ -26,3 +26,4 @@ window.EN = {
   "Volume": "Volume", "Kecerahan": "Brightness", "Caps Lock menyala": "Caps Lock on", "Caps Lock mati": "Caps Lock off", "Kode": "Code", "Isi kunci Gemini dulu di Pengaturan (gratis di aistudio.google.com).": "Add your Gemini key in Settings first (free at aistudio.google.com).",
   "Gagal": "Failed", "Hentikan": "Stop", "Tambah": "Add", "Belum ada tugas": "No tasks yet", "Pomodoro": "Pomodoro", "Fokus": "Focus", "Istirahat": "Break", "Sesi fokus selesai": "Focus session done", "Istirahat selesai": "Break over"
 };
+Object.assign(window.EN, { "Memuat lirik…": "Loading lyrics…" });

@@ -75,10 +75,10 @@
   $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.t === "set") { A.openSettings(); return; } setTab(b.dataset.t); });
 
   /* ---------- sistem: caps, volume, kecerahan, mic, kamera, baterai, rapat ---------- */
-  let sys = {}, first = true, meet = null, batWarn = 0;
+  let sys = {}, first = true, meet = null, batWarn = 0, volHold = 0, vLoc = 0, mLoc = false, wheelAcc = 0; // volHold: sesaat setelah mengubah volume sendiri, nilai dari sistem yang basi tidak boleh menimpa UI
   const MEETS = [[/^zoom$/i, /zoom meeting|zoom workplace/i, "Zoom"], [/teams/i, /meeting|rapat|\| microsoft teams/i, "Teams"], [/chrome|msedge|firefox|brave|opera/i, /meet - |google meet/i, "Meet"]];
   A.onSys(d => {
-    const p = sys; sys = d; syncVol(); if (tab === "ctl" && mode === "open") drawCtl();
+    const p = sys; if (performance.now() < volHold) d = { ...d, vol: vLoc, vmute: mLoc }; sys = d; syncVol(); if (tab === "ctl" && mode === "open") drawCtl();
     if (!first && S.osdOn !== false) {
       if (p.caps !== undefined && d.caps !== p.caps) toast("caps", L(d.caps ? "Caps Lock menyala" : "Caps Lock mati"));
       if (p.vol !== undefined && (d.vol !== p.vol || d.vmute !== p.vmute)) toast(d.vmute ? "mute" : "volume", `${L("Volume")} ${d.vmute ? "0" : d.vol}%`);
@@ -131,32 +131,58 @@
   $("#pillMic").onclick = e => { e.stopPropagation(); sys.micmute = !sys.micmute; A.micMute(sys.micmute); renderPill(); };
   setInterval(() => { if (rec || T.run) renderPill(); }, 1000);
   // gestur: scroll = volume, klik dua kali = putar/jeda
-  pgs.pill.addEventListener("wheel", e => { e.preventDefault(); A.vol(clamp((sys.vol ?? 30) + (e.deltaY < 0 ? 4 : -4), 0, 100)); }, { passive: false });
+  pgs.pill.addEventListener("wheel", e => {
+    e.preventDefault(); wheelAcc += e.deltaY; const n = Math.trunc(wheelAcc / 30); if (!n) return; wheelAcc -= n * 30;
+    const v = clamp((sys.vmute ? 0 : (sys.vol ?? 30)) - n * 2, 0, 100); volSet(v); if (S.osdOn !== false) toast(v === 0 ? "mute" : "volume", `${L("Volume")} ${v}%`);
+  }, { passive: false });
   pgs.pill.addEventListener("dblclick", () => A.mediaCmd("playpause"));
 
   /* ---------- musik & lirik ---------- */
   let media = { title: "", artist: "", playing: false, pos: 0, dur: 0 }, mPos = 0, mTs = 0, lrc = [], lrcKey = "", li = -2, lrcPlain = false, lyrExtra = 0, lyrInfo = { n: 0, i: 0 };
   const localPos = () => mPos + (media.playing ? (performance.now() - mTs) / 1000 : 0);
-  const parseLrc = t => t.split("\n").flatMap(l => { const m = [...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)], tx = l.replace(/\[[^\]]*\]/g, "").trim(); return m.map(x => ({ t: +x[1] * 60 + +x[2], s: tx })); }).filter(x => x.s).sort((a, b) => a.t - b.t);
+  // baris kosong di LRC = penanda jeda; tiap baris punya "en" (kapan berhenti dinyanyikan) supaya intro/jeda/instrumental tidak menahan baris lama
+  const parseLrc = t => {
+    const all = t.split("\n").flatMap(l => { const m = [...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)], tx = l.replace(/\[[^\]]*\]/g, "").trim(); return m.map(x => ({ t: +x[1] * 60 + +x[2], s: tx })); }).sort((a, b) => a.t - b.t), out = [];
+    all.forEach((x, k) => {
+      if (!x.s) return; const nx = all.slice(k + 1).find(y => y.t > x.t + .01), est = Math.max(3.5, Math.min(9, x.s.length * .11 + 3)); let en;
+      if (nx && !nx.s) en = nx.t; else if (nx) en = nx.t - x.t > 9 ? x.t + Math.min(est, nx.t - x.t - 2.5) : nx.t + 1; else en = x.t + est;
+      out.push({ t: x.t, s: x.s, en: Math.max(en, x.t + 1.5) });
+    });
+    return out;
+  };
   const off = () => (S.lyrOff || {})[lrcKey] || 0;
   const drawOff = () => ($("#mOff").innerHTML = `${IC("shift", 13)} ${off() >= 0 ? "+" : ""}${off().toFixed(1)}s`);
   const fillR = e => e.style.setProperty("--p", ((e.value - e.min) / (e.max - e.min) * 100) + "%");
   function applyMusicSize() { const pn = $('.pane[data-t="music"]'); pn.style.height = TH.music + lyrExtra + "px"; if (mode === "open" && tab === "music") goto(560, 44 + TH.music + lyrExtra); }
-  /* tinggi kotak lirik mengikuti baris yang sedang tampil (bisa 1–2 baris) */
-  function fitLyr() {
-    const box = $("#lyrBox"), ps = $$("#lyrBox p"), wrap = $("#lyrWrap");
-    wrap.classList.toggle("plainw", lrcPlain);
-    if (!ps.length || lrcPlain) { lyrExtra = 0; wrap.style.height = lrcPlain ? "104px" : "78px"; box.style.transform = ""; if (lrcPlain) lyrExtra = 26; return applyMusicSize(); }
-    const cur = ps[Math.max(li, 0)], h = clamp(cur.offsetHeight, 26, 56), tot = 26 + h + 26;
-    wrap.style.height = tot + "px"; box.style.transform = `translateY(${-(cur.offsetTop - 26)}px)`; lyrExtra = tot - 78; applyMusicSize();
+  /* lirik gaya Spotify: area TETAP (tinggi mengikuti pengaturan ukuran lirik), baris aktif selalu di tengah, bergeser dengan transform.
+     Tinggi maksimum (160%): 44 + 214 + 129 = 387 < BASE_H 560, jadi tidak terpotong pada ukuran pulau berapa pun (jendela ikut diskalakan). */
+  const lyrLF = () => 24 * clamp((+S.lyrSize || 100) / 100, .7, 1.6), lyrH = () => Math.round(lyrLF() * 1.46 * 3.7);
+  function fitLyr(pi) {
+    const box = $("#lyrBox"), ps = $$("#lyrBox p"), wrap = $("#lyrWrap"), H = lyrH();
+    wrap.style.setProperty("--lf", lyrLF() + "px"); wrap.style.height = H + "px"; wrap.classList.toggle("plainw", lrcPlain);
+    if (H - 78 !== lyrExtra) { lyrExtra = H - 78; applyMusicSize(); }
+    if (!ps.length || lrcPlain) { box.style.transform = ""; return; }
+    const cur = ps[clamp(pi ?? li, 0, ps.length - 1)]; let hh = cur.offsetHeight; if (li >= 0 && hh > H * .8 && !cur.classList.contains("sm")) { cur.classList.add("sm"); hh = cur.offsetHeight; } // baris sangat panjang: huruf diperkecil agar muat
+    const ty = hh > H * .7 ? H * .14 - cur.offsetTop : H / 2 - (cur.offsetTop + hh / 2);
+    box.style.transform = `translateY(${Math.round(ty)}px)`;
+  }
+  /* saat tidak ada lirik (memuat, tidak ditemukan, intro, jeda, instrumental): animasi not + judul lagu, bukan area kosong */
+  function setIdle(st) {
+    const w = $("#lyrWrap"), on = !!st; w.classList.toggle("idle", on); if (!on) return;
+    $("#lyrIdleT").textContent = media.title || L("Tidak ada musik");
+    $("#lyrIdleS").textContent = st === "load" ? L("Memuat lirik…") : st === "none" ? L("Lirik tidak ditemukan") : st === "gap" ? media.artist || "" : "";
+  }
+  function setActive(i, pi) { // i = indeks baris yang sedang dinyanyikan, -1 = belum/tidak ada
+    li = i; $$("#lyrBox p").forEach((p, j) => { const d = Math.abs(j - i); p.className = i < 0 ? "" : d === 0 ? "cur" : d === 1 ? "nb" : ""; });
+    setIdle(i < 0 ? "gap" : ""); fitLyr(pi ?? i);
   }
   async function loadLyr(key) {
     const skip = (S.lyrBad || {})[key] || 0, m = media; let r;
     try { r = await A.lyrics({ title: m.title, artist: m.artist, dur: m.dur, skip }); } catch { r = null; }
     if (key !== lrcKey) return; r = r || { lrc: "", plain: "", n: 0, i: 0 }; lyrInfo = r; lrc = parseLrc(r.lrc || ""); lrcPlain = false; li = -2;
-    if (lrc.length) $("#lyrBox").innerHTML = lrc.map((l, i) => `<p data-i="${i}">${esc(l.s)}</p>`).join("");
-    else if (r.plain) { lrcPlain = true; $("#lyrBox").innerHTML = r.plain.split("\n").filter(x => x.trim()).slice(0, 60).map(x => `<p class="plain">${esc(x)}</p>`).join(""); }
-    else $("#lyrBox").innerHTML = `<p class="dim">${L("Lirik tidak ditemukan")}</p>`;
+    if (lrc.length) { $("#lyrBox").innerHTML = lrc.map((l, i) => `<p data-i="${i}">${esc(l.s)}</p>`).join(""); setIdle("gap"); }
+    else if (r.plain) { lrcPlain = true; $("#lyrBox").innerHTML = r.plain.split("\n").filter(x => x.trim()).slice(0, 60).map(x => `<p class="plain">${esc(x)}</p>`).join(""); setIdle(""); }
+    else { $("#lyrBox").innerHTML = ""; setIdle("none"); }
     $("#lyrBad").style.opacity = r.n > 1 ? 1 : .4; pillKey = ""; renderPill(); fitLyr();
   }
   let mediaMiss = 0;
@@ -165,24 +191,32 @@
     const key = m.title + "|" + m.artist, changed = key !== lrcKey, wasPl = media.playing, lp = localPos(); media = m;
     if (changed || wasPl !== !!m.playing || Math.abs(lp - m.pos) > 1.2) { mPos = m.pos; mTs = performance.now(); }
     $("#mTitle").textContent = m.title || L("Tidak ada musik"); $("#mArtist").textContent = m.title ? m.artist : L("Putar lagu di Spotify, YouTube, dll."); $("#mPlay").innerHTML = IC(m.playing ? "pause" : "play", 18);
-    if (changed) { lrcKey = key; lrc = []; li = -2; lrcPlain = false; $("#lyrBox").innerHTML = ""; drawOff(); fitLyr(); if (m.title) loadLyr(key); }
+    if (changed) { lrcKey = key; lrc = []; li = -2; lrcPlain = false; $("#lyrBox").innerHTML = ""; drawOff(); setIdle(m.title ? "load" : "nomedia"); fitLyr(); if (m.title) loadLyr(key); }
+    else if (!m.title) setIdle("nomedia");
     pillKey = ""; renderPill(); robot();
   });
   $$("[data-m]").forEach(b => b.onclick = () => A.mediaCmd(b.dataset.m));
   $("#lyrBox").addEventListener("click", e => { const p = e.target.closest("p[data-i]"); if (p) A.seek(lrc[+p.dataset.i].t - off()); });
   const bump = d => { if (!lrcKey) return; S.lyrOff = { ...(S.lyrOff || {}), [lrcKey]: Math.round((off() + d) * 10) / 10 }; A.set({ lyrOff: S.lyrOff }); drawOff(); li = -2; };
   $("#offM").onclick = () => bump(-.5); $("#offP").onclick = () => bump(.5);
-  $("#lyrBad").onclick = () => { if (!lrcKey) return; if (lyrInfo.n <= 1) return toast("flag", L("Tidak ada lirik lain")); S.lyrBad = { ...(S.lyrBad || {}), [lrcKey]: ((S.lyrBad || {})[lrcKey] || 0) + 1 }; A.set({ lyrBad: S.lyrBad }); toast("flag", `${L("Lirik lain")} ${((S.lyrBad[lrcKey]) % lyrInfo.n) + 1}/${lyrInfo.n}`); lrc = []; $("#lyrBox").innerHTML = ""; loadLyr(lrcKey); };
-  /* volume di tab Musik */
-  let vDrag = false; const vR = $("#vRange"); vR.addEventListener("pointerdown", () => (vDrag = true)); addEventListener("pointerup", () => (vDrag = false));
-  vR.addEventListener("input", () => { fillR(vR); $("#vTxt").textContent = vR.value; A.vol(+vR.value); });
-  $("#vMute").onclick = () => A.ctlSet({ vmute: !sys.vmute });
-  function syncVol() { if (vDrag || sys.vol === undefined) return; vR.value = sys.vmute ? 0 : sys.vol; fillR(vR); $("#vTxt").textContent = vR.value; $("#vMute").innerHTML = IC(sys.vmute || sys.vol === 0 ? "mute" : "volume", 14); const c = $("#cVol"); if (c && !cDrag) { c.value = vR.value; fillR(c); $("#cVolT").textContent = c.value; } }
+  $("#lyrBad").onclick = () => { if (!lrcKey) return; if (lyrInfo.n <= 1) return toast("flag", L("Tidak ada lirik lain")); S.lyrBad = { ...(S.lyrBad || {}), [lrcKey]: ((S.lyrBad || {})[lrcKey] || 0) + 1 }; A.set({ lyrBad: S.lyrBad }); toast("flag", `${L("Lirik lain")} ${((S.lyrBad[lrcKey]) % lyrInfo.n) + 1}/${lyrInfo.n}`); lrc = []; $("#lyrBox").innerHTML = ""; setIdle("load"); loadLyr(lrcKey); };
+  /* volume: ubah di UI seketika (optimistic) lalu kirim ke proses audio; nilai dari sistem tidak menimpa selama ~0,9 dtk */
+  const volSet = v => { v = clamp(Math.round(v), 0, 100); vLoc = v; mLoc = false; volHold = performance.now() + 900; sys.vol = v; sys.vmute = false; A.vol(v); syncVol(); };
+  const muteSet = () => { const m = !sys.vmute; vLoc = sys.vol ?? 0; mLoc = m; volHold = performance.now() + 900; sys.vmute = m; syncVol(); A.ctlSet({ vmute: m }); };
+  let vDrag = false; const vR = $("#vRange"); vR.addEventListener("pointerdown", () => (vDrag = true)); ["pointerup", "pointercancel", "blur"].forEach(ev => addEventListener(ev, () => (vDrag = false)));
+  vR.addEventListener("input", () => { fillR(vR); $("#vTxt").textContent = vR.value; volSet(+vR.value); });
+  $("#vMute").onclick = muteSet;
+  function syncVol() {
+    if (sys.vol === undefined) return; const v = sys.vmute ? 0 : sys.vol;
+    if (!vDrag) { vR.value = v; fillR(vR); } $("#vTxt").textContent = v; $("#vMute").innerHTML = IC(sys.vmute || sys.vol === 0 ? "mute" : "volume", 14);
+    const c = $("#cVol"); if (c) { if (!cDrag) { c.value = v; fillR(c); } $("#cVolT").textContent = v; }
+  }
   setInterval(() => {
     const pos = localPos(), q = pos + off() + .25;
     $("#mBar").style.transform = `scaleX(${media.dur ? clamp(pos / media.dur, 0, 1) : 0})`; if (mode === "open" && tab === "music") $("#mTime").textContent = media.dur ? `${mm(pos)} / ${mm(media.dur)}` : "";
     if (!lrc.length || lrcPlain) return; let i = -1; for (let k = 0; k < lrc.length; k++) if (lrc[k].t <= q) i = k; else break;
-    if (i !== li) { li = i; $$("#lyrBox p").forEach((p, j) => p.classList.toggle("cur", j === i)); fitLyr(); pillKey = ""; renderPill(); }
+    const ai = i >= 0 && q >= lrc[i].en ? -1 : i; // jeda/instrumental: lirik lama tidak ditahan
+    if (ai !== li) { setActive(ai, ai < 0 ? Math.min(i + 1, lrc.length - 1) : ai); pillKey = ""; renderPill(); }
   }, 200);
 
   /* ---------- waktu: timer / stopwatch / pomodoro ---------- */
@@ -361,8 +395,10 @@
   $("#nList").addEventListener("click", e => { const it = e.target.closest(".item"); if (!it) return; const i = +it.dataset.i; if (e.target.closest(".x")) { S.notes.splice(i, 1); saveNotes(); } else { A.clipCopy(S.notes[i].text); toast("clip", L("Tersalin")); } });
 
   /* ---------- kontrol cepat (seperti taskbar) ---------- */
-  let ctl = {}, cDrag = false; const thr = (f, ms = 120) => { let t = 0, last; return v => { last = v; if (!t) t = setTimeout(() => { t = 0; f(last); }, ms); }; };
-  async function loadCtl() { ctl = (await A.ctlGet()) || {}; drawCtl(); }
+  let ctl = {}, cDrag = false, ctlT = 0; const thr = (f, ms = 120) => { let t = 0, last; return v => { last = v; if (!t) t = setTimeout(() => { t = 0; f(last); }, ms); }; };
+  // gabungkan data dari proses utama; nilai saturasi/hangat yang baru saja digeser di UI dipertahankan agar tidak "loncat balik"
+  const mergeCtl = n => { const keep = ctlT && performance.now() - ctlT < 2000, a = ctl.sat, b = ctl.warm; ctl = { ...ctl, ...n }; if (keep) { ctl.sat = a; ctl.warm = b; } };
+  async function loadCtl() { mergeCtl((await A.ctlBase()) || {}); drawCtl(); mergeCtl((await A.ctlGet()) || {}); drawCtl(); }
   function drawCtl() {
     const set = (id, v, t) => { const e = $(id); if (!cDrag && v !== undefined) { e.value = v; fillR(e); } if (t) $(t).textContent = v === undefined ? "–" : v; };
     syncVol(); const bri = sys.bri ?? ctl.bri; set("#cBri", bri, "#cBriT"); $("#cBri").disabled = bri === undefined; set("#cSat", ctl.sat ?? S.sat ?? 100, "#cSatT"); set("#cWarm", ctl.warm ?? S.warm ?? 0, "#cWarmT");
@@ -371,9 +407,9 @@
     const dk = sys.dark ?? ctl.dark; tg("#tDark", dk, dk ? L("Gelap") : L("Terang")); tg("#tMic", sys.micmute, sys.micmute ? L("Bisu") : L("Aktif"));
     $("#ctlBat").innerHTML = sys.bat !== undefined ? `${IC("bolt", 13)} ${L("Baterai")} ${sys.bat}% · ${sys.ac ? L("mengisi") : L("memakai baterai")}` : "";
   }
-  [["#cVol", v => { A.vol(+v); }], ["#cBri", thr(v => A.ctlSet({ bri: +v }))], ["#cSat", thr(v => A.ctlSet({ sat: +v }), 150)], ["#cWarm", thr(v => A.ctlSet({ warm: +v }), 150)]].forEach(([id, f]) => { const e = $(id); e.addEventListener("pointerdown", () => (cDrag = true)); e.addEventListener("input", () => { fillR(e); $(id + "T").textContent = e.value; f(e.value); }); });
-  addEventListener("pointerup", () => { cDrag = false; });
-  $("#cVolB").onclick = () => A.ctlSet({ vmute: !sys.vmute });
+  [["#cVol", v => volSet(+v)], ["#cBri", thr(v => A.ctlSet({ bri: +v }))], ["#cSat", thr(v => A.ctlSet({ sat: +v }), 150)], ["#cWarm", thr(v => A.ctlSet({ warm: +v }), 150)]].forEach(([id, f]) => { const e = $(id); e.addEventListener("pointerdown", () => (cDrag = true)); e.addEventListener("input", () => { fillR(e); $(id + "T").textContent = e.value; if (id === "#cSat") { ctl.sat = +e.value; ctlT = performance.now(); } else if (id === "#cWarm") { ctl.warm = +e.value; ctlT = performance.now(); } f(e.value); }); });
+  ["pointerup", "pointercancel", "blur"].forEach(ev => addEventListener(ev, () => { cDrag = false; }));
+  $("#cVolB").onclick = muteSet;
   const flip = (k, id) => { $(id).onclick = () => { ctl[k] = !ctl[k]; drawCtl(); A.ctlSet({ [k]: ctl[k] }); setTimeout(loadCtl, 1800); }; }; flip("wifi", "#tWifi"); flip("bt", "#tBt");
   $("#tDark").onclick = () => { const d = !(sys.dark ?? ctl.dark); ctl.dark = d; sys.dark = d; drawCtl(); A.ctlSet({ dark: d }); }; $("#tMic").onclick = () => A.micMute(!sys.micmute);
 
@@ -467,7 +503,7 @@
   }
   A.onSettings(n => {
     const o = S; S = n; if ((S.lang || "id") !== lang) { lang = S.lang || "id"; applyLang(); }
-    applyStyle(); if (o.eyeMin !== S.eyeMin) eyeReset(); if (o.waterMin !== S.waterMin) waterReset(); if (o.icalUrl !== S.icalUrl) loadCal(); if (o.city !== S.city) { renderPrayer(); loadWx(); }
+    applyStyle(); if (o.lyrSize !== S.lyrSize) fitLyr(); if (o.eyeMin !== S.eyeMin) eyeReset(); if (o.waterMin !== S.waterMin) waterReset(); if (o.icalUrl !== S.icalUrl) loadCal(); if (o.city !== S.city) { renderPrayer(); loadWx(); }
     pillKey = ""; renderPill(); renderDay(); renderClip();
   });
   A.onAppMode(m => { appMode = m; applyStyle(); pillKey = ""; if (mode === "pill") goto(pw(), ph()); renderPill(); });
@@ -487,6 +523,6 @@
   (async () => {
     S = await A.get(); lang = S.lang || "id"; loadIcons(); $("#mPlay").innerHTML = IC("play", 18); drawOff();
     shelf = S.shelf || []; A.shelfSet(shelf); clip = await A.clipGet(); applyStyle(); eyeReset(); waterReset(); tPre(); tDraw(); loadWx(); loadHol(); loadCal(); setInterval(loadWx, 15 * 60000);
-    if (lang !== "id") applyLang(); renderPill(); goto(pw(), ph()); show("pill"); report();
+    if (lang !== "id") applyLang(); setIdle("nomedia"); fitLyr(); renderPill(); goto(pw(), ph()); show("pill"); report();
   })();
 })();

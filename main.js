@@ -11,7 +11,7 @@ let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null,
 let hit = { x: 0, y: 0, w: 0, h: 0 }, hov = false, fsLock = false, appMode = "normal", mediaPlaying = false, lastFg = "", fsOn = false;
 const why = { fs: false, app: false }, shown = { win: true, dock: true };
 const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model: "gemini-2.0-flash", eyeMin: 20, clipOn: true, autostart: false, theme: "lutio", accent: "", eyeColor: "", bgImg: "none", shape: "notch", size: 100, monitor: 0,
-  sizeAuto: false, reservePx: 84, pillMode: "auto", robotMusic: "auto", lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0,
+  sizeAuto: false, reservePx: 84, pillMode: "auto", robotMusic: "auto", lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0, lyrSize: 100,
   dockOn: true, pinned: null, dockSync: true, dockReserve: true, dockHide: [], adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [],
   pos: "center", vis: "always", fsMusic: true, appRulesOn: true, appRules: [{ exe: "winword", mode: "mini" }, { exe: "excel", mode: "mini" }, { exe: "powerpnt", mode: "mini" }],
   autoCheck: true, autoUpdate: true, notifOn: true, notifPriv: "full", notifOpen: true, otpOn: true, meetOn: true, dotsOn: true, osdOn: true, batOn: true, robotOn: true, prayOn: true, sysLight: true };
@@ -282,7 +282,7 @@ ipcMain.on("adzan:test", () => send("adzan-test"));
 ipcMain.on("shell:open", (_, u) => { if (/^https:\/\//.test(String(u))) shell.openExternal(u); });
 ipcMain.on("media:cmd", (_, c) => sys.mediaKey(c));
 ipcMain.on("media:seek", (_, s) => sys.seek(s));
-ipcMain.on("vol", (_, v) => sys.setVol(v));
+ipcMain.on("vol", (_, v) => { v = Math.round(+v); if (!isFinite(v)) return; v = Math.max(0, Math.min(100, v)); if (lastSys.vmute && v > 0) { sys.setMute(0, false); lastSys.vmute = false; } lastSys.vol = v; sys.setVol(v); });
 ipcMain.on("micmute", (_, m) => sys.setMute(1, m));
 H("lyrics", q => NET.lyrics(q)); H("ai", p => NET.gemini(S, p)); H("convert", (a, f, t) => NET.convert(a, f, t));
 H("weather", () => NET.weather(S.lat, S.lng)); H("holidays", y => NET.holidays(y));
@@ -330,7 +330,10 @@ ipcMain.on("notif:open", (_, id, name) => { const k = nrm(String(name || "").rep
 H("phone:log", () => (S.phoneLog || []).filter(e => e.kind !== "file" || fs.existsSync(e.path)).map(phoneEntry));
 H("img:preview", p => imgData(String(p), 560, 82));
 // kontrol cepat (volume, kecerahan, saturasi, filter hangat, Wi-Fi, Bluetooth, mode gelap Windows)
-H("ctl:get", () => new Promise(r => sys.radios(x => r({ ...x, vol: lastSys.vol, vmute: lastSys.vmute, bri: lastSys.bri, micmute: lastSys.micmute, dark: lastSys.dark, bat: lastSys.bat, ac: lastSys.ac, sat: S.sat ?? 100, warm: S.warm ?? 0 }))));
+// ctl:base = nilai langsung (tanpa menunggu pembacaan radio yang lambat); ctl:get = ditambah status Wi-Fi/Bluetooth
+const ctlBase = () => ({ vol: lastSys.vol, vmute: lastSys.vmute, bri: lastSys.bri, micmute: lastSys.micmute, dark: lastSys.dark, bat: lastSys.bat, ac: lastSys.ac, sat: S.sat ?? 100, warm: S.warm ?? 0 });
+H("ctl:base", () => ctlBase());
+H("ctl:get", () => new Promise(r => sys.radios(x => r({ ...x, ...ctlBase() }))));
 ipcMain.on("ctl:set", (_, p) => {
   if ("vmute" in p) { sys.setMute(0, !!p.vmute); lastSys.vmute = !!p.vmute; } if ("bri" in p) { sys.setBri(p.bri); lastSys.bri = p.bri; } if ("wifi" in p) sys.setRadio("wifi", !!p.wifi); if ("bt" in p) sys.setRadio("bt", !!p.bt); if ("dark" in p) { sys.setDark(!!p.dark); lastSys.dark = !!p.dark; }
   if ("sat" in p || "warm" in p) { if ("sat" in p) S.sat = Math.max(0, Math.min(200, +p.sat)); if ("warm" in p) S.warm = Math.max(0, Math.min(100, +p.warm)); save(); sys.fx((S.sat ?? 100) / 100, (S.warm ?? 0) / 100); }
@@ -350,6 +353,7 @@ app.whenReady().then(() => {
   const dir = app.getPath("userData");
   NET.setDir(dir);
   sys = createSys(dir, (ch, d) => {
+    if (ch === "aud") { lastSys = { ...lastSys, ...d }; send("sys", lastSys); return; } // volume/mute berubah (tombol keras, aplikasi lain, slider): teruskan seketika
     if (ch === "sys") { lastSys = { ...lastSys, ...d, cpu }; send("sys", lastSys); if (d.procs) sendDock("procs", d.procs); if (d.winx) schedDock();
       if (d.fs !== undefined) { const f = d.fs === 3 || d.fs === 4; if (f !== fsOn) { fsOn = f; evalFs(); } }
       if (d.fg !== undefined && d.fg !== lastFg) { lastFg = d.fg; evalApp(); } }
