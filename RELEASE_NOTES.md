@@ -1,3 +1,9 @@
+## Luti'o v1.1.8
+
+### Diperbaiki
+- **Volume**: ID komponen audio Windows (CLSID MMDeviceEnumerator) salah sejak awal sehingga volume tidak bisa dibaca maupun diatur (galat "Class not registered" di aud.log). Sudah dibetulkan: slider, scroll, dan tombol volume fisik mengatur volume asli, taskbar ikut berubah, dan OSD tampil di pulau.
+- Tombol volume fisik kembali ditangkap Luti'o agar pil volume Windows tidak muncul.
+
 ## Luti'o v1.1.7
 
 ### Diperbaiki

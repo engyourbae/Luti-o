@@ -18,13 +18,24 @@ const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model
 const sfile = () => path.join(app.getPath("userData"), "settings.json");
 const load = () => { try { S = { ...DEF, ...JSON.parse(fs.readFileSync(sfile(), "utf8")) }; } catch { S = { ...DEF }; } };
 const save = () => { try { fs.writeFileSync(sfile(), JSON.stringify(S, null, 1)); } catch {} };
-// v1.1.5: tombol fisik volume TIDAK lagi ditangkap Luti'o. Windows sendiri yang mengubah volume (pasti mengubah volume asli dan slider taskbar ikut naik/turun);
-// Luti'o hanya membaca perubahan volume dari proses audio lalu menampilkan OSD di pulau. Pintasan lama (versi <=1.1.4) dilepas bila masih ada.
-const VKEYS = ["VolumeUp", "VolumeDown", "VolumeMute"];
+// v1.1.8: CLSID MMDeviceEnumerator di lib/sys.js salah sejak awal (REGDB_E_CLASSNOTREG), jadi volume tidak pernah bisa dibaca/diatur. Sudah benar; tombol volume fisik kembali ditangkap
+// supaya OSD Windows tidak muncul dan OSD pulau yang tampil. Bila pendaftaran pintasan gagal, tombol tetap ditangani Windows.
+const VKEYS = ["VolumeUp", "VolumeDown", "VolumeMute"]; let vkOn = false;
 let volGuard = 0; const guardVol = () => { volGuard = Date.now() + 400; }; // 400 ms setelah kita yang mengubah volume: nilai lama dari proses audio/poll dibuang agar lastSys tidak mundur
 const dropStaleVol = d => { if (Date.now() < volGuard && (d.vol !== undefined || d.vmute !== undefined) && (d.vol !== lastSys.vol || (d.vmute !== undefined && !!d.vmute !== !!lastSys.vmute))) { d = { ...d }; delete d.vol; delete d.vmute; } return d; };
 const clampV = v => Math.max(0, Math.min(100, Math.round(v)));
-const syncVolKeys = () => { for (const k of VKEYS) { try { globalShortcut.unregister(k); } catch {} } };
+const volKey = k => { guardVol();
+  if (k === "VolumeMute") { const m = !lastSys.vmute; lastSys.vmute = m; sys.setMute(0, m); }
+  else { let v = clampV((lastSys.vol ?? 50) + (k === "VolumeUp" ? 2 : -2)); if (lastSys.vmute && v > 0) { sys.setMute(0, false); lastSys.vmute = false; } lastSys.vol = v; sys.setVol(v); }
+  send("sys", { ...lastSys, key: Date.now() }); // key: dari tombol fisik -> renderer tidak menahan nilainya
+};
+const syncVolKeys = () => {
+  const want = S.hideWinOsd !== false && S.osdOn !== false;
+  if (want === vkOn) return;
+  if (!want) { for (const k of VKEYS) { try { globalShortcut.unregister(k); } catch {} } vkOn = false; return; }
+  let ok = 0; for (const k of VKEYS) { try { if (globalShortcut.register(k, () => volKey(k))) ok++; else console.log("[Luti'o] globalShortcut gagal didaftarkan: " + k); } catch (e) { console.log("[Luti'o] globalShortcut galat " + k + ": " + e.message); } }
+  vkOn = ok > 0;
+};
 const syncOsd = () => { try { sys && sys.hideOsd(S.hideWinOsd !== false && S.osdOn !== false); } catch {} try { syncVolKeys(); } catch {} }; // OSD Windows disembunyikan hanya bila OSD Luti'o aktif
 const send = (ch, d) => { if (win && !win.isDestroyed()) win.webContents.send(ch, d); };
 const sendDock = (ch, d) => { if (dockWin && !dockWin.isDestroyed()) dockWin.webContents.send(ch, d); };
