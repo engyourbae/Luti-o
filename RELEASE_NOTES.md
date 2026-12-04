@@ -1,4 +1,4 @@
-## Luti'o v1.1.3
+## Luti'o v1.1.4
 
 ### Diperbaiki
 - **Glitter (kedip)**: kapsul, ikon, tab, dan dock tidak lagi menulis ulang isi yang sama; perpindahan isi hanya memudar.
