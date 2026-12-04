@@ -21,7 +21,7 @@
       let n = map.get(it.key); if (!n) { n = make(it); map.set(it.key, n); if (ready) n.classList.add("enter"); setTimeout(() => n.classList.remove("enter"), 700); }
       n._it = it; n.title = it.name; if (!it.music && !it.search) { fill(n, it); n.classList.toggle("on", !!it.run); } seen.add(it.key); out.push(n); });
     for (const [k, n] of map) if (!seen.has(k)) { n.remove(); map.delete(k); }
-    el.replaceChildren(...out); nodes = out.filter(n => n._it); ready = true; paint(); kick();
+    { const cur = [...el.children]; if (cur.length !== out.length || out.some((n, i) => n !== cur[i])) el.replaceChildren(...out); } nodes = out.filter(n => n._it); ready = true; paint(); kick();
   }
   const paint = () => nodes.forEach(n => { const v = n._sp.x; n.style.width = n.style.height = v + "px"; n.style.setProperty("--sz", v + "px"); });
   const tick = ts => { const dt = Math.min(.04, (ts - last) / 1000); last = ts; const a = nodes.map(n => n._sp.step(dt)).some(Boolean); paint(); raf = a ? requestAnimationFrame(tick) : 0; };

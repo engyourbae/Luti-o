@@ -6,6 +6,8 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let S = {}, lang = "id";
   const L = s => (lang === "en" && window.EN[s]) || s;
+  // tulis innerHTML hanya bila isinya berubah: menulis ulang isi yang sama membuat ikon/teks berkedip (Glitter)
+  const setHtml = (e, h) => { if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
   const today = () => new Date().toDateString(), isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
   /* ---------- pegas ---------- */
@@ -126,28 +128,31 @@
 
   /* ---------- pill ---------- */
   const measure = document.createElement("span"); measure.style.cssText = "position:absolute;visibility:hidden;left:-999px;top:0;font:600 13px 'Segoe UI Variable','Segoe UI',system-ui,sans-serif;font-variant-numeric:tabular-nums;line-height:1.25"; document.body.appendChild(measure);
-  let pillKey = "", dl = null, rec = null, lastTxt = "";
+  let pillKey = "", pillSig = "", pillSt = null, dl = null, rec = null, lastTxt = "";
   const mm = s => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
   const mb = b => b > 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.round(b / 1e3) + " KB";
   function renderPill() {
-    let ic = "", txt = "", wrap = false; const pm = S.pillMode || "auto", d0 = new Date(), clk = `${pad(d0.getHours())}:${pad(d0.getMinutes())}`;
+    let ic = "", txt = "", wrap = false, kind = ""; const pm = S.pillMode || "auto", d0 = new Date(), clk = `${pad(d0.getHours())}:${pad(d0.getMinutes())}`;
     const lyr = media.playing && !lrcPlain && lrc[li] ? lrc[li].s : "";
-    if (rec) { ic = "rec"; txt = "REC " + mm((Date.now() - rec.t0) / 1000); }
-    else if (pm === "robot") txt = "";
-    else if (pm === "robotclock" || pm === "clock") txt = clk;
-    else if (meet && S.meetOn !== false) txt = `${L("Rapat")} · ${meet}`;
-    else if (T.run) { ic = "timer"; txt = mm(T.mode === "stop" ? T.el : T.left); }
-    else if (dl) { ic = "download"; txt = `${dl.name.length > 18 ? dl.name.slice(0, 17) + "…" : dl.name} · ${mb(dl.size)}`; }
-    else if (media.playing && media.title) { ic = "music"; if (lyr && (S.lyrPill !== false || fsMode)) { txt = lyr; measure.style.whiteSpace = "normal"; measure.style.maxWidth = "330px"; measure.textContent = lyr; wrap = measure.getBoundingClientRect().height > 24; } else txt = media.title.length > 26 ? media.title.slice(0, 25) + "…" : media.title; }
-    else { const n = nextPrayer(), ms = n.d.getTime() - Date.now(); if (ms < 3600000 && S.prayOn !== false) { ic = "moon"; txt = `${L(n.n)} ${rel(ms)}`; } else txt = clk; }
+    if (rec) { kind = "rec"; ic = "rec"; txt = "REC " + mm((Date.now() - rec.t0) / 1000); }
+    else if (pm === "robot") kind = "robot";
+    else if (pm === "robotclock" || pm === "clock") { kind = "clk"; txt = clk; }
+    else if (meet && S.meetOn !== false) { kind = "meet"; txt = `${L("Rapat")} · ${meet}`; }
+    else if (T.run) { kind = "timer"; ic = "timer"; txt = mm(T.mode === "stop" ? T.el : T.left); }
+    else if (dl) { kind = "dl"; ic = "download"; txt = `${dl.name.length > 18 ? dl.name.slice(0, 17) + "…" : dl.name} · ${mb(dl.size)}`; }
+    else if (media.playing && media.title) { ic = "music"; if (lyr && (S.lyrPill !== false || fsMode)) { kind = "lyr"; txt = lyr; measure.style.whiteSpace = "normal"; measure.style.maxWidth = "330px"; measure.textContent = lyr; wrap = measure.getBoundingClientRect().height > 24; } else { kind = "music"; txt = media.title.length > 26 ? media.title.slice(0, 25) + "…" : media.title; } }
+    else { const n = nextPrayer(), ms = n.d.getTime() - Date.now(); if (ms < 3600000 && S.prayOn !== false) { kind = "pray"; ic = "moon"; txt = `${L(n.n)} ${rel(ms)}`; } else { kind = "clk"; txt = clk; } }
     const showMic = !!meet && S.meetOn !== false && pm === "auto", dm = S.dotsOn !== false && sys.mic, dc = S.dotsOn !== false && sys.cam, robotOn = S.robotOn !== false && pm !== "clock";
-    const mic = $("#pillMic"); mic.hidden = !showMic; mic.classList.toggle("off", !!sys.micmute); mic.innerHTML = IC(sys.micmute ? "mute" : "mic", 12);
-    $("#dots").innerHTML = (dm ? '<i class="m" title="Mikrofon"></i>' : "") + (dc ? '<i class="c" title="Kamera"></i>' : "");
+    const mic = $("#pillMic"); mic.hidden = !showMic; mic.classList.toggle("off", !!sys.micmute); setHtml(mic, IC(sys.micmute ? "mute" : "mic", 12));
+    setHtml($("#dots"), (dm ? '<i class="m" title="Mikrofon"></i>' : "") + (dc ? '<i class="c" title="Kamera"></i>' : ""));
     $("#rb").hidden = !robotOn;
-    const k = [ic, txt, wrap, showMic, !!dm, !!dc, robotOn, sys.micmute, pm].join("|"); if (k === pillKey) return; pillKey = k;
-    const el = $("#pillTxt"); el.classList.toggle("wrap", wrap);
-    el.innerHTML = (ic ? `<span class="pi${ic === "rec" ? " red" : ""}">${IC(ic, 14)}</span>` : "") + esc(txt);
-    if (txt !== lastTxt && wrap) { el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap"); } lastTxt = txt;
+    // st = "kerangka" kapsul (ikon, mode, mic, titik, robot); berubah -> bangun ulang + fade. Hanya teks berubah (jam, timer) -> cukup ganti teks, ikon tidak disentuh.
+    const st = [kind, ic, wrap, showMic, !!dm, !!dc, robotOn, !!sys.micmute, pm].join("|"), k = st + "|" + txt; if (k === pillSig) return; pillSig = k; pillKey = k;
+    const el = $("#pillTxt"); el.classList.toggle("wrap", wrap); let fade = false;
+    if (st !== pillSt || !el._t) { fade = pillSt !== null; el.innerHTML = ic ? `<span class="pi${ic === "rec" ? " red" : ""}">${IC(ic, 14)}</span>` : ""; el._t = document.createTextNode(txt); el.appendChild(el._t); }
+    else { el._t.nodeValue = txt; fade = kind === "lyr" && txt !== lastTxt; }
+    pillSt = st; lastTxt = txt;
+    if (fade) { el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap"); }
     measure.style.whiteSpace = wrap ? "normal" : "nowrap"; measure.style.maxWidth = wrap ? "330px" : "none"; measure.style.textAlign = "center"; measure.textContent = txt;
     const tw = txt ? Math.ceil(measure.getBoundingClientRect().width) : 0, th = txt ? Math.ceil(measure.getBoundingClientRect().height) : 0;
     pillW = Math.round(clamp(tw + 40 + (robotOn ? (pm === "robot" ? 44 : 34) : 0) + (ic ? 22 : 0) + (showMic ? 30 : 0) + (dm ? 12 : 0) + (dc ? 12 : 0), 64, 440) / 2) * 2;
@@ -215,7 +220,7 @@
     if (!m.title && media.title && ++mediaMiss < 4) return; if (m.title) mediaMiss = 0;
     const key = m.title + "|" + m.artist, changed = key !== lrcKey, wasPl = media.playing, lp = localPos(); media = m;
     if (changed || wasPl !== !!m.playing || Math.abs(lp - m.pos) > 1.2) { mPos = m.pos; mTs = performance.now(); }
-    $("#mTitle").textContent = m.title || L("Tidak ada musik"); $("#mArtist").textContent = m.title ? m.artist : L("Putar lagu di Spotify, YouTube, dll."); $("#mPlay").innerHTML = IC(m.playing ? "pause" : "play", 18);
+    $("#mTitle").textContent = m.title || L("Tidak ada musik"); $("#mArtist").textContent = m.title ? m.artist : L("Putar lagu di Spotify, YouTube, dll."); setHtml($("#mPlay"), IC(m.playing ? "pause" : "play", 18));
     if (changed) { lrcKey = key; lrc = []; li = -2; lrcPlain = false; $("#lyrBox").innerHTML = ""; drawOff(); setIdle(m.title ? "load" : "nomedia"); fitLyr(); if (m.title) loadLyr(key); }
     else if (!m.title) setIdle("nomedia");
     pillKey = ""; renderPill(); robot();
@@ -233,7 +238,7 @@
   $("#vMute").onclick = muteSet;
   function syncVol() {
     if (sys.vol === undefined) return; const v = sys.vmute ? 0 : sys.vol;
-    if (!vDrag) { vR.value = v; fillR(vR); } $("#vTxt").textContent = v; $("#vMute").innerHTML = IC(sys.vmute || sys.vol === 0 ? "mute" : "volume", 14);
+    if (!vDrag) { vR.value = v; fillR(vR); } $("#vTxt").textContent = v; setHtml($("#vMute"), IC(sys.vmute || sys.vol === 0 ? "mute" : "volume", 14));
     const c = $("#cVol"); if (c) { if (!cDrag) { c.value = v; fillR(c); } $("#cVolT").textContent = v; }
   }
   setInterval(() => {
@@ -430,7 +435,7 @@
     const tg = (id, on, sub) => { $(id).classList.toggle("on", !!on); $(id + "S").textContent = sub; };
     tg("#tWifi", ctl.wifi, ctl.wifi === null || ctl.wifi === undefined ? L("Tidak tersedia") : ctl.wifi ? (ctl.ssid || L("Nyala")) : L("Mati")); tg("#tBt", ctl.bt, ctl.bt === null || ctl.bt === undefined ? L("Tidak tersedia") : ctl.bt ? L("Nyala") : L("Mati"));
     const dk = sys.dark ?? ctl.dark; tg("#tDark", dk, dk ? L("Gelap") : L("Terang")); tg("#tMic", sys.micmute, sys.micmute ? L("Bisu") : L("Aktif"));
-    $("#ctlBat").innerHTML = sys.bat !== undefined ? `${IC("bolt", 13)} ${L("Baterai")} ${sys.bat}% · ${sys.ac ? L("mengisi") : L("memakai baterai")}` : "";
+    setHtml($("#ctlBat"), sys.bat !== undefined ? `${IC("bolt", 13)} ${L("Baterai")} ${sys.bat}% · ${sys.ac ? L("mengisi") : L("memakai baterai")}` : "");
   }
   [["#cVol", v => volSet(+v)], ["#cBri", thr(v => A.ctlSet({ bri: +v }))], ["#cSat", thr(v => A.ctlSet({ sat: +v }), 150)], ["#cWarm", thr(v => A.ctlSet({ warm: +v }), 150)]].forEach(([id, f]) => { const e = $(id); e.addEventListener("pointerdown", () => (cDrag = true)); e.addEventListener("input", () => { fillR(e); $(id + "T").textContent = e.value; if (id === "#cSat") { ctl.sat = +e.value; ctlT = performance.now(); } else if (id === "#cWarm") { ctl.warm = +e.value; ctlT = performance.now(); } f(e.value); }); });
   ["pointerup", "pointercancel", "blur"].forEach(ev => addEventListener(ev, () => { cDrag = false; }));
@@ -531,7 +536,7 @@
     $$(".tabs button").forEach((b, i) => (b.title = L(TABS[i][2]))); tPre(); tDraw(); pillKey = ""; renderPill(); renderDay(); renderPrayer(); renderClip(); renderShelf(); renderNotes(); if (tab === "cal") renderCalTab();
   }
   A.onSettings(n => {
-    const o = S; S = n; if ((S.lang || "id") !== lang) { lang = S.lang || "id"; applyLang(); }
+    const o = S; if (JSON.stringify(o) === JSON.stringify(n)) return; S = n; if ((S.lang || "id") !== lang) { lang = S.lang || "id"; applyLang(); }
     applyStyle(); if (o.lyrSize !== S.lyrSize) fitLyr(); if (o.eyeMin !== S.eyeMin) eyeReset(); if (o.waterMin !== S.waterMin) waterReset(); if (o.icalUrl !== S.icalUrl) loadCal(); if (o.city !== S.city) { renderPrayer(); loadWx(); }
     pillKey = ""; renderPill(); renderDay(); renderClip();
   });

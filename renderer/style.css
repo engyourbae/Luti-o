@@ -18,18 +18,18 @@ body.notch .ear{display:block}
 body.notch.pos-left .ear.l,body.notch.pos-right .ear.r{display:none}
 #bgimg{position:absolute;inset:0;opacity:0;transition:opacity .5s;pointer-events:none;background-size:cover}
 body.bg #bgimg{opacity:.55}body.bg.on-pill #bgimg{opacity:.3}
-.pg{position:absolute;left:50%;top:0;translate:-50% 0;width:max-content;opacity:0;transform:scale(.97);transform-origin:50% 0;pointer-events:none;will-change:transform,opacity;backface-visibility:hidden;transition:opacity .18s,transform .3s var(--ease)}
+/* Anti-Glitter: halaman hanya memudar (opacity), tanpa scale/blur/will-change pada teks; halaman keluar langsung disembunyikan agar tidak tumpang dengan yang masuk */
+.pg{position:absolute;left:50%;top:0;translate:-50% 0;width:max-content;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s linear,visibility 0s .14s}
 body.pos-left .pg{left:0;translate:none}body.pos-right .pg{left:auto;right:0;translate:none}
-.pg.on{opacity:1;transform:none;pointer-events:auto;transition:opacity .3s .1s,transform .42s .1s var(--ease)}
+.pg.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .22s linear .08s,visibility 0s}
 #pgPill{width:var(--pw,170px);height:var(--ph,36px)}
 .pill{width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;white-space:nowrap;font-weight:600;font-size:13px;min-width:0}
-.pill>*{transition:opacity .25s}
 #pillTxt{display:inline-block;font-variant-numeric:tabular-nums}
 /* item kosong tidak boleh ikut menghitung gap: penyebab robot/jam bergeser dari tengah */
 #pillTxt:empty,#dots:empty{display:none}
 #pillTxt.wrap{white-space:normal;max-width:340px;text-align:center;line-height:1.25}
-#pillTxt.swap{animation:swap .38s var(--ease)}
-@keyframes swap{from{opacity:0;transform:translateY(5px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+#pillTxt.swap{animation:swap .24s linear}
+@keyframes swap{from{opacity:0}to{opacity:1}}
 .mic{width:22px;height:22px;border-radius:50%;background:#2fd37a;color:#04140a;flex:none;display:grid;place-items:center;transition:background .3s,transform .3s var(--ease)}
 .mic.off{background:#ff4d4d;color:#fff}.mic:active{transform:scale(.85)}
 #dots{display:flex;gap:4px}#dots i{width:7px;height:7px;border-radius:50%;display:block}
@@ -125,8 +125,8 @@ small,.small{font-size:12px;color:var(--mu)}
 .tabs button:hover{color:var(--fg);background:var(--s1)}
 .tabs button.on{color:var(--on);background:var(--acc)}.tabs button:active{transform:scale(.92)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-.pane{position:absolute;left:0;top:44px;width:560px;padding:12px 16px;display:flex;flex-direction:column;gap:10px;opacity:0;pointer-events:none;transform:translateY(6px);transition:opacity .2s,transform .35s var(--ease)}
-.pane.on{opacity:1;pointer-events:auto;transform:none;transition-delay:.06s}
+.pane{position:absolute;left:0;top:44px;width:560px;padding:12px 16px;display:flex;flex-direction:column;gap:10px;opacity:0;visibility:hidden;pointer-events:none;transition:none}
+.pane.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s linear .05s}
 .pane.scroll{overflow:auto}
 .row{display:flex;align-items:center;gap:10px}.row.center{justify-content:center}.row.wrap{flex-wrap:wrap;justify-content:center}.row.top{align-items:flex-start}.row.end{justify-content:flex-end}
 .sp{flex:1}
@@ -150,7 +150,7 @@ output{color:var(--fg);font-size:12px;min-width:30px;text-align:right}
 .seg button{padding:5px 14px;border-radius:99px;font-size:12.5px;color:var(--mu);transition:.25s var(--ease)}.seg button.on{background:var(--acc);color:var(--on)}
 /* lirik gaya Spotify: area tetap, baris aktif di tengah; hanya transform/opacity yang beranimasi */
 .lyr{--lf:24px;position:relative;height:130px;overflow:hidden;mask:linear-gradient(transparent,#000 24%,#000 76%,transparent)}
-.lyr #lyrBox{transition:transform .6s var(--ease),opacity .4s;will-change:transform}
+.lyr #lyrBox{transition:transform .6s var(--ease),opacity .4s}
 .lyr p{margin:0;padding:calc(var(--lf)*.14) 0;font-weight:800;font-size:var(--lf);line-height:1.18;letter-spacing:-.012em;color:var(--fg);opacity:.3;cursor:pointer;transform:scale(.88);transform-origin:0 50%;transition:opacity .45s,transform .55s var(--ease)}
 .lyr p.sm{font-size:calc(var(--lf)*.74)}
 .lyr p.nb{opacity:.5}.lyr p.cur{opacity:1;transform:none}
