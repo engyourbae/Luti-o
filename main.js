@@ -18,7 +18,24 @@ const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model
 const sfile = () => path.join(app.getPath("userData"), "settings.json");
 const load = () => { try { S = { ...DEF, ...JSON.parse(fs.readFileSync(sfile(), "utf8")) }; } catch { S = { ...DEF }; } };
 const save = () => { try { fs.writeFileSync(sfile(), JSON.stringify(S, null, 1)); } catch {} };
-const syncOsd = () => { try { sys && sys.hideOsd(S.hideWinOsd !== false && S.osdOn !== false); } catch {} }; // OSD Windows disembunyikan hanya bila OSD Luti'o aktif
+// Tombol fisik volume ditangkap Luti'o (OSD tampil di pulau, bukan pil Windows). Aktif hanya bila OSD Luti'o hidup dan opsi sembunyikan OSD Windows aktif.
+const VKEYS = ["VolumeUp", "VolumeDown", "VolumeMute"]; let vkOn = false;
+let volGuard = 0; const guardVol = () => { volGuard = Date.now() + 400; }; // 400 ms setelah kita yang mengubah volume: nilai lama dari proses audio/poll dibuang agar lastSys tidak mundur
+const dropStaleVol = d => { if (Date.now() < volGuard && (d.vol !== undefined || d.vmute !== undefined) && (d.vol !== lastSys.vol || (d.vmute !== undefined && !!d.vmute !== !!lastSys.vmute))) { d = { ...d }; delete d.vol; delete d.vmute; } return d; };
+const clampV = v => Math.max(0, Math.min(100, Math.round(v)));
+const volKey = k => { guardVol(); // menghitung dari lastSys, kirim ke sistem + renderer (renderer memicu osd("vol") sendiri saat vol/vmute berubah)
+  if (k === "VolumeMute") { const m = !lastSys.vmute; lastSys.vmute = m; sys.setMute(0, m); }
+  else { let v = clampV((lastSys.vol ?? 50) + (k === "VolumeUp" ? 2 : -2)); if (lastSys.vmute && v > 0) { sys.setMute(0, false); lastSys.vmute = false; } lastSys.vol = v; sys.setVol(v); }
+  send("sys", { ...lastSys, key: Date.now() }); // key: tanda dari tombol fisik -> renderer tidak menahan nilainya (volHold)
+};
+const syncVolKeys = () => {
+  const want = S.hideWinOsd !== false && S.osdOn !== false;
+  if (want === vkOn) return;
+  if (!want) { for (const k of VKEYS) { try { globalShortcut.unregister(k); } catch {} } vkOn = false; return; }
+  let ok = 0; for (const k of VKEYS) { try { if (globalShortcut.register(k, () => volKey(k))) ok++; else console.log("[Luti'o] globalShortcut gagal didaftarkan: " + k); } catch (e) { console.log("[Luti'o] globalShortcut galat " + k + ": " + e.message); } }
+  vkOn = ok > 0; // bila semua gagal, andalkan cadangan: skrip OSDHIDE menyembunyikan OSD Windows
+};
+const syncOsd = () => { try { sys && sys.hideOsd(S.hideWinOsd !== false && S.osdOn !== false); } catch {} try { syncVolKeys(); } catch {} }; // OSD Windows disembunyikan hanya bila OSD Luti'o aktif
 const send = (ch, d) => { if (win && !win.isDestroyed()) win.webContents.send(ch, d); };
 const sendDock = (ch, d) => { if (dockWin && !dockWin.isDestroyed()) dockWin.webContents.send(ch, d); };
 const display = () => { const all = screen.getAllDisplays(); return all[S.monitor] || screen.getPrimaryDisplay(); };
@@ -284,7 +301,7 @@ ipcMain.on("adzan:test", () => send("adzan-test"));
 ipcMain.on("shell:open", (_, u) => { if (/^https:\/\//.test(String(u))) shell.openExternal(u); });
 ipcMain.on("media:cmd", (_, c) => sys.mediaKey(c));
 ipcMain.on("media:seek", (_, s) => sys.seek(s));
-ipcMain.on("vol", (_, v) => { v = Math.round(+v); if (!isFinite(v)) return; v = Math.max(0, Math.min(100, v)); if (lastSys.vmute && v > 0) { sys.setMute(0, false); lastSys.vmute = false; } lastSys.vol = v; sys.setVol(v); });
+ipcMain.on("vol", (_, v) => { v = Math.round(+v); if (!isFinite(v)) return; guardVol(); v = Math.max(0, Math.min(100, v)); if (lastSys.vmute && v > 0) { sys.setMute(0, false); lastSys.vmute = false; } lastSys.vol = v; sys.setVol(v); });
 ipcMain.on("micmute", (_, m) => sys.setMute(1, m));
 H("lyrics", q => NET.lyrics(q)); H("ai", p => NET.gemini(S, p)); H("convert", (a, f, t) => NET.convert(a, f, t));
 H("weather", () => NET.weather(S.lat, S.lng)); H("holidays", y => NET.holidays(y));
@@ -342,7 +359,7 @@ const ctlBase = () => ({ vol: lastSys.vol, vmute: lastSys.vmute, bri: lastSys.br
 H("ctl:base", () => ctlBase());
 H("ctl:get", () => new Promise(r => sys.radios(x => r({ ...x, ...ctlBase() }))));
 ipcMain.on("ctl:set", (_, p) => {
-  if ("vmute" in p) { sys.setMute(0, !!p.vmute); lastSys.vmute = !!p.vmute; } if ("bri" in p) { sys.setBri(p.bri); lastSys.bri = p.bri; } if ("wifi" in p) sys.setRadio("wifi", !!p.wifi); if ("bt" in p) sys.setRadio("bt", !!p.bt); if ("dark" in p) { sys.setDark(!!p.dark); lastSys.dark = !!p.dark; }
+  if ("vmute" in p) { guardVol(); sys.setMute(0, !!p.vmute); lastSys.vmute = !!p.vmute; } if ("bri" in p) { sys.setBri(p.bri); lastSys.bri = p.bri; } if ("wifi" in p) sys.setRadio("wifi", !!p.wifi); if ("bt" in p) sys.setRadio("bt", !!p.bt); if ("dark" in p) { sys.setDark(!!p.dark); lastSys.dark = !!p.dark; }
   if ("sat" in p || "warm" in p) { if ("sat" in p) S.sat = Math.max(0, Math.min(200, +p.sat)); if ("warm" in p) S.warm = Math.max(0, Math.min(100, +p.warm)); save(); sys.fx((S.sat ?? 100) / 100, (S.warm ?? 0) / 100); }
 });
 
@@ -360,8 +377,8 @@ app.whenReady().then(() => {
   const dir = app.getPath("userData");
   NET.setDir(dir);
   sys = createSys(dir, (ch, d) => {
-    if (ch === "aud") { if (d.ac !== undefined) pwAud = true; if (d.bri !== undefined) briAud = true; lastSys = { ...lastSys, ...d }; send("sys", lastSys); return; } // volume/mute berubah (tombol keras, aplikasi lain, slider): teruskan seketika
-    if (ch === "sys") { if (pwAud) { delete d.ac; delete d.bat; } if (briAud) delete d.bri; /* proses audio lebih cepat & sumber utama: hindari nilai basi dari poll */ lastSys = { ...lastSys, ...d, cpu }; send("sys", lastSys); if (d.procs) sendDock("procs", d.procs); if (d.winx) schedDock();
+    if (ch === "aud") { if (d.ac !== undefined) pwAud = true; if (d.bri !== undefined) briAud = true; d = dropStaleVol(d); lastSys = { ...lastSys, ...d }; send("sys", lastSys); return; } // volume/mute berubah (tombol keras, aplikasi lain, slider): teruskan seketika
+    if (ch === "sys") { d = dropStaleVol(d); if (pwAud) { delete d.ac; delete d.bat; } if (briAud) delete d.bri; /* proses audio lebih cepat & sumber utama: hindari nilai basi dari poll */ lastSys = { ...lastSys, ...d, cpu }; send("sys", lastSys); if (d.procs) sendDock("procs", d.procs); if (d.winx) schedDock();
       if (d.fs !== undefined) { const f = d.fs === 3 || d.fs === 4; if (f !== fsOn) { fsOn = f; evalFs(); } }
       if (d.fg !== undefined && d.fg !== lastFg) { lastFg = d.fg; evalApp(); } }
     else { if (ch === "media") { sendDock("media", d); const pl = !!d.playing; if (pl !== mediaPlaying) { mediaPlaying = pl; if (fsOn) evalFs(); } } send(ch, d); }

@@ -99,7 +99,7 @@
   let sys = {}, first = true, lastPlug = 0, fullShown = false, osdT = 0, chgT = 0, osdKey = "", meet = null, batWarn = 0, volHold = 0, vLoc = 0, mLoc = false, wheelAcc = 0; // volHold: sesaat setelah mengubah volume sendiri, nilai dari sistem yang basi tidak boleh menimpa UI
   const MEETS = [[/^zoom$/i, /zoom meeting|zoom workplace/i, "Zoom"], [/teams/i, /meeting|rapat|\| microsoft teams/i, "Teams"], [/chrome|msedge|firefox|brave|opera/i, /meet - |google meet/i, "Meet"]];
   A.onSys(d => {
-    const p = sys; if (performance.now() < volHold) d = { ...d, vol: vLoc, vmute: mLoc }; sys = d; syncVol(); if (tab === "ctl" && mode === "open") drawCtl();
+    const p = sys; if (d.key) volHold = 0; else if (performance.now() < volHold) d = { ...d, vol: vLoc, vmute: mLoc }; /* d.key = dari tombol fisik volume: jangan ditahan, OSD harus tampil */ sys = d; syncVol(); if (tab === "ctl" && mode === "open") drawCtl();
     if (!first && S.osdOn !== false) {
       if (p.caps !== undefined && d.caps !== p.caps) toast("caps", L(d.caps ? "Caps Lock menyala" : "Caps Lock mati"));
       if (p.vol !== undefined && (d.vol !== p.vol || d.vmute !== p.vmute)) osd("vol", d.vmute ? 0 : d.vol, !!d.vmute);
