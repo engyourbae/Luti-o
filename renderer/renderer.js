@@ -134,12 +134,31 @@
     const EX = [["neutral", 36], ["lookl", 11], ["lookr", 11], ["think", 7], ["smile", 12], ["happy", 8], ["angry", 3], ["tired", 6], ["surprised", 6]]; // bobot: diam paling sering
     const HOLD = { lookl: [900, 1800], lookr: [900, 1800], think: [1500, 2600], smile: [2500, 4500], happy: [1800, 3200], angry: [1400, 2400], tired: [3200, 5500], surprised: [900, 1400] };
     const rnd = (a, b) => a + Math.random() * (b - a), els = () => [$("#rb"), $("#miniEyes")].filter(Boolean);
-    let cur = "neutral", locked = false, folw = false, tEx = 0, tBl = 0;
+    let cur = "neutral", locked = false, folw = false, tEx = 0, tBl = 0, tSc = 0, gx = 0, gy = 0, sx = 0, sy = 0, ox = 0, oy = 0, raf = 0, lt = 0;
     const attr = (k, v) => els().forEach(e => e.setAttribute(k, v));
+    /* v1.2.11 (tahap 2): satu loop rAF menghaluskan (ease, berbasis waktu) gabungan arah kursor (gx,gy) + lirikan kecil acak (sx,sy); berhenti sendiri saat diam. */
+    function draw(t) {
+      raf = 0; const dt = Math.min(48, lt ? t - lt : 16.7); lt = t; const k = 1 - Math.pow(1 - .17, dt / 16.7), tx = gx + sx, ty = gy + sy;
+      ox += (tx - ox) * k; oy += (ty - oy) * k; const done = Math.abs(tx - ox) < .015 && Math.abs(ty - oy) < .015; if (done) { ox = tx; oy = ty; lt = 0; }
+      const X = Math.round(ox * 8) / 8, Y = Math.round(oy * 8) / 8; els().forEach(e => { e.style.setProperty("--fx", X + "px"); e.style.setProperty("--fy", Y + "px"); });
+      if (!done) raf = requestAnimationFrame(draw);
+    }
+    const go = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    function saccade() { // micro-saccade: lirikan kecil acak, kadang kembali setengah jalan; tidak aktif saat kondisi tetap / menguap / tersembunyi
+      clearTimeout(tSc);
+      tSc = setTimeout(() => {
+        const r = $("#rb");
+        if (!locked && !document.hidden && cur !== "yawn" && cur !== "happy" && !(r && r.matches(".sleepy,.ms-eq"))) {
+          const a = Math.random() * 6.283, m = rnd(.3, .9) * (folw ? .5 : 1); sx = Math.cos(a) * m; sy = Math.sin(a) * m * .6; go();
+          if (Math.random() < .5) setTimeout(() => { sx *= .25; sy *= .25; go(); }, rnd(260, 650));
+        } else if (sx || sy) { sx = sy = 0; go(); }
+        saccade();
+      }, rnd(700, 2600));
+    }
     const paint = n => { cur = n; attr("data-ex", locked ? "" : n); attr("data-slow", !locked && (n === "tired" || n === "yawn") ? "1" : "0"); };
     const pick = () => { let r = Math.random() * EX.reduce((a, x) => a + x[1], 0); for (const [n, w] of EX) { if ((r -= w) < 0) return n; } return "neutral"; };
     const next = () => { clearTimeout(tEx); tEx = setTimeout(rand, rnd(2500, 8000)); };
-    const run = (steps, i = 0) => { clearTimeout(tEx); if (locked) return; if (i >= steps.length) { paint("neutral"); return next(); } paint(steps[i][0]); tEx = setTimeout(() => run(steps, i + 1), steps[i][1]); };
+    const run = (steps, i = 0) => { clearTimeout(tEx); if (locked) return; if (i >= steps.length) { paint("neutral"); return next(); } paint(steps[i][0]); if (i === 0 && Math.random() < .35) setTimeout(() => blink(), 60); tEx = setTimeout(() => run(steps, i + 1), steps[i][1]); };
     const hold = n => rnd(...HOLD[n]);
     function seq(n) {
       if (n === "lookl" || n === "lookr") { const o = n === "lookl" ? "lookr" : "lookl"; return Math.random() < .4 ? [[n, hold(n)], [o, hold(o)]] : [[n, hold(n)]]; } // kadang kiri lalu kanan
@@ -148,17 +167,23 @@
     }
     function rand() { if (locked || document.hidden) return next(); let n = pick(); if (folw && (n === "lookl" || n === "lookr" || n === "think")) n = "neutral"; if (n === "neutral") return next(); run(seq(n)); }
     const canBlink = () => { const r = $("#rb"); return !document.hidden && cur !== "happy" && cur !== "yawn" && !(r && r.matches(".sleepy,.ms-happy,.ms-eq")); };
-    function blink() { if (!canBlink()) return; const slow = cur === "tired"; attr("data-bl", "1"); setTimeout(() => attr("data-bl", "0"), slow ? 170 : 105); }
-    function loopBlink() { // interval acak (bukan keyframe tetap); kadang kedip ganda
-      const slow = cur === "tired"; clearTimeout(tBl);
-      tBl = setTimeout(() => { blink(); if (cur !== "tired" && Math.random() < .16) setTimeout(blink, 260); loopBlink(); }, slow ? rnd(3500, 8000) : rnd(2000, 6000));
+    function blink(slowReq) { // data-bl: 1 = kedip normal (85-125 ms), 2 = kedip lambat/ngantuk (150-200 ms)
+      if (!canBlink()) return; const slow = slowReq || cur === "tired"; attr("data-bl", slow ? "2" : "1"); setTimeout(() => attr("data-bl", "0"), slow ? rnd(150, 200) : rnd(85, 125));
+    }
+    function loopBlink() { // interval acak; kadang ganda, kadang lambat
+      clearTimeout(tBl);
+      tBl = setTimeout(() => {
+        const q = Math.random(); blink(q > .94);
+        if (cur !== "tired" && q < .14) setTimeout(() => blink(), rnd(200, 320));
+        loopBlink();
+      }, cur === "tired" ? rnd(3500, 8000) : rnd(2200, 6500));
     }
     return {
-      start() { paint("neutral"); attr("data-bl", "0"); next(); loopBlink(); },
+      start() { paint("neutral"); attr("data-bl", "0"); next(); loopBlink(); saccade(); },
       set(n, ms) { clearTimeout(tEx); if (locked) return; run(ms ? [[n, ms]] : [[n, HOLD[n] ? hold(n) : 2000]]); },
       lock(on) { on = !!on; if (on === locked) return; locked = on; clearTimeout(tEx); if (on) paint("neutral"); else { paint("neutral"); next(); } },
       follow(on) { folw = !!on; },
-      gaze(x, y) { els().forEach(e => { e.style.setProperty("--fx", x + "px"); e.style.setProperty("--fy", y + "px"); }); },
+      gaze(x, y) { gx = x; gy = y; go(); },
       get cur() { return cur; }
     };
   })();
@@ -166,25 +191,19 @@
      main.js mengirim posisi kursor (koordinat jendela, DIP) lewat A.onCursor. Pergeseran pupil dibatasi +-3 px, di-smooth dengan rAF (EMA);
      digambar lewat properti `translate` (tanpa transisi CSS -> tanpa dobel-smoothing). rAF berhenti sendiri saat mata sudah diam. */
   const Follow = (() => {
-    const MAX = 3; let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, cur = null;
+    const MAX = 3; let cur = null;
     const hidden = () => document.hidden || document.body.classList.contains("gone");
     const blocked = () => { const r = $("#rb"); return !!(r && r.matches(".sleepy,.ms-eq")); };
     function aim() {
-      if (!S.eyeFollow || !cur || hidden() || blocked()) { tx = ty = 0; return; }
+      if (!S.eyeFollow || !cur || hidden() || blocked()) return Eyes.gaze(0, 0);
       const el = document.body.classList.contains("mini") ? $("#miniEyes") : $("#rb"); let r = el && el.getBoundingClientRect();
       if (!r || !r.width) r = isl.getBoundingClientRect();
       const z = zoom(), dx = cur.x / z - (r.left + r.width / 2), dy = cur.y / z - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, f = Math.min(1, d / 140) * MAX;
-      tx = dx / d * f; ty = dy / d * f * .8;
+      Eyes.gaze(dx / d * f, dy / d * f * .8);
     }
-    function tick() {
-      raf = 0; cx += (tx - cx) * .2; cy += (ty - cy) * .2;
-      if (Math.abs(tx - cx) < .02 && Math.abs(ty - cy) < .02) { cx = tx; cy = ty; Eyes.gaze(Math.round(cx * 4) / 4, Math.round(cy * 4) / 4); return; }
-      Eyes.gaze(Math.round(cx * 4) / 4, Math.round(cy * 4) / 4); raf = requestAnimationFrame(tick);
-    }
-    const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
     return {
-      pos(p) { cur = p; if (!S.eyeFollow) return; aim(); go(); },
-      sync() { Eyes.follow(!!S.eyeFollow); aim(); go(); } // dipanggil saat opsi / mode mata berubah (ON: ikut kursor; OFF: gaze kembali 0, ekspresi acak lanjut)
+      pos(p) { cur = p; if (S.eyeFollow) aim(); },
+      sync() { Eyes.follow(!!S.eyeFollow); aim(); } // dipanggil saat opsi / mode mata berubah
     };
   })();
   A.onCursor(p => Follow.pos(p));

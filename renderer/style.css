@@ -70,14 +70,15 @@ body.mini .meyes{opacity:1}body.mini .pill{opacity:0}
 
 /* ===== Mata hidup (v1.2.0 bagian 2): dikendalikan modul Eyes di renderer.js lewat atribut data-ex / data-bl / data-slow.
    Hanya transform, scale, opacity (+ warna) -> tanpa layout. Kedip = scaleY ke ~0.08 dari TENGAH (kelopak atas & bawah bertemu di tengah). */
-.rb i,.meyes i{--ex:0px;--ey:0px;--er:0deg;--esx:1;--esy:1;--sg:1;scale:1 1;translate:var(--fx,0px) var(--fy,0px);transform:translate(var(--ex),var(--ey)) rotate(calc(var(--er) * var(--sg))) scale(var(--esx),var(--esy));transform-origin:50% 50%;transition:transform .26s cubic-bezier(.3,.8,.3,1),scale .1s ease-out,background .09s,box-shadow .09s,height .3s}
+.rb i,.meyes i{--ex:0px;--ey:0px;--er:0deg;--esx:1;--esy:1;--sg:1;scale:1 1;translate:var(--fx,0px) var(--fy,0px);transform:translate(var(--ex),var(--ey)) rotate(calc(var(--er) * var(--sg))) scale(var(--esx),var(--esy));transform-origin:50% 50%;transition:transform .38s cubic-bezier(.3,1.08,.4,1),scale .1s ease-out,background .18s ease,box-shadow .18s ease,height .32s cubic-bezier(.3,1.08,.4,1);will-change:transform,translate}
 .rb i:nth-child(2),.meyes i:nth-child(2){--sg:-1}
-[data-slow="1"] i{transition-duration:.26s,.2s,.12s,.12s,.3s}
-[data-bl="1"] i{background:transparent;box-shadow:none;transition-duration:.26s,.06s,.04s,.04s,.3s}
-[data-bl="1"] i::before{opacity:1;transition-duration:.04s}
-[data-slow="1"][data-bl="1"] i{transition-duration:.3s,.1s,.07s,.07s,.3s}
+[data-slow="1"] i{transition-duration:.5s,.2s,.22s,.22s,.4s}
+/* kedip: mata jadi lengkung ^ (cross-fade cepat; buka sedikit lebih lembut). 1 = normal, 2 = lambat */
+[data-bl="1"] i,[data-bl="2"] i{background:transparent;box-shadow:none;transition-duration:.3s,.06s,.05s,.05s,.3s}
+[data-bl="1"] i::before,[data-bl="2"] i::before{opacity:1;transition-duration:.05s}
+[data-bl="2"] i{transition-duration:.34s,.1s,.09s,.09s,.3s}[data-bl="2"] i::before{transition-duration:.09s}
 /* lengkung ^ (senang) dan alis (marah): pseudo-elemen, hanya opacity */
-.rb i::before,.meyes i::before{content:"";position:absolute;left:50%;top:3px;width:8px;height:8px;margin-left:-4px;box-sizing:border-box;border-radius:50%;border:2.5px solid transparent;border-top-color:var(--eye);opacity:0;transition:opacity .08s;filter:drop-shadow(0 0 2px var(--eye))}
+.rb i::before,.meyes i::before{content:"";position:absolute;left:50%;top:3px;width:8px;height:8px;margin-left:-4px;box-sizing:border-box;border-radius:50%;border:2.5px solid transparent;border-top-color:var(--eye);opacity:0;transition:opacity .12s ease;filter:drop-shadow(0 0 2px var(--eye))}
 .rb i::after,.meyes i::after{content:"";position:absolute;left:-2px;top:-4.5px;width:8px;height:2px;border-radius:2px;background:#ff4d4d;opacity:0;transform:rotate(calc(8deg * var(--sg)));transition:opacity .25s}
 [data-ex=lookl] i{--ex:-2.6px}[data-ex=lookr] i{--ex:2.6px}
 [data-ex=think] i{--ex:2.4px;--ey:-2.4px;--esy:.9}
