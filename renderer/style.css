@@ -46,8 +46,8 @@ body.mini .meyes{opacity:1}body.mini .pill{opacity:0}
 @keyframes eqE{from{height:3px}to{height:12px}}
 /* robot Luti'O: badan burgundy, mata krem, percikan biru dari logo */
 .rb{position:relative;width:26px;height:18px;border-radius:9px;background:var(--rb);box-shadow:inset 0 0 0 1px var(--s2);flex:none;display:inline-block}
-.rb i{position:absolute;top:4.5px;width:4px;height:9px;border-radius:2.5px;background:var(--eye);box-shadow:0 0 6px var(--eye)}
-.rb i:nth-child(1){left:7.5px}.rb i:nth-child(2){right:7.5px}
+.rb i{position:absolute;top:4px;width:4px;height:10px;border-radius:2px;background:var(--eye);box-shadow:0 0 6px var(--eye)}
+.rb i:nth-child(1){left:7px}.rb i:nth-child(2){right:7px}
 .rb b{display:none}
 .rb::before,.rb::after{content:"";position:absolute;height:2px;width:5px;border-radius:2px;background:#6d85ff;opacity:0;right:-5px;transition:opacity .3s}
 .rb::before{top:-3px;transform:rotate(-42deg)}.rb::after{top:1px;right:-8px;transform:rotate(-8deg)}
@@ -60,23 +60,24 @@ body.mini .meyes{opacity:1}body.mini .pill{opacity:0}
 .rb.ms-dance{animation:dance .5s ease-in-out infinite alternate}@keyframes dance{from{transform:rotate(-7deg) translateY(0)}to{transform:rotate(7deg) translateY(-2px)}}
 .rb.ms-pulse{animation:pulseB .6s ease-in-out infinite alternate}@keyframes pulseB{to{transform:scale(1.14)}}
 .rb.ms-calm{animation:calm 2.6s ease-in-out infinite alternate}@keyframes calm{to{transform:translateY(-2px)}}
-.rb.ms-eq i{animation:eqE .5s ease-in-out infinite alternate;top:auto;bottom:3.5px}.rb.ms-eq i:nth-child(2){animation-duration:.36s}
+.rb.ms-eq i{animation:eqE .5s ease-in-out infinite alternate;top:auto;bottom:4px}.rb.ms-eq i:nth-child(2){animation-duration:.36s}
 .rb.ms-happy i{height:3px!important;border-radius:4px 4px 0 0;background:none;border-top:2.5px solid var(--eye);box-shadow:none;animation:none;top:6px}
 .rb.ms-phones{animation:calm 1.2s ease-in-out infinite alternate}
 .rb.ms-phones b{display:block;position:absolute;left:-2px;right:-2px;top:-6px;height:13px;border:2px solid var(--eye);border-bottom:0;border-radius:13px 13px 0 0;opacity:.9}
 .rb.ms-phones b::before,.rb.ms-phones b::after{content:"";position:absolute;bottom:-5px;width:5px;height:8px;border-radius:3px;background:var(--eye)}
 .rb.ms-phones b::before{left:-3.5px}.rb.ms-phones b::after{right:-3.5px}
-.rb.big{width:34px;height:23px;border-radius:12px}.rb.big i{top:6px;width:5px;height:11px}.rb.big i:nth-child(1){left:10px}.rb.big i:nth-child(2){right:10px}
+.rb.big{width:34px;height:24px;border-radius:12px}.rb.big i{top:6px;width:5px;height:12px;border-radius:2.5px}.rb.big i:nth-child(1){left:10px}.rb.big i:nth-child(2){right:10px}
 
 /* ===== Mata hidup (v1.2.0 bagian 2): dikendalikan modul Eyes di renderer.js lewat atribut data-ex / data-bl / data-slow.
    Hanya transform, scale, opacity (+ warna) -> tanpa layout. Kedip = scaleY ke ~0.08 dari TENGAH (kelopak atas & bawah bertemu di tengah). */
-.rb i,.meyes i{--ex:0px;--ey:0px;--er:0deg;--esx:1;--esy:1;--sg:1;scale:1 1;translate:var(--fx,0px) var(--fy,0px);transform:translate(var(--ex),var(--ey)) rotate(calc(var(--er) * var(--sg))) scale(var(--esx),var(--esy));transform-origin:50% 50%;transition:transform .26s cubic-bezier(.3,.8,.3,1),scale .1s ease-out,background .4s,box-shadow .4s,height .3s}
+.rb i,.meyes i{--ex:0px;--ey:0px;--er:0deg;--esx:1;--esy:1;--sg:1;scale:1 1;translate:var(--fx,0px) var(--fy,0px);transform:translate(var(--ex),var(--ey)) rotate(calc(var(--er) * var(--sg))) scale(var(--esx),var(--esy));transform-origin:50% 50%;transition:transform .26s cubic-bezier(.3,.8,.3,1),scale .1s ease-out,background .09s,box-shadow .09s,height .3s}
 .rb i:nth-child(2),.meyes i:nth-child(2){--sg:-1}
-[data-slow="1"] i{transition-duration:.26s,.2s,.4s,.4s,.3s}
-[data-bl="1"] i{scale:1 .08;transition-duration:.26s,.06s,.4s,.4s,.3s}
-[data-slow="1"][data-bl="1"] i{transition-duration:.3s,.16s,.4s,.4s,.3s}
+[data-slow="1"] i{transition-duration:.26s,.2s,.12s,.12s,.3s}
+[data-bl="1"] i{background:transparent;box-shadow:none;transition-duration:.26s,.06s,.04s,.04s,.3s}
+[data-bl="1"] i::before{opacity:1;transition-duration:.04s}
+[data-slow="1"][data-bl="1"] i{transition-duration:.3s,.1s,.07s,.07s,.3s}
 /* lengkung ^ (senang) dan alis (marah): pseudo-elemen, hanya opacity */
-.rb i::before,.meyes i::before{content:"";position:absolute;left:50%;top:2.5px;width:8px;height:8px;margin-left:-4px;box-sizing:border-box;border-radius:50%;border:2.5px solid transparent;border-top-color:var(--eye);opacity:0;transition:opacity .2s;filter:drop-shadow(0 0 2px var(--eye))}
+.rb i::before,.meyes i::before{content:"";position:absolute;left:50%;top:3px;width:8px;height:8px;margin-left:-4px;box-sizing:border-box;border-radius:50%;border:2.5px solid transparent;border-top-color:var(--eye);opacity:0;transition:opacity .08s;filter:drop-shadow(0 0 2px var(--eye))}
 .rb i::after,.meyes i::after{content:"";position:absolute;left:-2px;top:-4.5px;width:8px;height:2px;border-radius:2px;background:#ff4d4d;opacity:0;transform:rotate(calc(8deg * var(--sg)));transition:opacity .25s}
 [data-ex=lookl] i{--ex:-2.6px}[data-ex=lookr] i{--ex:2.6px}
 [data-ex=think] i{--ex:2.4px;--ey:-2.4px;--esy:.9}
@@ -256,3 +257,5 @@ body.lt .logo{mix-blend-mode:multiply}
 @keyframes hop{from{transform:translateY(0)}to{transform:translateY(-1.5px)}}
 /* lirik dimatikan (Pengaturan > Musik & Lirik): hanya judul + kontrol; tombol geser/ganti lirik ikut disembunyikan */
 .pane.nolyr #lyrWrap,.pane.nolyr #mOff,.pane.nolyr #offM,.pane.nolyr #offP,.pane.nolyr #lyrBad{display:none}
+
+.rb.big i::before{top:4px}

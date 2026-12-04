@@ -148,10 +148,10 @@
     }
     function rand() { if (locked || document.hidden) return next(); let n = pick(); if (folw && (n === "lookl" || n === "lookr" || n === "think")) n = "neutral"; if (n === "neutral") return next(); run(seq(n)); }
     const canBlink = () => { const r = $("#rb"); return !document.hidden && cur !== "happy" && cur !== "yawn" && !(r && r.matches(".sleepy,.ms-happy,.ms-eq")); };
-    function blink() { if (!canBlink()) return; const slow = cur === "tired"; attr("data-bl", "1"); setTimeout(() => attr("data-bl", "0"), slow ? 190 : 65); }
+    function blink() { if (!canBlink()) return; const slow = cur === "tired"; attr("data-bl", "1"); setTimeout(() => attr("data-bl", "0"), slow ? 170 : 105); }
     function loopBlink() { // interval acak (bukan keyframe tetap); kadang kedip ganda
       const slow = cur === "tired"; clearTimeout(tBl);
-      tBl = setTimeout(() => { blink(); if (cur !== "tired" && Math.random() < .16) setTimeout(blink, 230); loopBlink(); }, slow ? rnd(3500, 8000) : rnd(2000, 6000));
+      tBl = setTimeout(() => { blink(); if (cur !== "tired" && Math.random() < .16) setTimeout(blink, 260); loopBlink(); }, slow ? rnd(3500, 8000) : rnd(2000, 6000));
     }
     return {
       start() { paint("neutral"); attr("data-bl", "0"); next(); loopBlink(); },
