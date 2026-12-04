@@ -134,7 +134,7 @@
     const EX = [["neutral", 36], ["lookl", 11], ["lookr", 11], ["think", 7], ["smile", 12], ["happy", 8], ["angry", 3], ["tired", 6], ["surprised", 6]]; // bobot: diam paling sering
     const HOLD = { lookl: [900, 1800], lookr: [900, 1800], think: [1500, 2600], smile: [2500, 4500], happy: [1800, 3200], angry: [1400, 2400], tired: [3200, 5500], surprised: [900, 1400] };
     const rnd = (a, b) => a + Math.random() * (b - a), els = () => [$("#rb"), $("#miniEyes")].filter(Boolean);
-    let cur = "neutral", locked = false, folw = false, tEx = 0, tBl = 0, tSc = 0, gx = 0, gy = 0, sx = 0, sy = 0, ox = 0, oy = 0, raf = 0, lt = 0;
+    let cur = "neutral", blinking = false, locked = false, folw = false, tEx = 0, tBl = 0, tSc = 0, gx = 0, gy = 0, sx = 0, sy = 0, ox = 0, oy = 0, raf = 0, lt = 0;
     const attr = (k, v) => els().forEach(e => e.setAttribute(k, v));
     /* v1.2.11 (tahap 2): satu loop rAF menghaluskan (ease, berbasis waktu) gabungan arah kursor (gx,gy) + lirikan kecil acak (sx,sy); berhenti sendiri saat diam. */
     function draw(t) {
@@ -167,14 +167,15 @@
     }
     function rand() { if (locked || document.hidden) return next(); let n = pick(); if (folw && (n === "lookl" || n === "lookr" || n === "think")) n = "neutral"; if (n === "neutral") return next(); run(seq(n)); }
     const canBlink = () => { const r = $("#rb"); return !document.hidden && cur !== "happy" && cur !== "yawn" && !(r && r.matches(".sleepy,.ms-happy,.ms-eq")); };
-    function blink(slowReq) { // data-bl: 1 = kedip normal (85-125 ms), 2 = kedip lambat/ngantuk (150-200 ms)
-      if (!canBlink()) return; const slow = slowReq || cur === "tired"; attr("data-bl", slow ? "2" : "1"); if (Eyes.onBlink) Eyes.onBlink(slow); setTimeout(() => attr("data-bl", "0"), slow ? rnd(150, 200) : rnd(85, 125));
+    function blink(slowReq) { // data-bl: 1 = kedip normal (~260 ms), 2 = kedip lambat/ngantuk (~440 ms). Animasinya (CSS blk1/blk2): kelopak atas turun & bawah naik ke tengah, tertutup sesaat, lalu membuka lagi.
+      if (blinking || !canBlink()) return; blinking = true; const slow = slowReq || cur === "tired"; attr("data-bl", slow ? "2" : "1"); if (Eyes.onBlink) Eyes.onBlink(slow);
+      setTimeout(() => { attr("data-bl", "0"); blinking = false; }, slow ? 470 : 290);
     }
     function loopBlink() { // interval acak; kadang ganda, kadang lambat
       clearTimeout(tBl);
       tBl = setTimeout(() => {
         const q = Math.random(); blink(q > .94);
-        if (cur !== "tired" && q < .14) setTimeout(() => blink(), rnd(200, 320));
+        if (cur !== "tired" && q < .14) setTimeout(() => blink(), rnd(380, 520));
         loopBlink();
       }, cur === "tired" ? rnd(3500, 8000) : rnd(2200, 6500));
     }

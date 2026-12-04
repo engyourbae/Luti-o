@@ -73,10 +73,12 @@ body.mini .meyes{opacity:1}body.mini .pill{opacity:0}
 .rb i,.meyes i{--ex:0px;--ey:0px;--er:0deg;--esx:1;--esy:1;--sg:1;scale:1 1;translate:var(--fx,0px) var(--fy,0px);transform:translate(var(--ex),var(--ey)) rotate(calc(var(--er) * var(--sg))) scale(var(--esx),var(--esy));transform-origin:50% 50%;transition:transform .38s cubic-bezier(.3,1.08,.4,1),scale .1s ease-out,background .18s ease,box-shadow .18s ease,height .32s cubic-bezier(.3,1.08,.4,1);will-change:transform,translate}
 .rb i:nth-child(2),.meyes i:nth-child(2){--sg:-1}
 [data-slow="1"] i{transition-duration:.5s,.2s,.22s,.22s,.4s}
-/* kedip: mata jadi lengkung ^ (cross-fade cepat; buka sedikit lebih lembut). 1 = normal, 2 = lambat */
-[data-bl="1"] i,[data-bl="2"] i{background:transparent;box-shadow:none;transition-duration:.3s,.06s,.05s,.05s,.3s}
-[data-bl="1"] i::before,[data-bl="2"] i::before{opacity:1;transition-duration:.05s}
-[data-bl="2"] i{transition-duration:.34s,.1s,.09s,.09s,.3s}[data-bl="2"] i::before{transition-duration:.09s}
+/* kedip (v1.3.0): kelopak atas turun dan kelopak bawah naik sampai bertemu di tengah (scaleY dari tengah, tanpa perubahan warna), tertutup sesaat, lalu membuka
+   lagi lebih pelan. Hanya properti `scale` (terpisah dari transform ekspresi). 1 = normal (~260 ms), 2 = lambat/ngantuk (~440 ms). Lama harus sama dengan timer blink() di renderer.js. */
+@keyframes blk1{0%{scale:1 1;animation-timing-function:cubic-bezier(.5,0,.8,.4)}34%{scale:1.14 .06}46%{scale:1.14 .06;animation-timing-function:cubic-bezier(.2,.6,.3,1)}100%{scale:1 1}}
+@keyframes blk2{0%{scale:1 1;animation-timing-function:cubic-bezier(.5,0,.8,.4)}38%{scale:1.14 .05}52%{scale:1.14 .05;animation-timing-function:cubic-bezier(.2,.6,.3,1)}100%{scale:1 1}}
+[data-bl="1"] i{animation:blk1 .26s linear both}
+[data-bl="2"] i{animation:blk2 .44s linear both}
 /* lengkung ^ (senang) dan alis (marah): pseudo-elemen, hanya opacity */
 .rb i::before,.meyes i::before{content:"";position:absolute;left:50%;top:3px;width:8px;height:8px;margin-left:-4px;box-sizing:border-box;border-radius:50%;border:2.5px solid transparent;border-top-color:var(--eye);opacity:0;transition:opacity .12s ease;filter:drop-shadow(0 0 2px var(--eye))}
 .rb i::after,.meyes i::after{content:"";position:absolute;left:-2px;top:-4.5px;width:8px;height:2px;border-radius:2px;background:#ff4d4d;opacity:0;transform:rotate(calc(8deg * var(--sg)));transition:opacity .25s}

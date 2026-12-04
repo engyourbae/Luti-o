@@ -1,3 +1,17 @@
+## Luti'o v1.3.0
+
+### Diperbaiki
+- **Kedipan mata kini mulus, tidak lagi langsung berubah jadi lengkung gelap.** Kedip lama hanya cross-fade mata ke bentuk lengkung (~100 ms) sehingga terlihat seperti "klik". Kini kelopak atas turun dan kelopak bawah naik menuju tengah sampai bertemu, tertutup sesaat, lalu membuka lagi sedikit lebih pelan (kedip normal ~260 ms, kedip ngantuk ~440 ms). Berlaku untuk mata robot dan mata mode mini. Kedip ganda diberi jeda lebih lega, dan satu kedip tidak bisa menimpa kedip yang sedang berjalan.
+- **Pil kecerahan/volume Windows 11 (kapsul putih di atas taskbar) masih muncul di samping OSD pulau.** `osd.log` v1.2.11 menunjukkan pil tidak pernah ditemukan sebagai jendela baru: satu-satunya kandidat adalah jendela overlay layar penuh milik `explorer` (kelas `WorkerW`, gaya NOACTIVATE + TRANSPARENT, tidak aktif) yang sejak awal dikecualikan (kelas `WorkerW` ada di daftar pengecualian dan ukurannya melebihi batas 95%). Kini, selama masa siaga setelah kecerahan/volume berubah, overlay itu disembunyikan, lalu dipulihkan otomatis (`SW_SHOWNOACTIVATE`) begitu masa siaga habis sehingga keadaan semula (terlihat, transparan, tembus klik) kembali.
+- Pemindai OSD kini membungkus setiap pemindaian dengan `try/catch`; galat dicatat di `osd.log` (`GALAT Scan: ...`, maks. 5 baris) alih-alih berhenti diam-diam.
+
+### Diagnosis
+- `osd.log` kini diawali `OSD v1.3.0 mulai ...`. Saat overlay disembunyikan tercatat satu baris `overlay-OSD disembunyikan ...` beserta daftar jendela anaknya (`anak=kelas:ukuran`). Bila pil putih masih muncul, kirim isi `osd.log` terbaru.
+
+### Catatan
+- Belum teruji di Windows sungguhan (tidak ada Windows di lingkungan pengembangan); lulus `node --check`. Perbaikan OSD bergantung pada dugaan bahwa pil digambar di dalam overlay `WorkerW` tersebut, dugaan yang didasarkan pada `osd.log` dari ASUS Vivobook Windows 11 build 22621.
+- Versi lengkap sebelumnya ada di bawah.
+
 ## Luti'o v1.2.12
 
 ### Diperbaiki
