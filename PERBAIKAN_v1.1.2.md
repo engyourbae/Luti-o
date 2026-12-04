@@ -64,3 +64,14 @@ File berubah: lib/sys.js, main.js, renderer/renderer.js, renderer/settings.js, r
 - Perilaku Explorer saat `AutoHide` dinyalakan/dimatikan (menghitung ulang ruang kerja) diasumsikan; penjaga 1,5 dtk dan AppBar cadangan dirancang menutup selisihnya.
 - Dock sebagai AppBar dari proses lain (hwnd Electron didaftarkan oleh proses PowerShell) belum terbukti diterima shell; ini hanya cadangan.
 - Jika tombol bawah aplikasi masih tertutup: naikkan "Tinggi ruang yang disisihkan" lalu laporkan bila masih terjadi.
+
+---
+
+# Lanjutan: volume sistem tidak berubah (OSD benar, volume asli tidak)
+
+Gejala: OSD pulau menampilkan angka baru, tetapi volume Windows tidak naik/turun. OSD dihitung di sisi Luti'o (`lastSys.vol` langsung diubah), jadi angkanya tidak membuktikan perintah sampai ke perangkat audio.
+Penyebab pasti tidak bisa dipastikan tanpa Windows; yang dicurigai: proses audio PowerShell (`AUD`) tidak menerapkan perintah `v`. Perubahan di `lib/sys.js`:
+1. Diagnosis: `aud.log` (folder data Luti'o, sama dengan `settings.json`) kini mencatat saat proses audio mulai (versi PowerShell, apakah `SI` dan `AX` terkompilasi, galat pertama), 30 perintah pertama beserta HRESULT `SetVol` dan volume hasil baca ulang, serta saat proses audio berhenti (kode keluar).
+2. `AX.SetVol` mengembalikan HRESULT (sebelumnya `void`).
+3. Cadangan otomatis: ±1,5 dtk setelah perubahan volume terakhir, bila proses audio belum melaporkan volume yang sama (atau tidak melaporkan apa pun), volume diterapkan lewat PowerShell sekali pakai (`. ax.ps1; [AX]::SetVol(...)`, jalur yang sama dengan `focus`/`mediaKey` yang sudah berfungsi). Bila ini terjadi setelah 8 dtk sejak start, proses audio dianggap rusak dan perubahan berikutnya langsung memakai jalur cadangan (tertunda ±1-2 dtk per perubahan, mute ikut). Bila nilai yang dilaporkan bergeser (mis. langkah driver kasar), dianggap bekerja dan cadangan tidak dipakai.
+Diuji: simulasi Node dengan proses audio palsu (tidak membalas -> cadangan terpanggil sekali dan tercatat; membalas -> tidak ada cadangan). Skrip PowerShell-nya belum dijalankan di Windows.
