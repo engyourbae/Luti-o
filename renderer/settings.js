@@ -70,7 +70,9 @@
       { t: "toggle", k: "otpOn", label: "Kode OTP satu klik", desc: "Kode verifikasi dari notifikasi bisa disalin dengan satu klik." },
       { t: "toggle", k: "meetOn", label: "Mode rapat", desc: "Deteksi Zoom, Teams, dan Meet, dengan tombol mic di kapsul." },
       { t: "toggle", k: "dotsOn", label: "Titik mikrofon dan kamera", desc: "Penanda saat mikrofon atau kamera sedang dipakai." },
-      { t: "toggle", k: "osdOn", label: "Tanda Caps Lock, volume, kecerahan", desc: "Pemberitahuan singkat saat berubah." },
+      { t: "toggle", k: "osdOn", label: "Tanda Caps Lock, volume, kecerahan", desc: "Caps Lock berupa pemberitahuan singkat; volume dan kecerahan berupa ikon dengan bar persen di pulau." },
+      { t: "toggle", k: "hideWinOsd", label: "Sembunyikan OSD volume/kecerahan Windows", desc: "Menyembunyikan kotak volume/kecerahan bawaan Windows agar hanya pulau yang tampil. Berhenti otomatis saat Luti'o ditutup atau crash. Aktif hanya bila tanda di atas menyala." },
+      { t: "toggle", k: "chargeAnim", label: "Animasi saat charger dicolokkan", desc: "Pulau menampilkan persen baterai dan efek isi daya saat kabel charger dipasang dan saat baterai penuh." },
       { t: "toggle", k: "batOn", label: "Peringatan baterai lemah", desc: "Muncul di 20% dan 10% saat tidak mengisi daya." }
     ] },
     { id: "hariini", ic: "sun", name: "Hari ini", sub: "Kota, sholat, minum, dan agenda.", items: [

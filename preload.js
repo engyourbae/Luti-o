@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld("atol", {
   phoneStart: () => inv("phone:start"), phoneStop: () => snd("phone:stop"), clipCopy: t => snd("clip:copy", t), clipGet: () => inv("clip:get"),
   shelfSet: l => snd("shelf:set", l), shelfDrag: p => snd("shelf:drag", p), openPath: p => snd("open", p), quit: () => snd("quit"), pathOf: f => webUtils.getPathForFile(f),
   monitors: () => inv("monitors"), pickAdzan: () => inv("pick:adzan"), pinAdd: () => inv("pin:add"), pinRemove: i => inv("pin:remove", i), pinList: () => inv("pin:list"),
-  calGet: () => inv("cal:get"), appOpen: id => snd("app:open", id), notifOpen: (id, n) => snd("notif:open", id, n), appIcon: id => inv("icon:app", id),
+  calGet: () => inv("cal:get"), appOpen: id => snd("app:open", id), notifOpen: (id, n, w) => snd("notif:open", id, n, w), appIcon: id => inv("icon:app", id),
   ctlGet: () => inv("ctl:get"), ctlBase: () => inv("ctl:base"), ctlSet: p => snd("ctl:set", p), phoneLog: () => inv("phone:log"), imgPreview: p => inv("img:preview", p),
   onMedia: fn => on("media", fn), onSys: fn => on("sys", fn), onBt: fn => on("bt", fn), onNotif: fn => on("notif", fn), onDl: fn => on("dl", fn),
   onClip: fn => on("clip", fn), onPhone: fn => on("phone", fn), onAsk: fn => on("open-ask", fn), onMusic: fn => on("open-music", fn),

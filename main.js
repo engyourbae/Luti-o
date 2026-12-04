@@ -7,17 +7,18 @@ const createUpdater = require("./lib/updater"), ICAL = require("./lib/ical"), cr
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null, sys, stopNotif = () => {}, lastClip = "", curW = 720, curH = 500, dockW = 1100, dockH = 380, lastSys = {}, upd;
+let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null, sys, stopNotif = () => {}, lastClip = "", curW = 720, curH = 500, dockW = 1100, dockH = 380, lastSys = {}, upd, pwAud = false, briAud = false;
 let hit = { x: 0, y: 0, w: 0, h: 0 }, hov = false, fsLock = false, appMode = "normal", mediaPlaying = false, lastFg = "", fsOn = false;
 const why = { fs: false, app: false }, shown = { win: true, dock: true };
 const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model: "gemini-2.0-flash", eyeMin: 20, clipOn: true, autostart: false, theme: "lutio", accent: "", eyeColor: "", bgImg: "none", shape: "notch", size: 100, monitor: 0,
   sizeAuto: false, reservePx: 84, pillMode: "auto", robotMusic: "auto", lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0, lyrSize: 100,
   dockOn: true, pinned: null, dockSync: true, dockReserve: true, dockHide: [], adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [],
   pos: "center", vis: "always", fsMusic: true, appRulesOn: true, appRules: [{ exe: "winword", mode: "mini" }, { exe: "excel", mode: "mini" }, { exe: "powerpnt", mode: "mini" }],
-  autoCheck: true, autoUpdate: true, notifOn: true, notifPriv: "full", notifOpen: true, otpOn: true, meetOn: true, dotsOn: true, osdOn: true, batOn: true, robotOn: true, prayOn: true, sysLight: true };
+  autoCheck: true, autoUpdate: true, notifOn: true, notifPriv: "full", notifOpen: true, otpOn: true, meetOn: true, dotsOn: true, osdOn: true, hideWinOsd: true, chargeAnim: true, batOn: true, robotOn: true, prayOn: true, sysLight: true };
 const sfile = () => path.join(app.getPath("userData"), "settings.json");
 const load = () => { try { S = { ...DEF, ...JSON.parse(fs.readFileSync(sfile(), "utf8")) }; } catch { S = { ...DEF }; } };
 const save = () => { try { fs.writeFileSync(sfile(), JSON.stringify(S, null, 1)); } catch {} };
+const syncOsd = () => { try { sys && sys.hideOsd(S.hideWinOsd !== false && S.osdOn !== false); } catch {} }; // OSD Windows disembunyikan hanya bila OSD Luti'o aktif
 const send = (ch, d) => { if (win && !win.isDestroyed()) win.webContents.send(ch, d); };
 const sendDock = (ch, d) => { if (dockWin && !dockWin.isDestroyed()) dockWin.webContents.send(ch, d); };
 const display = () => { const all = screen.getAllDisplays(); return all[S.monitor] || screen.getPrimaryDisplay(); };
@@ -264,6 +265,7 @@ ipcMain.on("win:focus", (_, id) => sys.focus(id));
 H("settings:set", p => { Object.assign(S, p); save();
   if ("autostart" in p) app.setLoginItemSettings({ openAtLogin: !!p.autostart });
   if ("dockOn" in p) { syncDock(); syncReserve(); }
+  if ("hideWinOsd" in p || "osdOn" in p) syncOsd();
   if ("dockReserve" in p) syncReserve(); if ("reservePx" in p) syncReserve(true);
   if ("dockSync" in p || "dockHide" in p) schedDock(true);
   if ("hideTaskbar" in p) { dropReserve(); sys.taskbar(!!p.hideTaskbar); setTimeout(() => { placeDock(); syncReserve(); }, 2200); }
@@ -276,7 +278,7 @@ const broadcast = () => { const d = pub(); send("settings:changed", d); sendDock
 H("update:state", () => upd.state());
 ipcMain.on("update:check", () => upd.check()); ipcMain.on("update:download", () => upd.download()); ipcMain.on("update:install", () => upd.install());
 H("app:info", () => ({ version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node }));
-H("settings:reset", () => { const keep = { geminiKey: S.geminiKey, todos: S.todos, shelf: S.shelf, notes: S.notes }; S = { ...DEF, ...keep }; save(); dropReserve(); sys.taskbar(false); sys.fx(1, 0); place(); placeDock(); syncDock(); setTimeout(syncReserve, 1500); evalFs(); evalApp(); broadcast(); return S; });
+H("settings:reset", () => { const keep = { geminiKey: S.geminiKey, todos: S.todos, shelf: S.shelf, notes: S.notes }; S = { ...DEF, ...keep }; save(); dropReserve(); sys.taskbar(false); sys.fx(1, 0); syncOsd(); place(); placeDock(); syncDock(); setTimeout(syncReserve, 1500); evalFs(); evalApp(); broadcast(); return S; });
 ipcMain.on("lyr:reset", () => { S.lyrOff = {}; save(); broadcast(); });
 ipcMain.on("adzan:test", () => send("adzan-test"));
 ipcMain.on("shell:open", (_, u) => { if (/^https:\/\//.test(String(u))) shell.openExternal(u); });
@@ -326,7 +328,12 @@ H("apps:search", async q => {
 H("icon:app", async id => { if (!okId(id)) return ""; if (id.includes("!")) return uwpIcon(id); return fileIcon(id); });
 ipcMain.on("apps:launch", (_, id) => openAumid(id));
 ipcMain.on("apps:pin", (_, a) => { if (!a || !okId(a.id) || !a.name) return; const isPath = fs.existsSync(a.id); S.pinned = [...pins().filter(x => nrm(x.name) !== nrm(a.name)), { name: String(a.name).slice(0, 60), path: isPath ? a.id : "", aumid: isPath ? "" : a.id }]; S.dockHide = (S.dockHide || []).filter(k => k !== "p:" + nrm(a.name)); save(); schedDock(true); });
-ipcMain.on("notif:open", (_, id, name) => { const k = nrm(String(name || "").replace(/desktop/i, "")), r = k.length >= 3 ? running().find(x => x.k.includes(k) || k.includes(x.k)) : null; if (r && +r.h > 0) return sys.focus(r.h); openAumid(String(id || "")); });
+ipcMain.on("notif:open", (_, id, name, web) => {
+  // notifikasi web (WhatsApp Web, dll): fokuskan jendela/tab browser yang judulnya memuat nama situs, bukan membuka Menu Mulai
+  if (web && typeof web === "object") { const key = String(web.key || web.name || "").replace(/[^\w .|\-]/g, "").slice(0, 60), br = /^(chrome|msedge|brave|opera|vivaldi|firefox)$/.test(web.browser) ? web.browser : "", url = /^https:\/\/[\w.-]+\/?$/.test(String(web.url || "")) ? web.url : ""; if (key) return sys.focusWeb(key, br, url); }
+  const k = nrm(String(name || "").replace(/desktop/i, "")), r = k.length >= 3 ? running().find(x => x.k.includes(k) || k.includes(x.k)) : null; if (r && +r.h > 0) return sys.focus(r.h);
+  if (String(id || "").includes("!")) openAumid(String(id));
+});
 H("phone:log", () => (S.phoneLog || []).filter(e => e.kind !== "file" || fs.existsSync(e.path)).map(phoneEntry));
 H("img:preview", p => imgData(String(p), 560, 82));
 // kontrol cepat (volume, kecerahan, saturasi, filter hangat, Wi-Fi, Bluetooth, mode gelap Windows)
@@ -353,16 +360,16 @@ app.whenReady().then(() => {
   const dir = app.getPath("userData");
   NET.setDir(dir);
   sys = createSys(dir, (ch, d) => {
-    if (ch === "aud") { lastSys = { ...lastSys, ...d }; send("sys", lastSys); return; } // volume/mute berubah (tombol keras, aplikasi lain, slider): teruskan seketika
-    if (ch === "sys") { lastSys = { ...lastSys, ...d, cpu }; send("sys", lastSys); if (d.procs) sendDock("procs", d.procs); if (d.winx) schedDock();
+    if (ch === "aud") { if (d.ac !== undefined) pwAud = true; if (d.bri !== undefined) briAud = true; lastSys = { ...lastSys, ...d }; send("sys", lastSys); return; } // volume/mute berubah (tombol keras, aplikasi lain, slider): teruskan seketika
+    if (ch === "sys") { if (pwAud) { delete d.ac; delete d.bat; } if (briAud) delete d.bri; /* proses audio lebih cepat & sumber utama: hindari nilai basi dari poll */ lastSys = { ...lastSys, ...d, cpu }; send("sys", lastSys); if (d.procs) sendDock("procs", d.procs); if (d.winx) schedDock();
       if (d.fs !== undefined) { const f = d.fs === 3 || d.fs === 4; if (f !== fsOn) { fsOn = f; evalFs(); } }
       if (d.fg !== undefined && d.fg !== lastFg) { lastFg = d.fg; evalApp(); } }
     else { if (ch === "media") { sendDock("media", d); const pl = !!d.playing; if (pl !== mediaPlaying) { mediaPlaying = pl; if (fsOn) evalFs(); } } send(ch, d); }
   }, { light: S.sysLight !== false });
   upd = createUpdater({ app, settings: () => S, onState: st => { send("update:state", st); if (setWin && !setWin.isDestroyed()) setWin.webContents.send("update:state", st); } }); upd.start();
-  sys.start(); if (S.hideTaskbar) setTimeout(() => { dropReserve(); sys.taskbar(true); setTimeout(() => { placeDock(); syncReserve(); }, 2600); }, 1500);
+  sys.start(); setTimeout(syncOsd, 1500); if (S.hideTaskbar) setTimeout(() => { dropReserve(); sys.taskbar(true); setTimeout(() => { placeDock(); syncReserve(); }, 2600); }, 1500);
   if ((S.sat ?? 100) !== 100 || (S.warm ?? 0) > 0) setTimeout(() => sys.fx((S.sat ?? 100) / 100, (S.warm ?? 0) / 100), 2500);
-  stopNotif = startNotif(dir, t => { send("notif", t); sendDock("bounce", t.appId + " " + t.app); });
+  stopNotif = startNotif(dir, t => { send("notif", t); sendDock("bounce", t.appId + " " + t.app + (t.web ? " " + t.web.browser + " " + t.web.name : "")); });
   try { globalShortcut.register("Control+Alt+Space", () => { win.focus(); send("open-ask"); }); } catch {}
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 })); tray.setToolTip("Lutio");
   tray.setContextMenu(Menu.buildFromTemplate([

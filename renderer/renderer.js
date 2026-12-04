@@ -22,7 +22,7 @@
   const report = () => { const r0 = isl.getBoundingClientRect(), z = zoom(), f = r0.width / Math.max(sw.x, 8), k = z !== 1 && Math.abs(f - 1) < Math.abs(f - z) ? z : 1, r = { left: r0.left * k, top: r0.top * k, width: r0.width * k, height: r0.height * k }, gone = document.body.classList.contains("gone"), kk = gone ? "0" : [r.left, r.top, r.width, r.height].map(Math.round).join(","); if (kk === lastR) return; lastR = kk; A.rect(gone ? { x: 0, y: 0, w: 0, h: 0 } : { x: r.left, y: r.top, w: r.width, h: r.height }); };
 
   /* ---------- mode: pill / alert / open ---------- */
-  const pgs = { pill: $("#pgPill"), alert: $("#pgAlert"), open: $("#pgOpen") };
+  const pgs = { pill: $("#pgPill"), alert: $("#pgAlert"), osd: $("#pgOsd"), chg: $("#pgChg"), open: $("#pgOpen") };
   const TH = { music: 214, time: 232, day: 336, cal: 262, prayer: 236, shelf: 240, phone: 330, clip: 262, note: 230, ask: 300, cap: 210, ctl: 262 };
   const TABS = [["music", "music", "Musik"], ["time", "timer", "Waktu"], ["day", "sun", "Hari"], ["cal", "cal", "Kalender"], ["prayer", "moon", "Sholat"], ["shelf", "shelf", "Shelf"], ["phone", "phone", "HP"], ["clip", "clip", "Klip"], ["note", "note", "Catatan"], ["ask", "spark", "Tanya"], ["cap", "capture", "Tangkap"], ["ctl", "ctl", "Kontrol"], ["set", "gear", "Setelan"]];
   let appMode = "normal", fsMode = false;
@@ -68,6 +68,25 @@
   pgs.alert.addEventListener("pointerleave", () => { alertTimer = setTimeout(() => mode === "alert" && toPill(), 2500); });
   pgs.alert.addEventListener("click", e => { if (e.target.closest("button")) return; if (alertGo) { const f = alertGo; alertGo = null; f(); toPill(); } else openIsl(); });
   const toast = (ico, t, sub) => notify(ico, t, sub || "", 1800, null, { quiet: true });
+  /* OSD volume/kecerahan di pulau: ikon + bar persen (transform saja). Tidak tampil saat pulau terbuka (slider di tab sudah menunjukkan nilainya). */
+  function osd(kind, pct, muted) {
+    if (S.osdOn === false || mode === "open") return; pct = clamp(Math.round(+pct || 0), 0, 100);
+    const el = $("#osd"), ik = kind === "bri" ? "sun" : muted || pct === 0 ? "mute" : "volume", oi = $("#osdI");
+    el.classList.toggle("mut", !!muted); $("#osdB").style.transform = `scaleX(${muted ? 0 : pct / 100})`; $("#osdN").textContent = muted ? "0" : pct;
+    if (osdKey !== ik) { osdKey = ik; oi.innerHTML = IC(ik, 22); oi.classList.remove("pop"); void oi.offsetWidth; oi.classList.add("pop"); }
+    if (mode !== "osd") { clearTimeout(alertTimer); clearTimeout(chgT); show("osd"); goto(300, 52); }
+    clearTimeout(osdT); osdT = setTimeout(() => { if (mode === "osd") { osdKey = ""; toPill(); } }, 1500);
+  }
+  /* animasi charger: "plug" = kabel dicolokkan, "full" = baterai penuh. Warna ikut tema/aksen (--acc). */
+  let cntRaf = 0;
+  function chargeAnim(kind, pct) {
+    if (S.chargeAnim === false || mode === "open") return; const full = kind === "full", f = $("#chgF"), p = clamp(Math.round(pct), 0, 100);
+    $("#chg").classList.toggle("full", full); $("#chgL").textContent = L(full ? "Baterai penuh" : "Mengisi daya");
+    f.style.transition = "none"; f.style.transform = "scaleX(0)"; void f.offsetWidth; f.style.transition = ""; f.style.transform = `scaleX(${p / 100})`;
+    cancelAnimationFrame(cntRaf); const t0 = performance.now(), el = $("#chgP"), step = ts => { const k = clamp((ts - t0) / 900, 0, 1); el.textContent = Math.round(p * (1 - Math.pow(1 - k, 3))) + "%"; if (k < 1) cntRaf = requestAnimationFrame(step); }; cntRaf = requestAnimationFrame(step);
+    clearTimeout(alertTimer); clearTimeout(osdT); clearTimeout(chgT); show("chg"); goto(320, 84);
+    chgT = setTimeout(() => { if (mode === "chg") toPill(); }, full ? 3800 : 3000);
+  }
 
   /* ---------- tab bar ---------- */
   $$(".pane").forEach(p => (p.style.height = TH[p.dataset.t] + "px"));
@@ -75,18 +94,24 @@
   $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.t === "set") { A.openSettings(); return; } setTab(b.dataset.t); });
 
   /* ---------- sistem: caps, volume, kecerahan, mic, kamera, baterai, rapat ---------- */
-  let sys = {}, first = true, meet = null, batWarn = 0, volHold = 0, vLoc = 0, mLoc = false, wheelAcc = 0; // volHold: sesaat setelah mengubah volume sendiri, nilai dari sistem yang basi tidak boleh menimpa UI
+  let sys = {}, first = true, lastPlug = 0, fullShown = false, osdT = 0, chgT = 0, osdKey = "", meet = null, batWarn = 0, volHold = 0, vLoc = 0, mLoc = false, wheelAcc = 0; // volHold: sesaat setelah mengubah volume sendiri, nilai dari sistem yang basi tidak boleh menimpa UI
   const MEETS = [[/^zoom$/i, /zoom meeting|zoom workplace/i, "Zoom"], [/teams/i, /meeting|rapat|\| microsoft teams/i, "Teams"], [/chrome|msedge|firefox|brave|opera/i, /meet - |google meet/i, "Meet"]];
   A.onSys(d => {
     const p = sys; if (performance.now() < volHold) d = { ...d, vol: vLoc, vmute: mLoc }; sys = d; syncVol(); if (tab === "ctl" && mode === "open") drawCtl();
     if (!first && S.osdOn !== false) {
       if (p.caps !== undefined && d.caps !== p.caps) toast("caps", L(d.caps ? "Caps Lock menyala" : "Caps Lock mati"));
-      if (p.vol !== undefined && (d.vol !== p.vol || d.vmute !== p.vmute)) toast(d.vmute ? "mute" : "volume", `${L("Volume")} ${d.vmute ? "0" : d.vol}%`);
-      if (p.bri !== undefined && d.bri !== p.bri) toast("sun", `${L("Kecerahan")} ${d.bri}%`);
+      if (p.vol !== undefined && (d.vol !== p.vol || d.vmute !== p.vmute)) osd("vol", d.vmute ? 0 : d.vol, !!d.vmute);
+      if (p.bri !== undefined && d.bri !== undefined && d.bri !== p.bri) osd("bri", d.bri);
+      if (S.chargeAnim !== false && p.ac !== undefined && d.ac !== undefined && d.bat !== undefined) {
+        if (!p.ac && d.ac && Date.now() - lastPlug > 4000) { lastPlug = Date.now(); if (d.bat >= 100) { fullShown = true; chargeAnim("full", 100); } else { fullShown = false; chargeAnim("plug", d.bat); } }
+        else if (d.ac && d.bat >= 100 && !fullShown) { fullShown = true; chargeAnim("full", 100); }
+      }
+      if (!d.ac || (d.bat !== undefined && d.bat < 100)) fullShown = false;
       if (p.micmute !== undefined && d.micmute !== p.micmute && d.micmute !== null) toast("mic", L(d.micmute ? "Mic bisu" : "Mic menyala"));
       if (S.batOn !== false && d.bat !== undefined && !d.ac) { const lv = d.bat <= 10 ? 10 : d.bat <= 20 ? 20 : 0; if (lv && batWarn !== lv) { batWarn = lv; notify("battery", `${L("Baterai lemah")} ${d.bat}%`, L("Colokkan charger"), 7000); } if (!lv) batWarn = 0; }
       if (d.ac) batWarn = 0;
     }
+    if (first) fullShown = !!d.ac && d.bat >= 100;
     first = false;
     meet = null; for (const w of d.win ? [].concat(d.win) : []) { const [n, t] = [w.split("|")[0], w.slice(w.indexOf("|") + 1)]; const m = MEETS.find(x => x[0].test(n) && x[1].test(t)); if (m) { meet = m[2]; break; } }
     pillKey = ""; renderPill(); robot();
@@ -133,7 +158,7 @@
   // gestur: scroll = volume, klik dua kali = putar/jeda
   pgs.pill.addEventListener("wheel", e => {
     e.preventDefault(); wheelAcc += e.deltaY; const n = Math.trunc(wheelAcc / 30); if (!n) return; wheelAcc -= n * 30;
-    const v = clamp((sys.vmute ? 0 : (sys.vol ?? 30)) - n * 2, 0, 100); volSet(v); if (S.osdOn !== false) toast(v === 0 ? "mute" : "volume", `${L("Volume")} ${v}%`);
+    const v = clamp((sys.vmute ? 0 : (sys.vol ?? 30)) - n * 2, 0, 100); volSet(v); osd("vol", v, v === 0);
   }, { passive: false });
   pgs.pill.addEventListener("dblclick", () => A.mediaCmd("playpause"));
 
@@ -426,16 +451,20 @@
   A.onClip(l => { clip = l; if (tab === "clip") renderClip(); });
 
   /* ---------- notifikasi Windows ---------- */
+  // ikon situs untuk notifikasi web (satu ikon per situs, bukan ikon/huruf browser)
+  const WCOL = { WhatsApp: "#25d366", Telegram: "#2aabee", Messenger: "#0a7cff", Facebook: "#1877f2", Instagram: "#e1306c", Discord: "#5865f2", Gmail: "#ea4335", Outlook: "#0a64ad", Slack: "#611f69", Teams: "#5059c9", X: "#111111", Kalender: "#4285f4" };
+  const webIco = name => { const c = WCOL[name] || "#6b6bff", g = name === "WhatsApp" ? '<path d="M32 13a19 19 0 0 0-16.4 28.6L13 51l9.7-2.5A19 19 0 1 0 32 13z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><path d="M25.5 24c-1 2-.6 5 2.4 8.6s6 4.6 8 4.2c1.3-.3 2.4-1.5 2.4-2.6l-3.6-1.8-1.7 1.6c-1.6-.7-3.7-2.7-4.6-4.4l1.4-1.6-1.5-3.8c-1 0-2.6.4-2.8 1.8z" fill="#fff"/>' : `<text x="32" y="43" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="700" font-size="34" fill="#fff">${esc(name.charAt(0).toUpperCase())}</text>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="${c}"/>${g}</svg>`); };
   A.onNotif(n => {
     if (focusMode || S.notifOn === false) return;
     const all = `${n.title}\n${n.body}`, otp = /(?:kode|code|otp|verifikasi|verification|pin|passcode)\D{0,30}(\d{4,8})|(\d{4,8})\D{0,30}(?:adalah kode|is your|kode)/i.exec(all), code = otp && (otp[1] || otp[2]);
     const ico = (n.app || "?").trim().charAt(0).toUpperCase(), pv = S.notifPriv || "full", app = String(n.app || "").replace(/desktop$/i, "");
-    const go = n.appId && S.notifOpen !== false ? () => A.notifOpen(n.appId, n.app) : null, btn = n.appId ? { t: L("Buka"), f: () => { A.notifOpen(n.appId, n.app); toPill(); } } : null;
+    const go = n.appId && S.notifOpen !== false ? () => A.notifOpen(n.appId, n.app, n.web) : null, btn = n.appId ? { t: L("Buka"), f: () => { A.notifOpen(n.appId, n.app, n.web); toPill(); } } : null;
     if (code && S.otpOn !== false && pv === "full") notify("mail", `${L("Kode")} ${code}`, `${n.app} · ${n.title}`, 12000, { t: L("Salin"), f: () => { A.clipCopy(code); toPill(); } });
     else {
       const title = pv === "app" ? app : n.title || app, sub = pv === "full" ? `${app}${n.body ? " · " + n.body : ""}` : pv === "sender" ? `${app} · ${L("Pesan baru")}` : L("Notifikasi baru");
-      notify(ico, title, sub, 7000, btn, { expand: pv === "full", go });
-      if (n.appId) A.appIcon(n.appId).then(u => { if (u && $("#alT").textContent === title) setIco(u); }).catch(() => {});
+      notify(n.web ? webIco(n.web.name) : ico, title, sub, 7000, btn, { expand: pv === "full", go });
+      if (n.appId && !n.web) A.appIcon(n.appId).then(u => { if (u && $("#alT").textContent === title) setIco(u); }).catch(() => {});
     }
   });
   A.onBt(d => S.notifOn !== false && notify("headphones", `${d.name} ${L("tersambung")}`, `${L("Baterai")} ${d.battery}%`, 5000));

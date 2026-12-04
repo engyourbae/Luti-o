@@ -1,8 +1,8 @@
-# Luti'o v1.1.1 — Patch Tahap 1 + 2 (dari 3)
+# Luti'o v1.1.1 — Patch Tahap 1 + 2 + 3 (final)
 
 ## Cara pasang
 1. Tutup Luti'o (ikon tray → Keluar).
-2. Ekstrak `Luti-o-patch.zip` (Tahap 1), lalu `Luti-o-patch-tahap2.zip` ke folder proyek `Luti-o-main`, pilih **Timpa semua** (struktur folder sama).
+2. Ekstrak `Luti-o-patch-tahap3.zip` ke folder proyek `Luti-o-main`, pilih **Timpa semua** (struktur folder sama). Zip ini sudah berdasar proyek yang memuat Tahap 1 dan 2; bila folder Anda belum memuatnya, timpakan dulu `Luti-o-patch.zip` dan `Luti-o-patch-tahap2.zip`.
 3. Jalankan `npm start` untuk mencoba, atau `npm run dist` untuk membuat installer.
 4. Sekali saja: Pengaturan → Dock → geser **Tinggi ruang yang disisihkan** sedikit, supaya ruang kerja diterapkan ulang.
 
@@ -32,5 +32,15 @@
 - Volume: geser slider di tab Musik dan Kontrol, scroll di kapsul, tombol keras laptop: angka dan suara harus ikut seketika. Jika masih tidak berpengaruh, kirim isi `aud.log`.
 - Saturasi: geser ke 40, tutup dan buka lagi tab Kontrol: slider harus tetap 40 dan layar sesuai. Kembalikan ke 100: warna layar normal. Mulai ulang Luti'o: nilai tetap.
 
-## Belum dikerjakan (Tahap 3)
-OSD volume/kecerahan di pulau + sembunyikan OSD Windows (#9), animasi charger (#10), notifikasi WhatsApp Web (#11).
+## Catatan perubahan (Tahap 3: OSD, charger, WhatsApp Web)
+- **#9 Volume/kecerahan di pulau**: tombol keras (dan slider/scroll) kini menampilkan ikon + bar persen + angka di pulau (volume, mute, kecerahan), bukan toast teks. Bar hanya `transform`, ukuran tetap 300x52. Kecerahan dibaca tiap ~0,75 dtk oleh proses audio (`aud.ps1`), sebelumnya hanya tiap 4-20 dtk, jadi OSD kecerahan tidak lagi tertunda. Tidak tampil saat pulau sedang terbuka (slider tab sudah menunjukkan nilainya).
+- **#9 Sembunyikan OSD Windows** (Pengaturan → Rapat & Notifikasi → "Sembunyikan OSD volume/kecerahan Windows", default nyala; hanya aktif bila "Tanda Caps Lock, volume, kecerahan" menyala): skrip `osd.ps1` memindai ~25x/dtk jendela host OSD (`NativeHWNDHost` Win10, `XamlExplorerHostIslandWindow` Win11) yang terlihat, tanpa judul, kecil, dan tidak ter-cloak, lalu menyembunyikannya. Skrip berhenti sendiri bila Luti'o ditutup/crash (cek induk tiap ~1 dtk); tidak ada pengaturan sistem yang diubah, jadi OSD Windows kembali sendiri.
+  - **Batasan**: ini penyembunyian jendela, bukan API resmi; Windows tidak menyediakan cara resmi. Bergantung versi/build Windows 11 dan bisa gagal; OSD bisa berkedip sekejap (<~40 ms) sebelum disembunyikan. Pencocokan kelas jendela belum bisa diuji di server. Tiap kali ada yang disembunyikan, ditulis ke `osd.log` di folder data Luti'o.
+- **#10 Animasi charger** (Pengaturan → Rapat & Notifikasi → "Animasi saat charger dicolokkan", `chargeAnim`): saat kabel dicolokkan (ac false→true) dan saat penuh (bat ≥ 100 dengan ac), pulau menampilkan baterai yang terisi, petir, persen (menghitung naik), cincin gelombang, cahaya, dan percikan, berwarna `--acc` tema. Hanya `transform`/`opacity`. Status charger dan persen dibaca tiap 150 ms lewat `GetSystemPowerStatus` di `aud.ps1` (sebelumnya tiap 15-30 dtk), dan nilai basi dari poll diabaikan. Tidak diulang untuk kedip kabel (<4 dtk) atau selama tetap penuh, dan tidak dimainkan saat Luti'o baru dimulai.
+- **#11 Notifikasi WhatsApp Web (Chrome/Edge/Brave, dll)**: `lib/notif.js` kini membaca teks `attribution` dan atribut `launch` untuk menemukan situsnya; appId browser dipetakan (Chrome, Edge, Brave, Opera, Vivaldi, Firefox). Notifikasi tampil bernama situs (WhatsApp, Telegram, Gmail, dll) dengan ikon situs sendiri, nama situs tidak lagi ikut di isi pesan, dan dock ikut memantul untuk browser dan aplikasi pinned dengan nama itu. Klik/tombol Buka sekarang memfokuskan jendela browser yang judulnya memuat "WhatsApp"; bila tab itu bukan tab aktif, tab dipilih lewat UI Automation lalu jendelanya difokuskan; bila tidak ada, situs dibuka di browser bawaan. Tidak lagi membuka Menu Mulai (sebelumnya AUMID "Chrome" dipakai untuk shell:AppsFolder; kini hanya dipakai bila AUMID valid berisi "!").
+
+## Yang perlu dicoba sendiri (Tahap 3)
+- Tekan tombol volume dan kecerahan laptop: bar di pulau harus muncul, OSD Windows tidak. Bila OSD Windows tetap muncul, matikan opsinya dan kirim isi `osd.log` (atau katakan versi Windows Anda).
+- Colokkan charger: animasi + persen. Coba baterai 100% dengan charger. Jika laptop memakai batas pengisian (mis. 80%), "penuh" tidak pernah tercapai, jadi animasi penuh tidak muncul.
+- Kirim pesan WhatsApp Web ke diri sendiri (Chrome, lalu Edge/Brave): harus muncul di pulau berlabel WhatsApp; klik harus membuka tab WhatsApp, termasuk saat tab lain sedang aktif. Bila tidak muncul sama sekali, cek notifikasi browser (Chrome: pakai notifikasi sistem Windows) dan mode Fokus/Jangan Ganggu.
+- Bila UI Automation tidak menemukan tab (browser baru dibuka, aksesibilitas Chromium belum aktif), klik kedua biasanya berhasil.
