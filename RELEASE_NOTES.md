@@ -1,3 +1,21 @@
+## Luti'o v1.2.1
+
+### Diperbaiki
+- **Pil kecerahan/volume Windows tampil ganda** (muncul di bawah, di samping OSD Luti'o di atas): host OSD Windows ternyata berukuran 628x461, lebih besar dari kapsul yang tampak, sehingga selalu dibuang filter ukuran penyembunyi OSD (tinggi maks. 400). Kini jendela host OSD (`NativeHWNDHost` / `XamlExplorerHostIslandWindow`) milik `explorer` yang berada di tengah-bawah layar disembunyikan sampai ukuran 1400x700. Quick Settings dan Notification Center (di kanan) tidak terpengaruh.
+- Jendela kecil berjudul di tengah-bawah milik proses shell Windows (`explorer`, `ShellExperienceHost`, `ShellHost`, `StartMenuExperienceHost`, `SearchHost`, `SystemSettings`) kini ikut disembunyikan; jendela File Explorer biasa dikecualikan. Jendela aplikasi pengguna tidak disentuh.
+- Pemindaian dipercepat menjadi 12 ms selama 1,5 dtk setelah OSD terdeteksi, sehingga pil tidak sempat berkedip.
+
+### Diagnosis
+- `osd.log` kini mencatat semua jendela yang dilewati (kelas, proses, judul, ukuran, posisi; maks. 80 baris tanpa duplikat) dan jendela besar di tengah-bawah yang mungkin OSD (`kandidat-besar`). Bila pil Windows masih muncul, kirim isi `osd.log`.
+
+## Luti'o v1.2.0
+
+### Baru
+- Animasi kapsul/notch mulus (pegas critically-damped, ukuran dibulatkan ke piksel perangkat, render tab ditunda 24 ms).
+- Alas dock/taskbar berwarna sesuai tema, selebar layar.
+- Mata hidup: kedipan nyata dari tengah dengan interval acak, ekspresi acak (lihat kiri/kanan, berpikir, senyum, senang, marah, lelah/menguap, terkejut) untuk robot dan mata mode mini.
+- Opsi "Mata mengikuti kursor" (Pengaturan, default hidup).
+
 ## Luti'o v1.1.10
 
 ### Diperbaiki
