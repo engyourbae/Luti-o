@@ -2,7 +2,7 @@
 
 Luti'o adalah pulau kecil di atas layar Windows (gaya Dynamic Island) dengan dock, lirik musik, OSD kecerahan/volume, notifikasi, dan robot beranimasi yang matanya hidup.
 
-**Versi saat ini: 1.3.0** — kedipan mata mulus (kelopak turun-naik ke tengah) dan penyembunyi OSD Windows 11 yang menarget overlay layar penuh `explorer`. Rincian: [RELEASE_NOTES.md](RELEASE_NOTES.md).
+**Versi saat ini: 1.3.1** — penyembunyi OSD Windows 11 kini menyembunyikan overlay terus-menerus; kedipan mata mulus (kelopak turun-naik ke tengah) dan penyembunyi OSD Windows 11 yang menarget overlay layar penuh `explorer`. Rincian: [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Situs resmi
 Situs statis (HTML/CSS/JS tanpa build). Taruh di GitHub Pages atau hosting statis mana pun.
