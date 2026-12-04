@@ -3,8 +3,8 @@
 [hidden]{display:none!important}
 html,body{background:transparent;overflow:hidden;font:14px/1.3 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:var(--fg);user-select:none}
 #isl{position:absolute;top:6px;left:50%;translate:-50% 0;transform-origin:50% 0;zoom:var(--z);width:170px;height:36px;background:var(--isl);border-radius:18px;
-  box-shadow:0 12px 28px -14px rgba(0,0,0,.65),0 0 0 1px var(--s1);will-change:width,height;transition:opacity .35s var(--ease),scale .45s var(--ease),background .4s}
-#clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+  box-shadow:0 12px 28px -14px rgba(0,0,0,.65),0 0 0 1px var(--s1);contain:layout style;transition:opacity .35s var(--ease),scale .45s var(--ease),background .4s}
+#clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit;isolation:isolate}
 body.pos-left #isl{left:8px;translate:none;transform-origin:0 0}
 body.pos-right #isl{left:auto;right:8px;translate:none;transform-origin:100% 0}
 body.gone #isl{opacity:0;scale:.6;pointer-events:none}
@@ -19,7 +19,8 @@ body.notch.pos-left .ear.l,body.notch.pos-right .ear.r{display:none}
 #bgimg{position:absolute;inset:0;opacity:0;transition:opacity .5s;pointer-events:none;background-size:cover}
 body.bg #bgimg{opacity:.55}body.bg.on-pill #bgimg{opacity:.3}
 /* Anti-Glitter: halaman hanya memudar (opacity), tanpa scale/blur/will-change pada teks; halaman keluar langsung disembunyikan agar tidak tumpang dengan yang masuk */
-.pg{position:absolute;left:50%;top:0;translate:-50% 0;width:max-content;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s linear,visibility 0s .14s}
+.pg{position:absolute;left:50%;top:0;translate:-50% 0;width:max-content;opacity:0;visibility:hidden;pointer-events:none;will-change:opacity;backface-visibility:hidden;transition:opacity .14s linear,visibility 0s .14s}
+/* v1.2.0: isi tiap halaman berukuran tetap & berada di lapisan sendiri; saat pulau membesar/mengecil hanya jendela potongnya (clip) yang berubah, isi tidak ikut dilayout/digambar ulang */
 body.pos-left .pg{left:0;translate:none}body.pos-right .pg{left:auto;right:0;translate:none}
 .pg.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .22s linear .08s,visibility 0s}
 #pgPill{width:var(--pw,170px);height:var(--ph,36px)}

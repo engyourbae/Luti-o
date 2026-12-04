@@ -11,13 +11,18 @@
   const today = () => new Date().toDateString(), isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
   /* ---------- pegas ---------- */
-  class Spr { constructor(x, k = 240, d = 21) { this.x = this.t = x; this.v = 0; this.k = k; this.d = d; }
-    step(dt) { const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; for (let i = 0; i < n; i++) { const p0 = this.x - this.t; this.v += (-this.k * p0 - this.d * this.v) * h; this.x += this.v * h; if (p0 * (this.x - this.t) < 0) { this.x = this.t; this.v = 0; } } return Math.abs(this.v) > .6 || Math.abs(this.x - this.t) > .25; } }
-  const isl = $("#isl"), sw = new Spr(170, 300, 35), sh = new Spr(36, 300, 35), sr = new Spr(18, 300, 35); let raf = 0, last = 0;
+  // v1.2.0: pegas "critically damped" bentuk tertutup (tanpa integrasi numerik): tidak pernah overshoot, tidak ada langkah mundur/snap mendadak, kecepatan tetap kontinu saat target berganti di tengah animasi.
+  class Spr { constructor(x, w = 16) { this.x = this.t = x; this.v = 0; this.w = w; }
+    step(dt) { if (dt > 0) { const w = this.w, d = this.x - this.t, e = Math.exp(-w * dt), b = this.v + w * d; this.x = this.t + (d + b * dt) * e; this.v = (this.v - w * b * dt) * e; }
+      if (Math.abs(this.v) > .04 || Math.abs(this.x - this.t) > .04) return true; this.x = this.t; this.v = 0; return false; } }
+  const isl = $("#isl"), sw = new Spr(170), sh = new Spr(36), sr = new Spr(18); let raf = 0, last = 0;
   const radii = () => { const r = sr.x, t = S.shape === "notch" ? 0 : r; return `${t}px ${t}px ${r}px ${r}px`; };
-  const tick = ts => { const dt = Math.min(.04, (ts - last) / 1000); last = ts; const a = [sw, sh, sr].map(s => s.step(dt)).some(Boolean); if (!a) [sw, sh, sr].forEach(s => { s.x = s.t; s.v = 0; });
-    isl.style.width = Math.max(sw.x, 8) + "px"; isl.style.height = Math.max(sh.x, 8) + "px"; isl.style.borderRadius = radii(); report(); raf = a ? requestAnimationFrame(tick) : 0; };
-  const goto = (w, h) => { if (mode === "pill") { pgs.pill.style.setProperty("--pw", w + "px"); pgs.pill.style.setProperty("--ph", h + "px"); } sw.t = w; sh.t = h; sr.t = Math.min(h / 2, 26); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  // ukuran pulau dibulatkan ke kelipatan 2 piksel PERANGKAT: tengah pulau selalu jatuh di piksel bulat, jadi isi (teks/ikon) tidak bergeser 0,5 px tiap frame (sumber "goyang")
+  const snap = v => { const q = 2 / Math.max(.5, (window.devicePixelRatio || 1) * zoom()); return Math.round(v / q) * q; };
+  const tick = ts => { const dt = last ? Math.min(.034, Math.max(0, (ts - last) / 1000)) : 0; last = ts; const a = [sw, sh, sr].map(s => s.step(dt)).some(Boolean);
+    isl.style.width = snap(Math.max(sw.x, 8)) + "px"; isl.style.height = snap(Math.max(sh.x, 8)) + "px"; isl.style.borderRadius = radii(); report(); if (a) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; } };
+  // lebar halaman kapsul digenapkan supaya tengahnya bulat (translate -50% tidak jatuh di setengah piksel)
+  const goto = (w, h) => { if (mode === "pill") { pgs.pill.style.setProperty("--pw", Math.ceil(w / 2) * 2 + "px"); pgs.pill.style.setProperty("--ph", Math.ceil(h / 2) * 2 + "px"); } sw.t = w; sh.t = h; sr.t = Math.min(h / 2, 26); if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
   const zoom = () => (S.sizeEff || S.size || 100) / 100;
   /* laporkan kotak pulau ke proses utama: jendela transparan tembus klik, hanya kotak ini yang menangkap mouse */
   let lastR = "";
@@ -37,12 +42,15 @@
     clearTimeout(closeTimer); clearTimeout(shrinkTimer); clearTimeout(alertTimer);
     if (t) tab = t; show("open"); setTab(tab);
   }
+  let tabWork = 0;
   function setTab(t) {
     tab = t; $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
     $$(".pane").forEach(p => p.classList.toggle("on", p.dataset.t === t));
     goto(560, 44 + (t === "music" ? musicH() : TH[t]));
-    if (t === "cal") { cSel = new Date(); cView = new Date(cSel.getFullYear(), cSel.getMonth(), 1); renderCalTab(); } if (t === "ctl") loadCtl(); if (t === "note") renderNotes(); if (t === "phone") loadGal();
-    if (t === "clip") renderClip(); if (t === "shelf") renderShelf(); if (t === "prayer") renderPrayer(); if (t === "day") renderDay();
+    // v1.2.0: render isi tab ditunda satu frame setelah animasi ukuran dimulai; kerja DOM berat di frame pertama membuat pegas tersendat
+    clearTimeout(tabWork); tabWork = setTimeout(() => { if (tab !== t) return;
+      if (t === "cal") { cSel = new Date(); cView = new Date(cSel.getFullYear(), cSel.getMonth(), 1); renderCalTab(); } if (t === "ctl") loadCtl(); if (t === "note") renderNotes(); if (t === "phone") loadGal();
+      if (t === "clip") renderClip(); if (t === "shelf") renderShelf(); if (t === "prayer") renderPrayer(); if (t === "day") renderDay(); }, 24);
     if (t === "ask") setTimeout(() => { A.focus(); $("#aIn").focus(); }, 350);
   }
   const pinned = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "") && isl.contains(document.activeElement);

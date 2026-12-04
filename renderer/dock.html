@@ -3,6 +3,10 @@
 <style>
 :root{--isl:#0c0b0a;--acc:#f5e9d7;--fg:#fff;--on:#111;--mu:rgba(255,255,255,.6);--s1:rgba(255,255,255,.09);--s2:rgba(255,255,255,.16)}
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;font:13px "Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:var(--fg)}
+/* alas: menutup ruang kosong yang disisihkan di atas taskbar; warna = warna tema (gelap/terang), tanpa garis pembatas */
+#base{position:absolute;left:0;right:0;bottom:0;height:var(--rs,84px);background:var(--isl);pointer-events:none;opacity:0;transition:background .4s,opacity .3s}
+body.rsv #base{opacity:1}
+body.rsv #dock{background:color-mix(in srgb,var(--isl) 84%,var(--fg) 16%);backdrop-filter:none;border-color:var(--s1)}
 #dock{position:absolute;left:50%;bottom:var(--db,6px);transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px;padding:9px 13px;border-radius:24px;background:color-mix(in srgb,var(--isl) 78%,transparent);backdrop-filter:blur(18px) saturate(1.3);border:1px solid var(--s2);box-shadow:0 14px 34px -10px rgba(0,0,0,.6);transition:background .4s}
 .ic{position:relative;flex:none;display:grid;place-items:center;cursor:pointer;will-change:width,height}
 .ic img{width:100%;height:100%;object-fit:contain;pointer-events:none}
@@ -29,4 +33,4 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-selec
 .r .ri{width:28px;height:28px;flex:none;border-radius:7px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;overflow:hidden}.r .ri img{width:100%;height:100%;object-fit:contain}
 .r span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r button{border:0;background:var(--s1);color:var(--fg);border-radius:8px;padding:3px 8px;font:inherit;font-size:11.5px;cursor:pointer;opacity:0}.r:hover button,.r.sel button{opacity:1}
 .hint{padding:8px;color:var(--mu);font-size:12px}
-</style></head><body><div id="pv"></div><div id="sp"><input id="q" placeholder="Cari aplikasi…" autocomplete="off" spellcheck="false"><div id="rs"></div></div><div id="dock"></div><script src="themes.js"></script><script src="dock.js"></script></body></html>
+</style></head><body><div id="pv"></div><div id="sp"><input id="q" placeholder="Cari aplikasi…" autocomplete="off" spellcheck="false"><div id="rs"></div></div><div id="base"></div><div id="dock"></div><script src="themes.js"></script><script src="dock.js"></script></body></html>

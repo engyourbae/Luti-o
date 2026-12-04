@@ -77,7 +77,7 @@
   // dock menempel di tepi bawah layar bila taskbar disembunyikan (--db 0), selain itu 6px di atas taskbar.
   // topPad = tinggi zona sambutan di atas dock: dibatasi pada celah antara dock dan batas ruang kerja (reservePx), supaya zona ini tidak menangkap klik di konten aplikasi
   const theme = s => { if (window.LTHEMES) LTHEMES.apply(s, document.documentElement); if (!s) return;
-    const db = s.hideTaskbar ? 0 : 6, res = Math.max(72, Math.min(240, +s.reservePx || 84)); document.documentElement.style.setProperty("--db", db + "px");
+    const db = s.hideTaskbar ? 0 : 6, res = Math.max(72, Math.min(240, +s.reservePx || 84)); document.documentElement.style.setProperty("--db", db + "px"); document.documentElement.style.setProperty("--rs", res + "px"); document.body.classList.toggle("rsv", s.dockReserve !== false);
     topPad = s.dockReserve !== false ? Math.max(6, Math.min(40, res - 60 - db)) : 24; };
   D.onSettings(theme); D.get().then(theme).catch(() => {}); D.onList(() => D.list().then(render));
   D.ignore(true); D.list().then(render);

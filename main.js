@@ -68,8 +68,9 @@ function placeDock() {
   if (!dockWin || dockWin.isDestroyed()) return; const d = display(), prim = screen.getPrimaryDisplay(), hide = !!S.hideTaskbar;
   // taskbar tampil: dasar = tepi bawah ruang kerja ASLI (baseWork, sebelum disisihkan); taskbar disembunyikan: tepi bawah layar
   const wa = !hide && baseWork && d.id === prim.id ? baseWork : d.workArea, bottom = hide ? d.bounds.y + d.bounds.height : wa.y + wa.height;
-  dockW = Math.min(1400, Math.max(560, d.bounds.width - 40));
-  dockWin.setBounds({ x: Math.round(d.bounds.x + (d.bounds.width - dockW) / 2), y: bottom - dockH, width: dockW, height: dockH });
+  // v1.2.0: jendela dock selebar layar supaya alas berwarna (#base di dock.html) bisa menutup seluruh ruang kosong yang disisihkan di atas taskbar; isinya tetap tembus klik di luar ikon
+  dockW = Math.max(560, d.bounds.width);
+  dockWin.setBounds({ x: d.bounds.x, y: bottom - dockH, width: dockW, height: dockH });
 }
 // ms = tunda; holdUntil menahan sampai taskbar selesai disembunyikan/ditampilkan (Explorer menghitung ulang ruang kerja)
 function syncReserve(ms = 250) { clearTimeout(resTimer); resTimer = setTimeout(applyReserve, Math.max(ms, holdUntil - Date.now())); }
