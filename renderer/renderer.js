@@ -126,12 +126,49 @@
     meet = null; for (const w of d.win ? [].concat(d.win) : []) { const [n, t] = [w.split("|")[0], w.slice(w.indexOf("|") + 1)]; const m = MEETS.find(x => x[0].test(n) && x[1].test(t)); if (m) { meet = m[2]; break; } }
     pillKey = ""; renderPill(); robot();
   });
+  /* ---------- mata hidup (v1.2.0 bagian 2) ----------
+     Satu mesin untuk robot (#rb) dan mata mode mini (#miniEyes). Status = atribut data-ex / data-bl / data-slow (CSS di style.css; hanya transform/opacity).
+     Eyes.set(nama) memaksa ekspresi; Eyes.lock(true) = kondisi tetap (rec/angry/hot/sleepy/musik ms-*) mengalahkan ekspresi acak.
+     Eyes.gaze(x,y) / Eyes.follow(on) disiapkan untuk Bagian 3 (mata mengikuti kursor). */
+  const Eyes = (() => {
+    const EX = [["neutral", 36], ["lookl", 11], ["lookr", 11], ["think", 7], ["smile", 12], ["happy", 8], ["angry", 3], ["tired", 6], ["surprised", 6]]; // bobot: diam paling sering
+    const HOLD = { lookl: [900, 1800], lookr: [900, 1800], think: [1500, 2600], smile: [2500, 4500], happy: [1800, 3200], angry: [1400, 2400], tired: [3200, 5500], surprised: [900, 1400] };
+    const rnd = (a, b) => a + Math.random() * (b - a), els = () => [$("#rb"), $("#miniEyes")].filter(Boolean);
+    let cur = "neutral", locked = false, folw = false, tEx = 0, tBl = 0;
+    const attr = (k, v) => els().forEach(e => e.setAttribute(k, v));
+    const paint = n => { cur = n; attr("data-ex", locked ? "" : n); attr("data-slow", !locked && (n === "tired" || n === "yawn") ? "1" : "0"); };
+    const pick = () => { let r = Math.random() * EX.reduce((a, x) => a + x[1], 0); for (const [n, w] of EX) { if ((r -= w) < 0) return n; } return "neutral"; };
+    const next = () => { clearTimeout(tEx); tEx = setTimeout(rand, rnd(2500, 8000)); };
+    const run = (steps, i = 0) => { clearTimeout(tEx); if (locked) return; if (i >= steps.length) { paint("neutral"); return next(); } paint(steps[i][0]); tEx = setTimeout(() => run(steps, i + 1), steps[i][1]); };
+    const hold = n => rnd(...HOLD[n]);
+    function seq(n) {
+      if (n === "lookl" || n === "lookr") { const o = n === "lookl" ? "lookr" : "lookl"; return Math.random() < .4 ? [[n, hold(n)], [o, hold(o)]] : [[n, hold(n)]]; } // kadang kiri lalu kanan
+      if (n === "tired") return Math.random() < .45 ? [[n, hold(n) * .6], ["yawn", 1100], [n, 900]] : [[n, hold(n)]];                              // sesekali menguap
+      return [[n, hold(n)]];
+    }
+    function rand() { if (locked || document.hidden) return next(); let n = pick(); if (folw && (n === "lookl" || n === "lookr" || n === "think")) n = "neutral"; if (n === "neutral") return next(); run(seq(n)); }
+    const canBlink = () => { const r = $("#rb"); return !document.hidden && cur !== "happy" && cur !== "yawn" && !(r && r.matches(".sleepy,.ms-happy,.ms-eq")); };
+    function blink() { if (!canBlink()) return; const slow = cur === "tired"; attr("data-bl", "1"); setTimeout(() => attr("data-bl", "0"), slow ? 190 : 65); }
+    function loopBlink() { // interval acak (bukan keyframe tetap); kadang kedip ganda
+      const slow = cur === "tired"; clearTimeout(tBl);
+      tBl = setTimeout(() => { blink(); if (cur !== "tired" && Math.random() < .16) setTimeout(blink, 230); loopBlink(); }, slow ? rnd(3500, 8000) : rnd(2000, 6000));
+    }
+    return {
+      start() { paint("neutral"); attr("data-bl", "0"); next(); loopBlink(); },
+      set(n, ms) { clearTimeout(tEx); if (locked) return; run(ms ? [[n, ms]] : [[n, HOLD[n] ? hold(n) : 2000]]); },
+      lock(on) { on = !!on; if (on === locked) return; locked = on; clearTimeout(tEx); if (on) paint("neutral"); else { paint("neutral"); next(); } },
+      follow(on) { folw = !!on; },
+      gaze(x, y) { els().forEach(e => { e.style.setProperty("--fx", x + "px"); e.style.setProperty("--fy", y + "px"); }); },
+      get cur() { return cur; }
+    };
+  })();
   const MSTY = ["dance", "eq", "phones", "happy", "pulse"], hsh = t => { let h = 0; for (const c of String(t || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
   function robot() {
     const rb = $("#rb"), mini = $("#miniEyes"), h = new Date().getHours(); let m = "", ms = "";
     if (rec) m = "rec"; else if (sys.bat !== undefined && sys.bat < 20 && !sys.ac) m = "angry"; else if ((sys.cpu || 0) > 85) m = "hot"; else if (media.playing) m = "music"; else if (h < 5) m = "sleepy";
     if (m === "music") { const st = S.robotMusic || "auto"; const v = st === "auto" ? MSTY[hsh(media.title) % MSTY.length] : st === "off" ? "" : st; if (v) ms = " ms-" + v; }
     rb.className = "rb " + m + ms + (S.pillMode === "robot" ? " big" : ""); mini.className = "meyes " + m + ms;
+    Eyes.lock(!!m && !(m === "music" && !ms)); // kondisi tetap mengalahkan ekspresi acak (musik tanpa gaya ms-* tidak mengunci)
   }
 
   /* ---------- pill ---------- */
@@ -575,6 +612,6 @@
   (async () => {
     S = await A.get(); lang = S.lang || "id"; loadIcons(); $("#mPlay").innerHTML = IC("play", 18); drawOff();
     shelf = S.shelf || []; A.shelfSet(shelf); clip = await A.clipGet(); applyStyle(); eyeReset(); waterReset(); tPre(); tDraw(); loadWx(); loadHol(); loadCal(); setInterval(loadWx, 15 * 60000);
-    if (lang !== "id") applyLang(); setIdle("nomedia"); fitLyr(); renderPill(); goto(pw(), ph()); show("pill"); report();
+    if (lang !== "id") applyLang(); setIdle("nomedia"); fitLyr(); renderPill(); goto(pw(), ph()); show("pill"); report(); Eyes.start();
   })();
 })();

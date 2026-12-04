@@ -1,8 +1,8 @@
 # Luti'O v1.2.0 — dikerjakan dalam 3 bagian
 
-## STATUS: Bagian 1 dari 3 SELESAI
+## STATUS: Bagian 1 dan 2 dari 3 SELESAI
 - [x] Bagian 1: animasi kapsul/notch mulus tanpa glitch + alas dock berwarna sesuai tema
-- [ ] Bagian 2: kedipan mata atas+bawah menuju tengah + mesin ekspresi (kiri/kanan, senang, marah, diam, lelah, senyum, dll.)
+- [x] Bagian 2: kedipan mata atas+bawah menuju tengah + mesin ekspresi (kiri/kanan, senang, marah, diam, lelah, senyum, terkejut, berpikir, menguap)
 - [ ] Bagian 3: tombol ON/OFF "Mata mengikuti kursor" (Pengaturan) + sambungan i18n + integrasi mata mini/robot
 
 ## Bagian 1 — yang diubah
@@ -23,3 +23,17 @@ File berubah (Bagian 1): main.js, package.json, renderer/renderer.js, renderer/s
 
 Teruji di sini (Chromium headless): tidak ada galat konsol; lebar pulau turun/naik monoton tanpa overshoot, ukuran genap; posisi tengah konstan pada DPR 1 dan 1,25; alas dock tampil benar pada tema gelap (Luti'O) dan terang (Putih).
 Belum teruji (tidak ada Windows/Electron di sini): kehalusan pada layar 120 Hz sesungguhnya dan penempatan alas di atas taskbar Windows. Bila alas menutupi tombol bawah aplikasi, kecilkan "Tinggi ruang yang disisihkan" atau matikan "Dock menggantikan taskbar".
+
+## Bagian 2 — yang diubah (mata hidup)
+Satu modul `Eyes` di `renderer/renderer.js` menggerakkan DUA kumpulan mata sekaligus: robot `#rb` (kapsul) dan `#miniEyes` (mode mini). Status dikirim lewat atribut `data-ex` / `data-bl` / `data-slow` (tidak tertimpa `className` milik `robot()`), gaya ada di `renderer/style.css`.
+
+1. Kedipan realistis: kedipan = `scale: 1 .08` dari TENGAH (kelopak atas dan bawah bertemu di tengah), menutup ~65 ms lalu membuka ~100 ms (total ~160 ms). Interval ACAK 2-6 dtk diatur JS (`setTimeout`, bukan keyframe tetap); 16% kemungkinan kedip ganda. Keyframe lama `blinkE/blinkM/blinkM2/lookM` (kedip dari bawah ke atas) dihapus.
+2. Ekspresi (bobot acak; diam/netral paling sering, 36%): netral, lihat kiri, lihat kanan (40% berlanjut kiri-kanan), berpikir (melirik atas-samping), senyum (mata menyipit, bawah naik), senang (mata melengkung ^ ^), marah (alis miring + merah), lelah (setengah tertutup, kedip lambat ~190 ms, 45% menguap: mata terpejam + badan robot sedikit membesar), terkejut (mata membesar). Tiap ekspresi bertahan 0,9-5,5 dtk lalu kembali netral; jeda antar ekspresi 2,5-8 dtk.
+3. Prioritas: kondisi `rec`, `angry` (baterai <20%), `hot` (CPU >85%), `sleepy` (jam <05) dan musik bergaya `ms-*` MENGUNCI ekspresi acak (`Eyes.lock`). Musik dengan gaya "off" tidak mengunci. Tidak berkedip saat `sleepy`, `ms-happy`, `ms-eq` dan saat ^ ^/menguap.
+4. Semua gerak hanya `transform`, `scale`, `opacity` (+ warna); tidak ada animasi layout. `Spr`, `snap`, `goto` tidak disentuh. Alis marah dan lengkung ^ memakai pseudo-elemen `i::after` / `i::before`.
+5. API yang sudah disiapkan untuk Bagian 3: `Eyes.set(nama, ms)`, `Eyes.lock(bool)`, `Eyes.follow(bool)` (bila true, acak lihat kiri/kanan/berpikir dilewati), `Eyes.gaze(x, y)` (menggeser pupil lewat variabel CSS `--fx/--fy`, sudah ikut dalam `transform`).
+
+File berubah (Bagian 2): renderer/renderer.js, renderer/style.css, PERBAIKAN_v1.2.0.md, LANJUTKAN_BAGIAN_3.md.
+
+Teruji di sini: `node --check` semua JS lolos; Playwright dengan jam palsu 15 menit: 0 galat konsol, ~245 kedipan (interval minimum 2 dtk, ~16% ganda), seluruh 9 ekspresi + menguap muncul sesuai bobot; tangkapan layar tiap ekspresi pada robot dan mata mini benar; `hot` dan `music ms-pulse` mengunci (0 ekspresi acak selama 5 menit simulasi) dan ekspresi acak kembali setelah dilepas.
+Belum teruji: tampilan nyata di Electron/Windows (hanya Chromium headless).

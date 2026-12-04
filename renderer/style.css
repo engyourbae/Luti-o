@@ -38,29 +38,23 @@ body.pos-left .pg{left:0;translate:none}body.pos-right .pg{left:auto;right:0;tra
 /* mode kecil (Word, Excel, dll): pulau mengecil, tapi matanya tetap hidup */
 .meyes{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:7px;opacity:0;pointer-events:none;transition:opacity .3s}
 body.mini .meyes{opacity:1}body.mini .pill{opacity:0}
-.meyes i{display:block;width:5px;height:9px;border-radius:3px;background:var(--eye);box-shadow:0 0 6px var(--eye);animation:blinkM 5.2s infinite,lookM 8s infinite ease-in-out;transition:height .3s,background .4s}
-.meyes i:nth-child(2){animation:blinkM2 9s infinite,lookM 8s infinite ease-in-out}
-@keyframes blinkM{0%,92%,100%{height:9px}95%{height:1.5px}}
-@keyframes blinkM2{0%,92%,100%{height:9px}95%{height:1.5px}96%{height:9px}97.5%{height:1.5px}}
-@keyframes lookM{0%,38%,100%{translate:0 0}44%,58%{translate:-3px 0}64%,84%{translate:3px 0}}
+.meyes i{display:block;position:relative;width:5px;height:9px;border-radius:3px;background:var(--eye);box-shadow:0 0 6px var(--eye)}
 .meyes.ms-eq i{animation:eqE .5s ease-in-out infinite alternate}.meyes.ms-eq i:nth-child(2){animation-duration:.37s}
 .meyes.ms-dance,.meyes.ms-pulse,.meyes.ms-phones{animation:hop .6s ease-in-out infinite alternate}
 .meyes.ms-happy i{height:3px;border-radius:4px 4px 0 0;background:none;border-top:2.5px solid var(--eye);box-shadow:none;animation:none}
 .meyes.sleepy i{height:2px!important;animation:none}
-.meyes.angry i{background:#ff4d4d;box-shadow:0 0 6px #ff4d4d}
 @keyframes eqE{from{height:3px}to{height:12px}}
 /* robot Luti'O: badan burgundy, mata krem, percikan biru dari logo */
-.rb{position:relative;width:26px;height:18px;border-radius:9px;background:var(--rb);box-shadow:inset 0 0 0 1px var(--s2);flex:none;display:inline-block;transition:background .4s,box-shadow .4s}
-.rb i{position:absolute;top:4.5px;width:4px;height:9px;border-radius:2.5px;background:var(--eye);box-shadow:0 0 6px var(--eye);animation:blinkE 4.5s infinite;transition:background .4s,transform .4s}
+.rb{position:relative;width:26px;height:18px;border-radius:9px;background:var(--rb);box-shadow:inset 0 0 0 1px var(--s2);flex:none;display:inline-block}
+.rb i{position:absolute;top:4.5px;width:4px;height:9px;border-radius:2.5px;background:var(--eye);box-shadow:0 0 6px var(--eye)}
 .rb i:nth-child(1){left:7.5px}.rb i:nth-child(2){right:7.5px}
 .rb b{display:none}
 .rb::before,.rb::after{content:"";position:absolute;height:2px;width:5px;border-radius:2px;background:#6d85ff;opacity:0;right:-5px;transition:opacity .3s}
 .rb::before{top:-3px;transform:rotate(-42deg)}.rb::after{top:1px;right:-8px;transform:rotate(-8deg)}
 .rb.music::before,.rb.music::after{opacity:1;animation:spark .9s ease-in-out infinite alternate}.rb.music::after{animation-delay:.25s}
 @keyframes spark{from{opacity:.25;scale:.8}to{opacity:1;scale:1.15}}
-@keyframes blinkE{0%,93%,100%{height:9px}96%{height:1.5px}}
 .rb.sleepy i{height:2px!important;top:8px;animation:none}
-.rb.angry{box-shadow:inset 0 0 0 1.5px #ff4d4d}.rb.angry i{background:#ff4d4d;box-shadow:0 0 6px #ff4d4d}.rb.angry i:nth-child(1){transform:rotate(18deg)}.rb.angry i:nth-child(2){transform:rotate(-18deg)}
+.rb.angry,.rb[data-ex=angry]{box-shadow:inset 0 0 0 1.5px #ff4d4d}
 .rb.hot{background:#4a1410;box-shadow:inset 0 0 0 1.5px #ff7a4d}.rb.hot i{background:#ffd37a}
 .rb.rec i{background:#ff4d4d;box-shadow:0 0 6px #ff4d4d}
 .rb.ms-dance{animation:dance .5s ease-in-out infinite alternate}@keyframes dance{from{transform:rotate(-7deg) translateY(0)}to{transform:rotate(7deg) translateY(-2px)}}
@@ -73,6 +67,27 @@ body.mini .meyes{opacity:1}body.mini .pill{opacity:0}
 .rb.ms-phones b::before,.rb.ms-phones b::after{content:"";position:absolute;bottom:-5px;width:5px;height:8px;border-radius:3px;background:var(--eye)}
 .rb.ms-phones b::before{left:-3.5px}.rb.ms-phones b::after{right:-3.5px}
 .rb.big{width:34px;height:23px;border-radius:12px}.rb.big i{top:6px;width:5px;height:11px}.rb.big i:nth-child(1){left:10px}.rb.big i:nth-child(2){right:10px}
+
+/* ===== Mata hidup (v1.2.0 bagian 2): dikendalikan modul Eyes di renderer.js lewat atribut data-ex / data-bl / data-slow.
+   Hanya transform, scale, opacity (+ warna) -> tanpa layout. Kedip = scaleY ke ~0.08 dari TENGAH (kelopak atas & bawah bertemu di tengah). */
+.rb i,.meyes i{--ex:0px;--ey:0px;--er:0deg;--esx:1;--esy:1;--sg:1;scale:1 1;transform:translate(calc(var(--ex) + var(--fx,0px)),calc(var(--ey) + var(--fy,0px))) rotate(calc(var(--er) * var(--sg))) scale(var(--esx),var(--esy));transform-origin:50% 50%;transition:transform .26s cubic-bezier(.3,.8,.3,1),scale .1s ease-out,background .4s,box-shadow .4s,height .3s}
+.rb i:nth-child(2),.meyes i:nth-child(2){--sg:-1}
+[data-slow="1"] i{transition-duration:.26s,.2s,.4s,.4s,.3s}
+[data-bl="1"] i{scale:1 .08;transition-duration:.26s,.06s,.4s,.4s,.3s}
+[data-slow="1"][data-bl="1"] i{transition-duration:.3s,.16s,.4s,.4s,.3s}
+/* lengkung ^ (senang) dan alis (marah): pseudo-elemen, hanya opacity */
+.rb i::before,.meyes i::before{content:"";position:absolute;left:50%;top:2.5px;width:8px;height:8px;margin-left:-4px;box-sizing:border-box;border-radius:50%;border:2.5px solid transparent;border-top-color:var(--eye);opacity:0;transition:opacity .2s;filter:drop-shadow(0 0 2px var(--eye))}
+.rb i::after,.meyes i::after{content:"";position:absolute;left:-2px;top:-4.5px;width:8px;height:2px;border-radius:2px;background:#ff4d4d;opacity:0;transform:rotate(calc(8deg * var(--sg)));transition:opacity .25s}
+[data-ex=lookl] i{--ex:-2.6px}[data-ex=lookr] i{--ex:2.6px}
+[data-ex=think] i{--ex:2.4px;--ey:-2.4px;--esy:.9}
+[data-ex=smile] i{--ey:1.6px;--esy:.55;--er:8deg}
+[data-ex=happy] i{background:transparent;box-shadow:none}[data-ex=happy] i::before{opacity:1}
+[data-ex=tired] i{--ey:1.6px;--esy:.5;--er:-8deg}
+[data-ex=yawn] i{--ey:.6px;--esy:.14;--esx:1.25}.rb[data-ex=yawn]{scale:1.06}
+[data-ex=surprised] i{--esx:1.22;--esy:1.3}
+.rb.angry i,.meyes.angry i,[data-ex=angry] i{--er:13deg;--esy:.84;--ey:.6px;background:#ff4d4d;box-shadow:0 0 6px #ff4d4d}
+.rb.angry i::after,.meyes.angry i::after,[data-ex=angry] i::after{opacity:1}
+.rb{transition:background .4s,box-shadow .4s,scale .35s ease-in-out}
 /* OSD volume/kecerahan: ikon + bar persen. Ukuran tetap; bar hanya transform. */
 #pgOsd{width:300px;height:52px}
 .osd{width:300px;height:52px;display:flex;align-items:center;gap:12px;padding:0 20px}
