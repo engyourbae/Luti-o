@@ -1,5 +1,6 @@
 /* Luti'o — Liquid Glass, bagian 2 (dock). Aktif bila :root[data-glass="1"] (diatur LTHEMES.apply di dock.js). Variabel kaca didefinisikan ulang di sini
    karena jendela dock tidak memuat glass.css. Jendela transparan tidak bisa blur desktop: kaca = tembus pandang + kilau tepi. */
+@property --mo{syntax:"<number>";inherits:true;initial-value:0}
 :root{--gspring:cubic-bezier(.34,1.56,.64,1);--islg:var(--isl)}
 :root[data-glass="1"]{--gh1:rgba(255,255,255,.20);--gh2:rgba(255,255,255,.06);--gh1x:rgba(255,255,255,.32);--gh2x:rgba(255,255,255,.12);--gln:rgba(255,255,255,.16);--gtop:rgba(255,255,255,.55);--gbot:rgba(255,255,255,.12);--ggl:.18}
 :root[data-glass="1"][data-lt="1"]{--gh1:rgba(255,255,255,.78);--gh2:rgba(255,255,255,.30);--gh1x:rgba(255,255,255,.95);--gh2x:rgba(255,255,255,.55);--gln:rgba(255,255,255,.7);--gtop:rgba(255,255,255,.95);--gbot:rgba(20,30,70,.12);--ggl:.45}
@@ -9,10 +10,14 @@
   box-shadow:0 14px 34px -12px rgba(0,0,0,.6),inset 0 1px 0 var(--gtop),inset 0 -1px 0 var(--gbot),inset 0 0 24px -8px var(--gh1)}
 :root[data-glass="1"][data-lt="1"] #dock{box-shadow:0 14px 34px -14px rgba(20,30,60,.4),inset 0 1px 0 var(--gtop),inset 0 -1px 0 var(--gbot),inset 0 0 24px -8px var(--gh1)}
 :root[data-glass="1"] #dock::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(115deg,rgba(255,255,255,var(--ggl)) 0%,rgba(255,255,255,.04) 30%,rgba(255,255,255,0) 50%,rgba(255,255,255,0) 72%,rgba(255,255,255,.07) 100%),radial-gradient(110% 80% at 50% -30%,rgba(255,255,255,calc(var(--ggl) * .9)),transparent 60%)}
+  background:radial-gradient(150px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,calc(var(--mo,0) * var(--ggl) * 1.3)),transparent 70%),
+    linear-gradient(115deg,rgba(255,255,255,var(--ggl)) 0%,rgba(255,255,255,.04) 30%,rgba(255,255,255,0) 50%,rgba(255,255,255,0) 72%,rgba(255,255,255,.07) 100%),radial-gradient(110% 80% at 50% -30%,rgba(255,255,255,calc(var(--ggl) * .9)),transparent 60%)}
 :root[data-glass="1"] #dock::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
-  background:linear-gradient(165deg,var(--gtop),rgba(255,255,255,0) 30%,rgba(255,255,255,0) 66%,var(--gbot));
+  background:radial-gradient(120px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,calc(var(--mo,0) * .95)),transparent 70%),linear-gradient(165deg,var(--gtop),rgba(255,255,255,0) 30%,rgba(255,255,255,0) 66%,var(--gbot));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+:root[data-glass="1"] #dock{transition:background .4s,--mo .35s ease}
+:root[data-geco="1"] #dock{--mo:0!important}
+@media (prefers-reduced-motion:reduce){:root[data-glass="1"] #dock{--mo:0!important}}
 :root[data-glass="1"] .sep{background:var(--gln)}
 /* ikon: kilau kaca di atas gambar, titik aktif menyala, bayangan lembut */
 :root[data-glass="1"] .ic.on::after{box-shadow:0 0 8px var(--acc)}

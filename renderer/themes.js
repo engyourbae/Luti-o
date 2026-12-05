@@ -46,6 +46,7 @@
     const gl = clamp(Number.isFinite(+S.glassLvl) && S.glassLvl !== "" && S.glassLvl != null ? +S.glassLvl : 45, 20, 90), on_ = !!(S.glass || t.g);
     st.setProperty("--islg", `color-mix(in srgb, ${t.isl} ${Math.round((1 - gl / 100 * .45) * 100)}%, transparent)`);
     root.dataset.glass = on_ ? "1" : "0";
+    root.dataset.geco = S.glassEco === "always" ? "1" : "0";
     root.dataset.theme = t.id; root.dataset.lt = t.lt ? "1" : "0"; return t;
   }
   window.LTHEMES = { list: T, apply, BG, BGN, lum };
