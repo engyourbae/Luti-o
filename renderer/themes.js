@@ -1,9 +1,13 @@
 // Luti'o — daftar tema (satu sumber untuk pulau, dock, dan jendela pengaturan).
-// isl = warna pulau, acc = aksen/tombol, fg = teks, on = teks di atas aksen, eye = mata robot, rb = badan robot, lt = tema terang.
+// isl = warna pulau, acc = aksen/tombol, fg = teks, on = teks di atas aksen, eye = mata robot, rb = badan robot, lt = tema terang, g = tema kaca (Liquid Glass, lihat glass.css).
 (() => {
   const T = [
     { id: "lutio", n: "Luti'O", isl: "#5c0c27", acc: "#f5e9d7", fg: "#fff4ea", on: "#4a0a1f", eye: "#f5e9d7", rb: "#6b0f2d" },
     { id: "lutio-malam", n: "Luti'O Malam", isl: "#220810", acc: "#ff9db8", fg: "#fff0f3", on: "#2a0610", eye: "#f5e9d7", rb: "#5c0c27" },
+    { id: "kaca-malam", n: "Kaca Malam", isl: "#14161f", acc: "#8ab4ff", fg: "#f4f7ff", on: "#071027", eye: "#bcd4ff", rb: "#242b46", g: 1 },
+    { id: "kaca-embun", n: "Kaca Embun", isl: "#eef3fb", acc: "#2f6bff", fg: "#101626", on: "#ffffff", eye: "#2f6bff", rb: "#d9e3f5", lt: 1, g: 1 },
+    { id: "kaca-senja", n: "Kaca Senja", isl: "#261119", acc: "#ff9a76", fg: "#fff3ee", on: "#2b0f08", eye: "#ffc2a8", rb: "#3d1b28", g: 1 },
+    { id: "kaca-giok", n: "Kaca Giok", isl: "#0c1f1e", acc: "#6ff2d0", fg: "#effffb", on: "#052520", eye: "#a8fbe8", rb: "#153633", g: 1 },
     { id: "kopi", n: "Kopi", isl: "#0c0b0a", acc: "#ffb37a", fg: "#ffffff", on: "#111111", eye: "#ffb37a", rb: "#1b1a18" },
     { id: "laut", n: "Laut", isl: "#04141a", acc: "#5ff0d4", fg: "#ffffff", on: "#06231f", eye: "#5ff0d4", rb: "#0b2a32" },
     { id: "senja", n: "Senja", isl: "#1a0a14", acc: "#ffb347", fg: "#ffffff", on: "#201000", eye: "#ffb347", rb: "#2d1220" },
@@ -21,6 +25,7 @@
     { id: "ungu", n: "Ungu", isl: "#12071f", acc: "#c4a1ff", fg: "#f6f0ff", on: "#1a0b2e", eye: "#e0ccff", rb: "#2a1450" },
     { id: "mono", n: "Mono", isl: "#000000", acc: "#ffffff", fg: "#ffffff", on: "#000000", eye: "#ffffff", rb: "#1a1a1a" }
   ];
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const lum = h => { const m = /^#?([\da-f]{6})$/i.exec(h || ""); if (!m) return 0; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
   const BG = { none: "", aurora: "radial-gradient(120% 90% at 0% 0%,rgba(80,200,255,.55),transparent 55%),radial-gradient(100% 80% at 100% 100%,rgba(160,90,255,.5),transparent 60%)",
     lotus: "radial-gradient(70% 90% at 50% 105%,rgba(80,140,255,.65),transparent 65%),radial-gradient(50% 70% at 30% 100%,rgba(150,190,255,.45),transparent 70%),radial-gradient(50% 70% at 70% 100%,rgba(120,120,255,.4),transparent 70%)",
@@ -31,11 +36,17 @@
   const BGN = [["none", "Polos"], ["aurora", "Aurora"], ["lotus", "Teratai"], ["senja", "Senja"], ["malam", "Malam"], ["hutan", "Hutan"], ["nusa", "Nusa"]];
   /* terapkan tema ke elemen root: CSS variabel dihitung dari tema + aksen/mata pilihan pengguna */
   function apply(S, root = document.documentElement) {
+    S = S || {};
     const t = T.find(x => x.id === (S.theme || "lutio")) || T[0], acc = /^#[\da-f]{6}$/i.test(S.accent || "") ? S.accent : t.acc, eye = /^#[\da-f]{6}$/i.test(S.eyeColor || "") ? S.eyeColor : (S.accent && /^#[\da-f]{6}$/i.test(S.accent) ? S.accent : t.eye);
     const on = acc === t.acc ? t.on : (lum(acc) > .58 ? "#101010" : "#ffffff"), st = root.style;
     st.setProperty("--isl", t.isl); st.setProperty("--acc", acc); st.setProperty("--fg", t.fg); st.setProperty("--on", on); st.setProperty("--eye", eye); st.setProperty("--rb", t.rb);
     st.setProperty("--mu", `color-mix(in srgb, ${t.fg} 58%, transparent)`); st.setProperty("--s1", `color-mix(in srgb, ${t.fg} 9%, transparent)`);
     st.setProperty("--s2", `color-mix(in srgb, ${t.fg} 16%, transparent)`); st.setProperty("--s3", `color-mix(in srgb, ${t.fg} 28%, transparent)`);
+    /* Liquid Glass: aktif bila tema bertanda g atau Pengaturan > Efek kaca dinyalakan. glassLvl 20-90 (%) = kebeningan; isi pulau tidak pernah di bawah 55% agar teks tetap terbaca. */
+    const gl = clamp(Number.isFinite(+S.glassLvl) && S.glassLvl !== "" && S.glassLvl != null ? +S.glassLvl : 45, 20, 90), on_ = !!(S.glass || t.g);
+    st.setProperty("--islg", `color-mix(in srgb, ${t.isl} ${Math.round((1 - gl / 100 * .45) * 100)}%, transparent)`);
+    root.dataset.glass = on_ ? "1" : "0";
+    root.dataset.geco = S.glassEco === "always" ? "1" : "0";
     root.dataset.theme = t.id; root.dataset.lt = t.lt ? "1" : "0"; return t;
   }
   window.LTHEMES = { list: T, apply, BG, BGN, lum };

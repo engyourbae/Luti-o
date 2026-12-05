@@ -2,7 +2,7 @@
 
 Luti'o adalah pulau kecil di atas layar Windows (gaya Dynamic Island) dengan dock, lirik musik, OSD kecerahan/volume, notifikasi, dan robot beranimasi yang matanya hidup.
 
-**Versi saat ini: 1.3.3** — penyembunyi OSD Windows 11 kini menyembunyikan overlay terus-menerus; kedipan mata mulus (kelopak turun-naik ke tengah) dan penyembunyi OSD Windows 11 yang menarget overlay layar penuh `explorer`. Rincian: [RELEASE_NOTES.md](RELEASE_NOTES.md).
+**Versi saat ini: 1.4.0** — tampilan Liquid Glass (tema Kaca, efek kaca di pulau, dock, dan Pengaturan); sebelumnya: penyembunyi OSD Windows 11 kini menyembunyikan overlay terus-menerus; kedipan mata mulus (kelopak turun-naik ke tengah) dan penyembunyi OSD Windows 11 yang menarget overlay layar penuh `explorer`. Rincian: [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Situs resmi
 Situs statis (HTML/CSS/JS tanpa build). Taruh di GitHub Pages atau hosting statis mana pun.
@@ -13,6 +13,11 @@ Situs statis (HTML/CSS/JS tanpa build). Taruh di GitHub Pages atau hosting stati
 ## Aplikasi (Electron, Windows)
 - Jalankan: `npm install`, lalu `npm start`. Bangun installer: `npm run dist`.
 - Berkas diagnosis OSD: `osd.log` di folder data aplikasi.
+
+## Tema dan efek kaca
+- Pengaturan > Tampilan: pilih tema Kaca Malam, Kaca Embun, Kaca Senja, atau Kaca Giok; atau nyalakan "Efek kaca" untuk tema apa pun.
+- "Kebeningan kaca" mengatur tembus pandang pulau; "Hemat performa kaca" mematikan efek bergerak (otomatis saat layar penuh, baterai lemah, atau mode mini).
+- Berkas: `renderer/glass.css` (pulau), `glass-dock.css` (dock), `glass-settings.css` (Pengaturan), `glass-fx.js` (kilau kursor dan hemat otomatis).
 
 ## Lisensi
 MIT, lihat [LICENSE](LICENSE).

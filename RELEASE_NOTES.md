@@ -1,3 +1,17 @@
+## Luti'o v1.4.0 — Liquid Glass
+
+### Ditambah
+- **Tema Kaca:** Kaca Malam, Kaca Embun (terang), Kaca Senja, Kaca Giok. Efek kaca juga bisa dinyalakan untuk tema apa pun di Pengaturan > Tampilan > Efek kaca; Kebeningan kaca 20–90% (isi pulau tidak pernah kurang dari 55% pekat).
+- **Pulau:** isi tembus pandang, tepi bias cahaya, kilau permukaan, cahaya lembut dari warna aksen yang bergeser pelan hanya saat panel terbuka; tab, tombol, kartu, input, slider, bar, ikon, dan robot bergaya kaca dengan animasi tekan memantul.
+- **Dock, kotak cari, pratinjau jendela:** panel kaca dengan bingkai bias cahaya dan kilau (`glass-dock.css`).
+- **Jendela Pengaturan:** mode kaca dengan latar gradien beraksen dan blur sungguhan, saklar bola mengilap, kartu dan tombol kaca (`glass-settings.css`). Petunjuk "Pilih area" juga berbentuk kaca.
+- **Cair (bagian 3):** kilau mengikuti kursor di pulau dan dock; sapuan kilau satu kali setiap halaman pulau berganti; panel dan tab masuk dengan pegas kecil; OSD volume/kecerahan, animasi charger, dan alert bergaya kaca (`glass-fx.js`).
+- **Hemat performa kaca** (Pengaturan > Tampilan): Otomatis (layar penuh, baterai 20% ke bawah tanpa charger, atau mode mini), Selalu hemat, atau Jangan hemat. Efek bergerak juga mati bila Windows meminta animasi dikurangi.
+
+### Catatan
+- Jendela Electron transparan tidak bisa mengaburkan desktop di belakangnya, jadi kaca pada pulau dan dock ditiru dengan tembus pandang + kilau; hanya jendela Pengaturan yang memakai blur sungguhan.
+- Fungsi lain tidak diubah.
+
 ## Luti'o v1.3.3
 
 ### Diagnosis dari osd.log tahap 2 (v1.3.2-t2, build 22621)
