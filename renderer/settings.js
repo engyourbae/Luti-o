@@ -75,6 +75,7 @@
       { t: "toggle", k: "dotsOn", label: "Titik mikrofon dan kamera", desc: "Penanda saat mikrofon atau kamera sedang dipakai." },
       { t: "toggle", k: "osdOn", label: "Tanda Caps Lock, volume, kecerahan", desc: "Caps Lock berupa pemberitahuan singkat; volume dan kecerahan berupa ikon dengan bar persen di pulau." },
       { t: "toggle", k: "hideWinOsd", label: "Sembunyikan OSD volume/kecerahan Windows", desc: "Menyembunyikan kotak volume/kecerahan bawaan Windows agar hanya pulau yang tampil. Berhenti otomatis saat Luti'o ditutup atau crash. Aktif hanya bila tanda di atas menyala." },
+      { t: "toggle", k: "osdPre", label: "Sembunyikan OSD Windows lebih cepat (pra-sembunyi)", desc: "Menyembunyikan kotak volume/kecerahan Windows begitu tampil, tanpa menunggu sinyal tombol, sehingga tidak sempat berkedip. Efek samping: indikator Windows lain yang memakai jendela yang sama (mis. Caps Lock) ikut tersembunyi selama Luti'o berjalan. Matikan bila itu mengganggu. Berlaku bila pengaturan di atas menyala." },
       { t: "toggle", k: "chargeAnim", label: "Animasi saat charger dicolokkan", desc: "Pulau menampilkan persen baterai dan efek isi daya saat kabel charger dipasang dan saat baterai penuh." },
       { t: "toggle", k: "batOn", label: "Peringatan baterai lemah", desc: "Muncul di 20% dan 10% saat tidak mengisi daya." }
     ] },

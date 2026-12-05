@@ -1,4 +1,37 @@
-## Luti'o v1.3.2 — Tahap 2 dari 3
+## Luti'o v1.3.3
+
+### Diagnosis dari osd.log tahap 2 (v1.3.2-t2, build 22621)
+- Kompilasi OH + UI Automation **berhasil** (`uia=True`), hook jendela aktif, `wmi=True`; pemicu WMI dan arm sampai. Tidak ada `GAGAL`/`GALAT`.
+- Namun **tidak satu pun** baris `disembunyikan`, dan UIA mencatat `tidak ada kandidat dalam 1.5 dtk`. Artinya saat pil tampil tidak ada jendela `explorer`/`ShellHost`/`ShellExperienceHost` yang berubah menjadi terlihat. Inventaris diam juga tidak memuat jendela pil apa pun.
+- Satu-satunya jendela layar-penuh yang dicloak shell dan bisa memuat pil adalah `Windows.UI.Core.CoreWindow [TextInputHost] 'Windows Input Experience' 1920x1080` (`cloaked=2` saat diam). Jendela itu **selalu diabaikan** (`Keep` memuat `TextInputHost`) di pemindai, hook, dan UIA. Ini kesimpulan dari eliminasi, bukan bukti langsung: pil belum pernah tertangkap sebagai jendela.
+- Penyaring Why/Bad/Keep dan ukuran tidak diubah karena log tidak menunjukkan satu pun penolakan yang salah.
+
+### Diperbaiki / ditambah
+- **Jalur TextInputHost (baru).** Hanya dalam masa siaga (setelah pemicu kecerahan/volume), bila jendela itu di-uncloak: (1) digeser ke luar layar seketika oleh hook/pemindai (tanpa `Kill`/sembunyikan, sehingga bisa dipulihkan), (2) diverifikasi lewat UI Automation: harus memuat slider atau elemen bernama Brightness/Kecerahan/Volume; bila tidak, posisinya langsung dipulihkan (jadi panel emoji/keyboard sentuh tidak terganggu), (3) dipulihkan ke posisi asli saat jendela di-cloak lagi, saat siaga habis (+1,5 dtk), setelah maks. 15 dtk, atau saat skrip berhenti (`quit` dari Luti'o; fallback kill setelah 1,5 dtk). Pra-sembunyi **tidak** berlaku untuk jendela ini.
+- **Bukti lebih lengkap saat gagal:** baris `tanpa-hasil: ... kandidat ditolak: ...` kini memuat hingga 8 kandidat dan juga mencatat TextInputHost yang di-uncloak. Baris baru: `tih-digeser(...)`, `disembunyikan (tih-uia ...)`, `tih-bukan-OSD ...`.
+- Dari tahap 3 sebelumnya (ikut dalam patch ini): pengaturan `osdPre` (pra-sembunyi, default menyala), log ringkas, mode debug lewat berkas kosong `osd-debug.txt`.
+- Versi 1.3.3. Fungsi kecerahan/volume, OSD pulau, dan `hideWinOsd` tidak diubah.
+
+### Catatan jujur
+- **Belum teruji di Windows.** Hipotesis TextInputHost belum terbukti; bila salah, log akan menampilkan `tanpa-hasil` dengan daftar kandidat (aktifkan `osd-debug.txt` untuk rinci) dan tidak ada yang rusak. Belum diketahui apakah Windows membiarkan jendela itu digeser atau memposisikannya ulang sendiri. Bila TextInputHost terlihat macet/emoji panel salah tempat, matikan lewat mematikan "Sembunyikan OSD" atau mulai ulang `TextInputHost.exe`.
+- Lulus `node --check`, render skrip ASCII murni, keseimbangan kurung C#, dan pemeriksaan C# 5 manual; tidak bisa dikompilasi di sini.
+
+## Luti'o v1.3.2 — Tahap 3 dari 3 (isi sebelumnya)
+
+### Catatan jujur
+- **Tahap ini dikerjakan TANPA `osd.log`/`osd-host.txt` hasil tahap 2** (log yang tersedia masih dari v1.3.1). Karena itu penyaring (Why/Bad/Keep, ukuran, pita vertikal) dan nama elemen UIA **sengaja tidak diubah**: tidak ada bukti untuk mengubahnya. Tahap 2 sudah menyimpan semua bukti yang dibutuhkan; bila pil masih muncul, kirim `osd.log` (aktifkan mode debug di bawah) dan `osd-host.txt`.
+- Belum teruji di Windows sungguhan. Hanya lulus `node --check`, render skrip PowerShell (ASCII murni, tanpa sisa `${}`), dan pemeriksaan C# 5 manual.
+
+### Ditambah
+- **Pengaturan baru `osdPre` ("pra-sembunyi", default menyala)** di Pengaturan, tepat di bawah "Sembunyikan OSD volume/kecerahan Windows". Mematikannya menghentikan penyembunyian dini; penyembunyian saat siaga (pemicu tombol/WMI) dan hook tetap bekerja. Efek samping bila menyala: indikator Windows lain yang memakai jendela yang sama (mis. Caps Lock) ikut tersembunyi. Pengaturan `hideWinOsd` tidak diubah.
+- **Log ringkas (default).** `osd.log` hanya memuat baris awal, setiap `disembunyikan (...)`, `GAGAL/GALAT`, dan satu baris `tanpa-hasil: ... kandidat ditolak: ...` bila sebuah pemicu selesai tanpa ada jendela yang disembunyikan (berisi maks. 4 kandidat beserta alasan penolakannya). Inventaris, dump anak-jendela, baris `abaikan`/`uia-lewati`/`pemicu ... diterima` tidak ditulis lagi.
+- **Mode debug:** buat berkas kosong `osd-debug.txt` di folder data Luti'o (folder yang sama dengan `osd.log`), lalu mulai ulang Luti'o untuk log rinci seperti tahap 2. Hapus berkasnya untuk kembali ke mode ringkas.
+- Reset pembelajaran: hapus `osd-host.txt` bila host yang tersimpan salah.
+
+### Tidak diubah
+- Fungsi kecerahan/volume, OSD pulau, pengaturan `hideWinOsd`.
+
+## Luti'o v1.3.2 — Tahap 2 dari 3 (isi sebelumnya)
 
 ### Diperbaiki / ditambah (tahap 2, di atas tahap 1)
 - **Celah balapan ditutup: pil tidak lagi sempat tampil sebelum pemicu WMI/arm sampai.** Tiga lapis, dari yang paling aman:

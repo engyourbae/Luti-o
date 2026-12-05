@@ -14,7 +14,7 @@ const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model
   sizeAuto: false, reservePx: 84, pillMode: "auto", robotMusic: "auto", eyeFollow: true, lyrOn: true, lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0, lyrSize: 100,
   dockOn: true, pinned: null, dockSync: true, dockReserve: true, dockHide: [], adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [],
   pos: "center", vis: "always", fsMusic: true, appRulesOn: true, appRules: [{ exe: "winword", mode: "mini" }, { exe: "excel", mode: "mini" }, { exe: "powerpnt", mode: "mini" }],
-  autoCheck: true, autoUpdate: true, notifOn: true, notifPriv: "full", notifOpen: true, otpOn: true, meetOn: true, dotsOn: true, osdOn: true, hideWinOsd: true, chargeAnim: true, batOn: true, robotOn: true, prayOn: true, sysLight: true };
+  autoCheck: true, autoUpdate: true, notifOn: true, notifPriv: "full", notifOpen: true, otpOn: true, meetOn: true, dotsOn: true, osdOn: true, hideWinOsd: true, osdPre: true, chargeAnim: true, batOn: true, robotOn: true, prayOn: true, sysLight: true };
 const sfile = () => path.join(app.getPath("userData"), "settings.json");
 const load = () => { try { S = { ...DEF, ...JSON.parse(fs.readFileSync(sfile(), "utf8")) }; } catch { S = { ...DEF }; } };
 const save = () => { try { fs.writeFileSync(sfile(), JSON.stringify(S, null, 1)); } catch {} };
@@ -36,7 +36,7 @@ const syncVolKeys = () => {
   let ok = 0; for (const k of VKEYS) { try { if (globalShortcut.register(k, () => volKey(k))) ok++; else console.log("[Luti'o] globalShortcut gagal didaftarkan: " + k); } catch (e) { console.log("[Luti'o] globalShortcut galat " + k + ": " + e.message); } }
   vkOn = ok > 0;
 };
-const syncOsd = () => { try { sys && sys.hideOsd(S.hideWinOsd !== false && S.osdOn !== false); } catch {} try { syncVolKeys(); } catch {} }; // OSD Windows disembunyikan hanya bila OSD Luti'o aktif
+const syncOsd = () => { try { sys && sys.hideOsd(S.hideWinOsd !== false && S.osdOn !== false, S.osdPre !== false); } catch {} try { syncVolKeys(); } catch {} }; // OSD Windows disembunyikan hanya bila OSD Luti'o aktif
 const send = (ch, d) => { if (win && !win.isDestroyed()) win.webContents.send(ch, d); };
 const sendDock = (ch, d) => { if (dockWin && !dockWin.isDestroyed()) dockWin.webContents.send(ch, d); };
 const display = () => { const all = screen.getAllDisplays(); return all[S.monitor] || screen.getPrimaryDisplay(); };
@@ -364,7 +364,7 @@ ipcMain.on("win:focus", (_, id) => sys.focus(id));
 H("settings:set", p => { Object.assign(S, p); save();
   if ("autostart" in p) app.setLoginItemSettings({ openAtLogin: !!p.autostart });
   if ("dockOn" in p) { syncDock(); syncReserve(); }
-  if ("hideWinOsd" in p || "osdOn" in p) syncOsd();
+  if ("hideWinOsd" in p || "osdOn" in p || "osdPre" in p) syncOsd();
   if ("dockReserve" in p) syncReserve(); if ("reservePx" in p) syncReserve(350);
   if ("dockSync" in p || "dockHide" in p) schedDock(true);
   if ("hideTaskbar" in p) setTaskbar(!!p.hideTaskbar);
