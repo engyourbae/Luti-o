@@ -1,3 +1,16 @@
+## Luti'o v1.3.2 — Tahap 1 dari 3
+
+### Diperbaiki
+- **Akar masalah pil kecerahan/volume Windows 11 yang tetap muncul.** `osd.log` v1.3.1 membuktikan kode "overlay WorkerW" (v1.3.0/v1.3.1) tidak pernah berjalan: ia mencari gaya jendela `0x08000020`, sedangkan WorkerW asli di PC ini `ex=0x80` (itu jendela wallpaper/desktop, bukan pil). Kode mati itu dihapus.
+- Penyembunyi OSD ditulis ulang berbasis **perubahan keadaan jendela**: semua jendela tingkat-atas dilacak (terlihat/tersembunyi, cloaked, posisi); jendela tanpa bilah judul yang muncul, di-uncloak, atau berpindah sekitar saat kecerahan/volume berubah, berada di tengah layar, dan bukan taskbar/menu/Mulai/Pencarian/Luti'o, disembunyikan. Host yang sudah dikenali disembunyikan lagi setiap tampil selama siaga. Fungsi kecerahan/volume dan OSD pulau tidak diubah.
+- Pemindai anak-jendela (v1.2.9) dihapus karena tidak pernah menemukan apa pun; diganti dump anak-jendela pada jendela shell yang diabaikan.
+
+### Diagnosis
+- `osd.log` diawali `OSD v1.3.2-t1 mulai`, lalu `inventaris ...` (jendela shell, termasuk yang tersembunyi), `disembunyikan (perubahan|host-ulang) ...`, dan `abaikan[alasan] ...` untuk jendela yang berubah tetapi tidak disembunyikan. Bila pil masih muncul, kirim `osd.log` (tahap 2 memakainya untuk menargetkan jendela yang tepat).
+
+### Catatan
+- Belum teruji di Windows sungguhan; hanya lulus `node --check` dan pemeriksaan sintaks C# manual (C# 5, kompiler PowerShell 5.1).
+
 ## Luti'o v1.3.1
 
 ### Diperbaiki
