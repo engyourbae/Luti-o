@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="id" data-theme="lutio"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' file: blob:; script-src 'self'">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="glass.css"><title>Luti'o</title></head>
+<body>
+<div id="isl">
+  <div id="clip">
+    <div id="bgimg"></div>
+    <div class="pg" id="pgPill">
+      <div class="pill"><span class="rb" id="rb"><i></i><i></i><b></b></span><span id="pillTxt"></span><button id="pillMic" class="mic" hidden title="Mic" data-ic="mic" data-s="12"></button><span id="dots"></span></div>
+      <div class="meyes" id="miniEyes"><i></i><i></i></div>
+    </div>
+    <div class="pg" id="pgAlert"><div class="al"><div class="ico" id="alIco"></div><div class="g"><b id="alT"></b><small id="alS"></small></div><button id="alBtn" class="b" hidden></button></div></div>
+    <div class="pg" id="pgOsd"><div class="osd" id="osd"><span class="oi" id="osdI"></span><div class="ob"><i id="osdB"></i></div><b class="onum" id="osdN">0</b></div></div>
+    <div class="pg" id="pgChg"><div class="chg" id="chg">
+      <span class="glw"></span><span class="rng r1"></span><span class="rng r2"></span>
+      <i class="csp s1"></i><i class="csp s2"></i><i class="csp s3"></i><i class="csp s4"></i><i class="csp s5"></i>
+      <div class="bw"><div class="bi"><div class="bf" id="chgF"><span class="sh"></span></div></div><span class="bn"></span>
+        <svg class="bz" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/></svg></div>
+      <div class="ct"><b class="cp" id="chgP">0%</b><small class="chl" id="chgL">Mengisi daya</small></div>
+    </div></div>
+    <div class="pg" id="pgOpen">
+      <nav class="tabs" id="tabs"></nav>
+      <section class="pane" data-t="music">
+        <div class="row"><div class="ico" id="mArt" data-ic="music" data-s="20"></div><div class="g"><b id="mTitle">Tidak ada musik</b><small id="mArtist">Putar lagu di Spotify, YouTube, dll.</small></div>
+          <button class="c" data-m="prev" data-ic="prev" data-s="15" title="Sebelumnya"></button><button class="c big" id="mPlay" data-m="playpause" data-s="18" title="Putar / jeda"></button><button class="c" data-m="next" data-ic="next" data-s="15" title="Berikutnya"></button></div>
+        <div class="lyr idle" id="lyrWrap"><div id="lyrBox"></div><div class="lyrIdle"><span class="nts"><i>♪</i><i>♫</i><i>♪</i></span><b id="lyrIdleT"></b><small id="lyrIdleS"></small></div></div>
+        <div class="row"><div class="bar g"><i id="mBar"></i></div><small id="mTime" class="off"></small></div>
+        <div class="row vrow"><button class="c sm" id="vMute" data-ic="volume" data-s="14" title="Bisukan"></button><input id="vRange" type="range" min="0" max="100" step="1" class="rg g" title="Volume"><small id="vTxt" class="vt">0</small>
+          <span class="sp"></span><small id="mOff" class="off" title="Geser waktu lirik"></small><button class="c sm" id="offM" data-ic="minus" data-s="12"></button><button class="c sm" id="offP" data-ic="plus" data-s="12"></button><button class="c sm" id="lyrBad" data-ic="flag" data-s="12" title="Lirik salah? Coba lirik lain"></button></div>
+      </section>
+      <section class="pane" data-t="time">
+        <div class="row center"><div class="seg" id="tMode"><button data-v="timer" class="on">Timer</button><button data-v="stop">Stopwatch</button><button data-v="pomo">Pomodoro</button></div></div>
+        <div class="row center"><div class="big-t" id="tNum">25:00</div></div>
+        <div class="bar"><i id="tBar"></i></div>
+        <div class="row wrap" id="tPre"></div>
+        <div class="row center"><input id="tCustom" type="number" min="1" max="600" placeholder="menit" class="in sm"><button class="b" id="tStart">Mulai</button><button class="b ghost" id="tReset">Atur ulang</button></div>
+      </section>
+      <section class="pane scroll" data-t="day">
+        <div class="row"><div class="g"><b id="dDate"></b><small id="dHol"></small></div><div class="wx" id="dWx"></div></div>
+        <div id="dCal"></div>
+        <div class="row"><input id="tdIn" class="in" placeholder="Tugas baru…"><input id="tdTime" type="time" class="in sm"><button class="b sq" id="tdAdd" data-ic="plus" data-s="15" title="Tambah"></button></div>
+        <div id="tdList"></div>
+        <div class="row water"><b class="wd" data-ic="drop" data-s="18"></b><div class="g"><div class="bar"><i id="wBar"></i></div><small id="wTxt"></small></div><button class="b ghost" data-w="250">+250</button><button class="b ghost" data-w="500">+500</button><button class="x" data-w="reset" title="Atur ulang" data-ic="reset" data-s="15"></button></div>
+        <div class="row wid" id="dWid"></div>
+      </section>
+      <section class="pane" data-t="cal">
+        <div class="calw">
+          <div class="calL"><div class="row calH"><button class="c sm" id="cPrev" data-ic="arrowl" data-s="12"></button><b id="cTitle" class="g"></b><button class="b ghost sm" id="cToday">Hari ini</button><button class="c sm" id="cNext" data-ic="arrow" data-s="12"></button></div>
+            <div class="cgrid cdow" id="cDow"></div><div class="cgrid" id="cGrid"></div></div>
+          <div class="calR"><b id="cSel"></b><small id="cSelH"></small><div id="cList" class="cl"></div>
+            <div class="row"><input id="cIn" class="in" placeholder="Tugas untuk hari ini…"><button class="b sq" id="cAdd" data-ic="plus" data-s="14"></button></div></div>
+        </div>
+      </section>
+      <section class="pane" data-t="prayer">
+        <div class="phead"><div class="g"><small id="pCity"></small><b class="pbig" id="pNext"></b><small id="pHijri"></small></div><div class="pcd"><b id="pCd"></b><small id="pAt"></small></div></div>
+        <div class="bar pbar"><i id="pBar"></i></div>
+        <div id="pList" class="pgrid"></div>
+      </section>
+      <section class="pane" data-t="shelf"><div class="drop" id="shDrop">Seret file ke sini</div><div id="shList"></div></section>
+      <section class="pane" data-t="phone">
+        <div class="row top"><img id="qr" alt="" width="132" height="132" hidden><div class="g"><b>Sambung HP</b><small id="phSub">Satu Wi-Fi, pindai QR, kirim file, foto, dan teks dua arah.</small><button class="b" id="phBtn">Nyalakan</button><small class="url" id="phUrl"></small></div></div>
+        <div id="phGal" class="gal"></div><div id="phLog" class="small"></div>
+        <div id="phPrev" class="pprev" hidden><img id="phImg" alt=""><div class="pbtn"><button class="b" id="phOpen">Buka</button><button class="b ghost" id="phClose">Tutup</button></div></div>
+      </section>
+      <section class="pane" data-t="clip"><div id="clList"></div></section>
+      <section class="pane" data-t="note">
+        <div class="row"><textarea id="nIn" class="in" rows="2" placeholder="Tulis catatan cepat… (Ctrl+Enter simpan)"></textarea><button class="b sq tall" id="nAdd" data-ic="plus" data-s="15"></button></div>
+        <div id="nList" class="nl"></div>
+      </section>
+      <section class="pane" data-t="ask">
+        <div class="row"><select id="aMode" class="in sm"><option value="ask">Tanya</option><option value="tr">Terjemah ke</option></select><select id="aLang" class="in sm" hidden><option>Inggris</option><option>Indonesia</option><option>Jepang</option><option>Arab</option><option>Mandarin</option></select><small>Enter kirim · Shift+Enter baris baru · bisa hitung &amp; kurs (mis. 100 usd ke idr)</small></div>
+        <textarea id="aIn" class="in" rows="2" placeholder="Tanya Luti'o…"></textarea>
+        <div class="ans" id="aOut"></div>
+        <div class="row end"><button class="b ghost sm" id="aCopy">Salin</button><button class="b ghost sm" id="aNew">Percakapan baru</button></div>
+      </section>
+      <section class="pane" data-t="cap">
+        <div class="capg">
+          <button class="cb" data-c="full"><b data-ic="screen" data-s="18"></b>Layar penuh</button><button class="cb" data-c="area"><b data-ic="area" data-s="18"></b>Pilih area</button>
+          <button class="cb" data-c="ocr"><b>Aa</b>Salin teks dari layar</button><button class="cb rec" id="recBtn" data-c="rec"><b data-ic="rec" data-s="18"></b><span>Rekam layar</span></button>
+        </div>
+        <small>Hasil tangkapan disalin ke clipboard dan disimpan di Gambar\Lutio. Rekaman di Video\Lutio.</small>
+      </section>
+      <section class="pane" data-t="ctl">
+        <div class="ctlw">
+          <div class="ctlL">
+            <div class="srow"><button class="c sm" id="cVolB" data-ic="volume" data-s="14"></button><div class="g"><small>Volume</small><input id="cVol" type="range" min="0" max="100" class="rg"></div><output id="cVolT">0</output></div>
+            <div class="srow"><b class="si" data-ic="sun" data-s="15"></b><div class="g"><small>Kecerahan</small><input id="cBri" type="range" min="0" max="100" class="rg"></div><output id="cBriT">–</output></div>
+            <div class="srow"><b class="si" data-ic="palette" data-s="15"></b><div class="g"><small>Saturasi layar</small><input id="cSat" type="range" min="0" max="200" class="rg"></div><output id="cSatT">100</output></div>
+            <div class="srow"><b class="si" data-ic="moon" data-s="15"></b><div class="g"><small>Night light (hangat)</small><input id="cWarm" type="range" min="0" max="100" class="rg"></div><output id="cWarmT">0</output></div>
+          </div>
+          <div class="ctlR">
+            <button class="tg" id="tWifi"><b data-ic="wifi" data-s="18"></b><span><em>Wi-Fi</em><small id="tWifiS">…</small></span></button>
+            <button class="tg" id="tBt"><b data-ic="bluetooth" data-s="18"></b><span><em>Bluetooth</em><small id="tBtS">…</small></span></button>
+            <button class="tg" id="tDark"><b data-ic="moon" data-s="18"></b><span><em>Mode gelap</em><small id="tDarkS">Windows</small></span></button>
+            <button class="tg" id="tMic"><b data-ic="mic" data-s="18"></b><span><em>Mikrofon</em><small id="tMicS">…</small></span></button>
+            <div class="bat" id="ctlBat"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <i class="ear l"></i><i class="ear r"></i>
+</div>
+<script src="themes.js"></script>
+<script src="icons.js"></script>
+<script src="i18n.js"></script>
+<script src="renderer.js"></script>
+</body></html>
