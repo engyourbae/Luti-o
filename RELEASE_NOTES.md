@@ -12,6 +12,13 @@
 - Dari tahap 3 sebelumnya (ikut dalam patch ini): pengaturan `osdPre` (pra-sembunyi, default menyala), log ringkas, mode debug lewat berkas kosong `osd-debug.txt`.
 - Versi 1.3.3. Fungsi kecerahan/volume, OSD pulau, dan `hideWinOsd` tidak diubah.
 
+### Situs web (index.html, assets/style.css, assets/app.js, assets/og.png)
+- **Tampilan situs dirancang ulang** dengan konsep "lembar spesifikasi": garis tipis, kolom bernomor (01-05), tabel fitur bergaris, tombol persegi. **Tanpa gradasi, tanpa efek blur/kaca, tanpa glow, tanpa teks berwarna-warni.** Wallpaper peraga kini bentuk datar warna solid; swatch tema dua warna solid; ikon dock warna solid.
+- **Warna terstruktur:** 3 netral (kertas `#F3F1EC`, tinta `#161616`, abu `#5E5B54`) + 1 aksen (`#C93600`) hanya untuk tombol utama, penanda nomor, bullet, dan garis bawah judul.
+- **Huruf:** judul Archivo, isi IBM Plex Sans, label IBM Plex Mono (menggantikan Fraunces/Instrument Sans/DM Mono).
+- **Meta tag:** description, keywords, robots, canonical, hreflang, theme-color, color-scheme, Open Graph (`og:*` lengkap), Twitter Card, apple-touch-icon, dan JSON-LD `SoftwareApplication`. Gambar bagikan `assets/og.png` (1200x630, datar). URL kanonis memakai `https://engyourbae.github.io/Luti-o/`; ubah bila domain situs berbeda.
+- Fungsi situs (demo pulau, bahasa ID/EN, tautan unduh) tidak diubah.
+
 ### Catatan jujur
 - **Belum teruji di Windows.** Hipotesis TextInputHost belum terbukti; bila salah, log akan menampilkan `tanpa-hasil` dengan daftar kandidat (aktifkan `osd-debug.txt` untuk rinci) dan tidak ada yang rusak. Belum diketahui apakah Windows membiarkan jendela itu digeser atau memposisikannya ulang sendiri. Bila TextInputHost terlihat macet/emoji panel salah tempat, matikan lewat mematikan "Sembunyikan OSD" atau mulai ulang `TextInputHost.exe`.
 - Lulus `node --check`, render skrip ASCII murni, keseimbangan kurung C#, dan pemeriksaan C# 5 manual; tidak bisa dikompilasi di sini.

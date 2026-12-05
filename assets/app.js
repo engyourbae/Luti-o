@@ -147,9 +147,9 @@
   }
 
   /* ---------- dock ---------- */
-  const DOCK = [["#ffb347", "#ff5a36"], ["#5ff0d4", "#0f6b66"], ["#a58cff", "#5b4bd6"], ["#ff8fb1", "#e63a7a"], ["#8ec5ff", "#2d6cdf"], ["#ffe27a", "#ff9f1c"]];
+  const DOCK = ["#C93600", "#0B6E6E", "#E8A33D", "#16324A", "#8A8577", "#F3F1EC"]; // warna solid, tanpa gradasi
   function mountDock(dock, base) {
-    dock.innerHTML = DOCK.map((c, i) => `<div class="ic ${i < 3 ? "open" : ""}" style="background:linear-gradient(135deg,${c[0]},${c[1]})"></div>`).join("");
+    dock.innerHTML = DOCK.map((c, i) => `<div class="ic ${i < 3 ? "open" : ""}" style="background:${c}"></div>`).join("");
     const ics = $$(".ic", dock), gap = 8, pad = 12, n = ics.length;
     const sp = ics.map(() => new Spr(base, 300, 22)); let raf = 0, last = 0;
     const apply = () => ics.forEach((el, i) => { const s = sp[i].x; el.style.width = el.style.height = s + "px"; });
@@ -207,9 +207,9 @@
 
   /* tampilan */
   const lookScr = $("#lookScr"), look = mountIsland(lookScr, $("#lookIsl"), "music");
-  const THEMES = { kopi: ["#e6b98a", "#2c1a12"], laut: ["#5ff0d4", "#0b3d5c"], senja: ["#ffb347", "#6a1b5a"], neon: ["#3dffe0", "#ff3fb4"] };
+  const THEMES = { kopi: ["#A2643C", "#2C1A12"], laut: ["#1FA3A0", "#0B3D5C"], senja: ["#FF7A59", "#6A1B5A"], neon: ["#FF3FB4", "#0A0620"] }; // [warna bentuk, warna dasar]
   const swEl = $("#swTheme");
-  const renderSw = () => { swEl.innerHTML = Object.keys(THEMES).map(k => `<button type="button" data-k="${k}" title="${t().th[k]}" aria-label="${t().th[k]}" aria-pressed="${lookScr.dataset.theme === k}" style="background:linear-gradient(135deg,${THEMES[k][0]},${THEMES[k][1]})"></button>`).join(""); };
+  const renderSw = () => { swEl.innerHTML = Object.keys(THEMES).map(k => `<button type="button" data-k="${k}" title="${t().th[k]}" aria-label="${t().th[k]}" aria-pressed="${lookScr.dataset.theme === k}" style="background:${THEMES[k][1]}"><i style="background:${THEMES[k][0]}"></i></button>`).join(""); };
   swEl.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; lookScr.dataset.theme = b.dataset.k; renderSw(); });
   $("#segShape").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $$("#segShape button").forEach(x => x.setAttribute("aria-pressed", x === b)); look.setNotch(b.dataset.v === "notch"); });
   $("#size").addEventListener("input", e => { $("#sizeOut").textContent = e.target.value + "%"; look.setMult(e.target.value / 100); });
