@@ -5,7 +5,7 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const CITY = { Jakarta: [-6.2088, 106.8456], Bandung: [-6.9175, 107.6191], Surabaya: [-7.2575, 112.7521], Semarang: [-6.9667, 110.4167], Yogyakarta: [-7.7956, 110.3695], Medan: [3.5952, 98.6722], Palembang: [-2.9761, 104.7754], Makassar: [-5.1477, 119.4327], Pontianak: [-0.0263, 109.3425], Banjarmasin: [-3.3186, 114.5944], Balikpapan: [-1.2379, 116.8529], Denpasar: [-8.6705, 115.2126], Manado: [1.4748, 124.8421], Padang: [-0.9471, 100.4172], Pekanbaru: [0.5071, 101.4478], Batam: [1.0456, 104.0305], Bandar_Lampung: [-5.3971, 105.2668], Malang: [-7.9666, 112.6326], Aceh: [5.5483, 95.3238], Jayapura: [-2.5337, 140.7181], Kuala_Lumpur: [3.139, 101.6869], Mataram: [-8.5833, 116.1167], Kupang: [-10.1772, 123.607], Ambon: [-3.6954, 128.1814], Samarinda: [-0.5022, 117.1536] };
   const PRESET = [["Word", "winword"], ["Excel", "excel"], ["PowerPoint", "powerpnt"], ["Outlook", "outlook"], ["OneNote", "onenote"], ["Photoshop", "photoshop"]];
-  const THEMES = LTHEMES.list.map(t => [t.id, t.n, t.isl, t.acc]);
+  const THEMES = LTHEMES.list.map(t => [t.id, t.n, t.g ? `linear-gradient(135deg,rgba(255,255,255,.65),${t.isl} 68%)` : t.isl, t.acc]);
   const ACCS = [["", "Bawaan tema", "linear-gradient(135deg,#888,#ddd)"], ["#ffffff", "Putih", "#ffffff"], ["#3d8bff", "Biru", "#3d8bff"], ["#7cf7ff", "Cyan Stark", "#7cf7ff"], ["#4ade80", "Hijau", "#4ade80"], ["#ff4d4d", "Merah", "#ff4d4d"], ["#ffc83d", "Emas", "#ffc83d"], ["#ff9f43", "Oranye", "#ff9f43"], ["#ff9ec4", "Pink", "#ff9ec4"], ["#c4a1ff", "Ungu", "#c4a1ff"]];
   const accCards = ACCS.map(([v, n, c]) => [v, n, `<span class="sw2"><i style="background:${c};width:34px"></i></span>`]);
   const prevPos = p => `<span class="scr"><i class="pl ${p}"></i></span>`;
@@ -103,7 +103,7 @@
   ];
 
   let S = {}, cur = "umum", saveT = {};
-  const tint = () => { const t = LTHEMES.apply(S, document.createElement("i")), acc = /^#[\da-f]{6}$/i.test(S.accent || "") ? S.accent : t.acc, dark = LTHEMES.lum(acc) < .2; const r = document.documentElement.style; r.setProperty("--acc", dark || LTHEMES.lum(acc) > .72 ? (t.lt ? t.acc : (LTHEMES.lum(t.rb) < .5 ? t.rb : "#ff7a59")) : acc); r.setProperty("--acc2", `color-mix(in srgb, ${getComputedStyle(document.documentElement).getPropertyValue("--acc") || acc} 16%, #fff)`); };
+  const tint = () => { const t = LTHEMES.apply(S, document.createElement("i")); document.documentElement.dataset.glass = S.glass || t.g ? "1" : "0"; const  acc = /^#[\da-f]{6}$/i.test(S.accent || "") ? S.accent : t.acc, dark = LTHEMES.lum(acc) < .2; const r = document.documentElement.style; r.setProperty("--acc", dark || LTHEMES.lum(acc) > .72 ? (t.lt ? t.acc : (LTHEMES.lum(t.rb) < .5 ? t.rb : "#ff7a59")) : acc); r.setProperty("--acc2", `color-mix(in srgb, ${getComputedStyle(document.documentElement).getPropertyValue("--acc") || acc} 16%, #fff)`); };
   const val = k => S[k];
   const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 1300); };
   const put = (k, v, quiet) => { S[k] = v; if (k === "theme" || k === "accent" || k === "glass" || k === "glassLvl") tint(); window.lset.set({ [k]: v }); if (!quiet) toast("Tersimpan"); };

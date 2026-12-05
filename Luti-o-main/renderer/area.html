@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>html,body{margin:0;height:100%;overflow:hidden;cursor:crosshair;background:#000;user-select:none;font:13px "Segoe UI",sans-serif}
+#bg{position:fixed;inset:0;width:100%;height:100%;object-fit:fill}
+#dim{position:fixed;inset:0;background:rgba(0,0,0,.45)}
+#sel{position:fixed;border:2px solid #ff7a4d;border-radius:6px;background:transparent;box-shadow:0 0 0 9999px rgba(0,0,0,.45);display:none}
+#tip{position:fixed;top:16px;left:50%;transform:translateX(-50%);color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.06)),rgba(18,20,30,.72);padding:8px 18px;border-radius:99px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.18),0 10px 28px -10px rgba(0,0,0,.6);backdrop-filter:blur(14px) saturate(1.5)}</style></head>
+<body><img id="bg" alt=""><div id="dim"></div><div id="sel"></div><div id="tip">Tarik untuk memilih area · Esc batal</div>
+<script>
+const bg=document.getElementById('bg'),sel=document.getElementById('sel'),dim=document.getElementById('dim');let a=null;
+window.area.onInit(u=>{bg.src=u});
+const box=(x,y)=>({x:Math.min(a.x,x),y:Math.min(a.y,y),w:Math.abs(x-a.x),h:Math.abs(y-a.y)});
+addEventListener('mousedown',e=>{a={x:e.clientX,y:e.clientY};dim.style.display='none';sel.style.display='block'});
+addEventListener('mousemove',e=>{if(!a)return;const b=box(e.clientX,e.clientY);Object.assign(sel.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'})});
+addEventListener('mouseup',e=>{if(!a)return;window.area.done(box(e.clientX,e.clientY))});
+addEventListener('keydown',e=>{if(e.key==='Escape')window.area.done(null)});
+</script></body></html>
