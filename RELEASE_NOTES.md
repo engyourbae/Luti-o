@@ -1,4 +1,24 @@
-## Luti'o v1.3.2 — Tahap 1 dari 3
+## Luti'o v1.3.2 — Tahap 2 dari 3
+
+### Diperbaiki / ditambah (tahap 2, di atas tahap 1)
+- **Celah balapan ditutup: pil tidak lagi sempat tampil sebelum pemicu WMI/arm sampai.** Tiga lapis, dari yang paling aman:
+  1. *Pelacak perubahan* (tahap 1) tetap melihat ke belakang 1,5 dtk, jadi pil yang muncul sebelum pemicu tetap ketahuan begitu pemicu tiba. Kelemahannya: pil tetap terlihat selama jeda pemicu (puluhan-ratusan ms).
+  2. **Hook peristiwa jendela** (baru): `SetWinEventHook` (SHOW + UNCLOAKED) di thread C# sendiri dengan pompa pesan. Jendela OSD yang dikenal disembunyikan dalam hitungan milidetik setelah ditampilkan Windows, tanpa menunggu putaran pemindai atau pemicu.
+  3. **Pra-sembunyi** (baru): host OSD yang pernah dikenali (HWND sama, atau jendela baru dengan tanda tangan `kelas|proses|ukuran` sama dan bentuk OSD) disembunyikan saat tampil walau belum ada pemicu. Tanda tangan disimpan di `osd-host.txt` (folder data Luti'o) sehingga berlaku sejak penekanan tombol pertama pada peluncuran berikutnya.
+  - Opsi yang **tidak** dipilih: memindai tiap 1-2 ms terus-menerus (boros CPU, tetap ada celah) dan menyembunyikan semua jendela explorer baru tanpa syarat (berisiko menyentuh menu/flyout lain).
+  - Konsekuensi pra-sembunyi: flyout lain yang memakai host yang sama (mis. indikator Caps Lock/mode pesawat bila Windows memakai host itu) ikut tersembunyi selama OSD Luti'o aktif. Penekanan pertama setelah instalasi baru (belum ada tanda tangan) tetap bergantung pada lapis 1-2.
+- **Deteksi cadangan lewat UI Automation** (baru): dijalankan sekali per pemicu baru (bukan tiap "arm"), di thread terpisah sehingga pemindai tidak tertahan, dan hanya bila belum ada jendela yang disembunyikan pada pemicu itu. Mencari elemen bernama/AutomationId `Brightness`/`Kecerahan`/`Volume` di dalam jendela tingkat-atas milik `explorer`/`ShellHost`/`ShellExperienceHost` yang terlihat, di tengah layar, tanpa bilah judul, dan baru muncul; jendela itu disembunyikan (`Kill`) dan dicatat. Jendela Luti'o, Mulai, Pencarian, Pengaturan, taskbar, menu, File Explorer, dan Quick Settings (di kanan, bukan tengah) tidak disentuh. Bila UI Automation gagal dikompilasi, penyembunyi tetap jalan tanpa cadangan ini.
+- **Tinjauan tahap 1:** semua skrip kini ASCII murni. Tahap 1 memuat tanda kutip pintar (`'`) di string PowerShell; skrip ditulis UTF-8 tanpa BOM sehingga PowerShell 5.1 membacanya sebagai ANSI dan kebetulan lolos, tetapi akan rusak bila BOM ditambahkan. Kode C# dipindah ke `String.raw` sehingga tidak ada lagi escape `\"` yang rawan salah; tidak ada konstruksi C# 6 (`?.`, interpolasi, `out var`). Daftar log kini aman antar-thread (`Drain()`), dan kegagalan kompilasi dicatat lengkap di `osd.log` (`GAGAL kompilasi OH: ...`) alih-alih diam.
+- Fungsi kecerahan/volume, OSD pulau, dan pengaturan `hideWinOsd` tidak diubah.
+
+### Diagnosis
+- `osd.log` diawali `OSD v1.3.2-t2 mulai ... uia=True pre=True tanda-tangan=N`, lalu `hook-jendela aktif`, `inventaris ...`, lalu per kejadian: `disembunyikan (perubahan|host-ulang|hook|hook-baru|tanda-tangan|uia ...)`, `abaikan[alasan] ...`, `uia-lewati[alasan] ...`, `uia-tanpa-kecocokan ...`.
+- Bila pil masih muncul, kirim `osd.log` dan `osd-host.txt`.
+
+### Catatan
+- **Belum teruji di Windows sungguhan.** Hanya lulus `node --check`, render skrip (tanpa sisa `${}`/non-ASCII, tanda kurung seimbang), dan pemeriksaan C# 5 manual. Kompilasi C# oleh PowerShell 5.1, perilaku hook, dan nama elemen UI Automation (bahasa Windows bisa memengaruhi) hanya bisa dibuktikan di PC Anda lewat `osd.log`.
+
+## Luti'o v1.3.2 — Tahap 1 dari 3 (isi sebelumnya)
 
 ### Diperbaiki
 - **Akar masalah pil kecerahan/volume Windows 11 yang tetap muncul.** `osd.log` v1.3.1 membuktikan kode "overlay WorkerW" (v1.3.0/v1.3.1) tidak pernah berjalan: ia mencari gaya jendela `0x08000020`, sedangkan WorkerW asli di PC ini `ex=0x80` (itu jendela wallpaper/desktop, bukan pil). Kode mati itu dihapus.
