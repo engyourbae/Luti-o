@@ -2,7 +2,7 @@
 
 Luti'o adalah pulau kecil di atas layar Windows (gaya Dynamic Island) dengan dock, lirik musik, OSD kecerahan/volume, notifikasi, dan robot beranimasi yang matanya hidup.
 
-**Versi saat ini: 1.4.0** — tampilan Liquid Glass (tema Kaca, efek kaca di pulau, dock, dan Pengaturan); sebelumnya: penyembunyi OSD Windows 11 kini menyembunyikan overlay terus-menerus; kedipan mata mulus (kelopak turun-naik ke tengah) dan penyembunyi OSD Windows 11 yang menarget overlay layar penuh `explorer`. Rincian: [RELEASE_NOTES.md](RELEASE_NOTES.md).
+**Versi saat ini: 1.4.1** — Tanya & Terjemah diperbaiki (model Gemini bawaan kini gemini-4-hydrogen dengan cadangan otomatis); tampilan Liquid Glass (tema Kaca, efek kaca di pulau, dock, dan Pengaturan); sebelumnya: penyembunyi OSD Windows 11 kini menyembunyikan overlay terus-menerus; kedipan mata mulus (kelopak turun-naik ke tengah) dan penyembunyi OSD Windows 11 yang menarget overlay layar penuh `explorer`. Rincian: [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Situs resmi
 Situs statis (HTML/CSS/JS tanpa build). Taruh di GitHub Pages atau hosting statis mana pun.

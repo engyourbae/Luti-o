@@ -10,7 +10,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null, sys, stopNotif = () => {}, lastClip = "", curW = 720, curH = 500, dockW = 1100, dockH = 380, lastSys = {}, upd, pwAud = false, briAud = false;
 let hit = { x: 0, y: 0, w: 0, h: 0 }, hov = false, fsLock = false, appMode = "normal", mediaPlaying = false, lastFg = "", fsOn = false;
 const why = { fs: false, app: false }, shown = { win: true, dock: true };
-const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model: "gemini-2.0-flash", eyeMin: 20, clipOn: true, autostart: false, theme: "lutio", glass: false, glassLvl: 45, accent: "", eyeColor: "", bgImg: "none", shape: "notch", size: 100, monitor: 0,
+const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model: "gemini-4-hydrogen", eyeMin: 20, clipOn: true, autostart: false, theme: "lutio", glass: false, glassLvl: 45, accent: "", eyeColor: "", bgImg: "none", shape: "notch", size: 100, monitor: 0,
   sizeAuto: false, reservePx: 84, pillMode: "auto", robotMusic: "auto", eyeFollow: true, lyrOn: true, lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0, lyrSize: 100,
   dockOn: true, pinned: null, dockSync: true, dockReserve: true, dockHide: [], adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [],
   pos: "center", vis: "always", fsMusic: true, appRulesOn: true, appRules: [{ exe: "winword", mode: "mini" }, { exe: "excel", mode: "mini" }, { exe: "powerpnt", mode: "mini" }],

@@ -1,3 +1,15 @@
+## Luti'o v1.4.1 — Perbaikan Tanya & Terjemah (Gemini)
+
+### Diperbaiki
+- **Tanya dan Terjemah gagal walau kunci Gemini benar.** Penyebabnya model bawaan `gemini-2.0-flash` yang dimatikan Google pada 1 Juni 2026. Model bawaan kini `gemini-4-hydrogen` (satu-satunya Gemini 4 dengan kunci gratis).
+- **Cadangan model otomatis.** Urutan coba: model yang terakhir berhasil, model di pengaturan, lalu `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`. Model `gemini-2.0-*` dilewati, jadi pengaturan lama yang masih menyimpan model itu tidak perlu diubah. Galat 404 (model dimatikan), 403, dan 429 (model berbayar atau kuotanya habis) lanjut ke model berikutnya.
+- **Pesan galat jelas:** kunci tidak valid, kunci ditolak, kuota habis/terlalu cepat, server sibuk, waktu habis, permintaan diblokir.
+- Kunci Gemini dikirim lewat header (bukan di alamat URL); batas waktu 25 detik.
+
+### Catatan
+- Neon, Carbon, dan Argon hanya untuk kunci berbayar; bila mau memakainya, isi nama modelnya di `settings.json` (`model`).
+- Fungsi lain tidak diubah.
+
 ## Luti'o v1.4.0 — Liquid Glass
 
 ### Ditambah
