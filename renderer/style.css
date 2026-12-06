@@ -275,3 +275,9 @@ body.lt .logo{mix-blend-mode:multiply}
 .clh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px;flex:none}.clh small{color:var(--mu)}
 .clh .b.warn{background:#c0392b;color:#fff}
 #clList{flex:1;min-height:0;overflow:auto}#clList .item{padding:6px 9px;margin-bottom:5px}#clList .item .b,#clList .item .x{flex:none}
+/* v1.5.2: dropdown buatan di dalam pulau (menggantikan <select> bawaan di tab Tanya/Terjemah) */
+select.in.native{display:none!important}
+.dd{position:relative;display:inline-block;flex:none}.dd[hidden]{display:none}
+.ddb{display:inline-flex;align-items:center;gap:8px;cursor:pointer;text-align:left;white-space:nowrap}.ddb i{font-style:normal;font-size:10px;opacity:.65;transition:transform .2s}.ddb.open i{transform:rotate(180deg)}.ddb.open{border-color:var(--acc)}
+.ddl{position:absolute;left:0;top:calc(100% + 4px);min-width:100%;max-height:168px;overflow:auto;background:var(--isl);border:1px solid var(--s2);border-radius:12px;padding:4px;z-index:40;box-shadow:0 10px 28px rgba(0,0,0,.4);user-select:none}.ddl[hidden]{display:none}
+.ddl button{display:block;width:100%;text-align:left;padding:7px 12px;border-radius:8px;white-space:nowrap;color:var(--fg);font:inherit;cursor:pointer}.ddl button:hover{background:var(--s2)}.ddl button.on{color:var(--acc);font-weight:600}

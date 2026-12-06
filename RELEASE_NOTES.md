@@ -1,3 +1,12 @@
+## Luti'o v1.5.2 (dalam pengerjaan) — Bagian 1 dari 3: Dropdown Tanya/Terjemah
+
+### Diperbaiki
+- **Dropdown "Tanya / Terjemah ke" dan bahasa ("Inggris", dll) muncul sebentar lalu hilang.** Penyebab: `<select>` bawaan membuka daftar sebagai jendela sistem terpisah di luar kotak pulau; begitu kursor masuk ke daftar itu, pulau dianggap ditinggalkan dan tertutup, sehingga daftar ikut hilang. Perbaikan: dropdown buatan yang seluruhnya berada **di dalam** pulau (`renderer.js` `ddMake`, `style.css` `.dd/.ddl`). `<select>` asli tetap jadi sumber nilai dan disembunyikan, jadi logika Tanya/Terjemah tidak berubah.
+- Daftar menutup saat klik di luar, Esc, jendela kehilangan fokus, atau pulau menutup.
+
+### Catatan
+- Versi di `package.json` tetap 1.5.1 sampai bagian 3 selesai. Belum dijalankan di Electron/Windows sungguhan; hanya dicek sintaks.
+
 ## Luti'o v1.5.1 — Riwayat Salinan (Bagian 4 dari 4, update selesai)
 
 > Penomoran versi rilis gabungan bagian 1–4 diatur ke 1.5.1 atas permintaan pengguna (belum semuanya diunggah). Isi bagian 2 dan 3 (animasi pulau mulus, mode Diperkecil) ada di catatan di bawah.

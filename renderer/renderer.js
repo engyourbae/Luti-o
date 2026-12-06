@@ -32,7 +32,7 @@
   const pgs = { pill: $("#pgPill"), alert: $("#pgAlert"), osd: $("#pgOsd"), chg: $("#pgChg"), open: $("#pgOpen") };
   const TH = { music: 214, time: 232, day: 336, cal: 262, prayer: 236, shelf: 240, phone: 410, clip: 262, note: 230, ask: 300, cap: 210, ctl: 262, musicNL: 136 }; // musicNL: tab Musik tanpa area lirik (214 - 78 lirik - 10 jarak + sedikit napas)
   const TABS = [["music", "music", "Musik"], ["time", "timer", "Waktu"], ["day", "sun", "Hari"], ["cal", "cal", "Kalender"], ["prayer", "moon", "Sholat"], ["shelf", "shelf", "Shelf"], ["phone", "phone", "HP"], ["clip", "clip", "Klip"], ["note", "note", "Catatan"], ["ask", "spark", "Tanya"], ["cap", "capture", "Tangkap"], ["ctl", "ctl", "Kontrol"], ["set", "gear", "Setelan"]];
-  let appMode = "normal", fsMode = false;
+  let appMode = "normal", fsMode = false, ddCloseAll = () => {};
   let pillH = 36; // v1.5.3: mode kecil = aturan per aplikasi "Kecil" ATAU mode tampil global "Diperkecil" (S.vis = "mini"); ukuran dari S.miniSize (40-150%)
   const miniOn = () => appMode === "mini" || S.vis === "mini", mz = () => Math.max(40, Math.min(150, +S.miniSize || 100)) / 100;
   const pw = () => (miniOn() ? Math.max(24, Math.round(58 * mz())) : pillW), ph = () => (miniOn() ? Math.max(10, Math.round(20 * mz())) : pillH);
@@ -40,7 +40,7 @@
   const winSize = () => {}; // jendela berukuran tetap: hanya CSS yang beranimasi
   const show = m => { mode = m; document.body.classList.toggle("on-pill", m === "pill"); Object.entries(pgs).forEach(([k, p]) => p.classList.toggle("on", k === m)); };
   let closedAt = 0;
-  function toPill() { if (mode === "open") closedAt = Date.now(); show("pill"); goto(pw(), ph()); clearTimeout(shrinkTimer); }
+  function toPill() { ddCloseAll(); if (mode === "open") closedAt = Date.now(); show("pill"); goto(pw(), ph()); clearTimeout(shrinkTimer); }
   function openIsl(t) {
     clearTimeout(closeTimer); clearTimeout(shrinkTimer); clearTimeout(alertTimer);
     if (mode === "open" && (!t || t === tab) && t !== "ask") return; // v1.5.2: sudah terbuka di tab yang sama, jangan ulang animasi halaman
@@ -638,6 +638,27 @@
 
   /* ---------- tanya, terjemah, hitung, kurs ---------- */
   const aIn = $("#aIn"), aOut = $("#aOut"); let chat = [], lastAns = "";
+  /* v1.5.2: <select> bawaan memunculkan daftar sebagai jendela sistem terpisah di luar pulau; saat kursor masuk ke daftar itu,
+     pulau dianggap ditinggalkan (jendela pulau tembus klik, pemeriksaan hover, urutan jendela) sehingga daftar muncul sebentar lalu hilang.
+     Diganti dropdown buatan yang seluruhnya berada di dalam kotak pulau: tetap terhitung "di dalam", tidak ada jendela sistem. <select> asli
+     tetap jadi sumber nilai (aMode.value, aLang.value, onchange) dan disembunyikan. */
+  const ddMake = sel => {
+    const w = document.createElement("div"), b = document.createElement("button"), l = document.createElement("div");
+    w.className = "dd"; b.type = "button"; b.className = "in sm ddb"; l.className = "ddl"; l.hidden = true; l.setAttribute("role", "listbox");
+    sel.classList.add("native"); sel.after(w); w.append(b, l);
+    const sync = () => { w.hidden = sel.hidden; b.innerHTML = `<span>${esc(sel.selectedOptions[0]?.textContent || "")}</span><i>▾</i>`; };
+    const close = () => { l.hidden = true; b.classList.remove("open"); };
+    const open = () => { ddCloseAll(); l.innerHTML = [...sel.options].map((o, i) => `<button type="button" role="option" data-i="${i}" class="${i === sel.selectedIndex ? "on" : ""}">${esc(o.textContent)}</button>`).join(""); l.hidden = false; b.classList.add("open"); const on = l.querySelector(".on"); if (on) l.scrollTop = Math.max(0, on.offsetTop - 40); };
+    b.addEventListener("click", e => { e.stopPropagation(); l.hidden ? open() : close(); });
+    l.addEventListener("click", e => { e.stopPropagation(); const o = e.target.closest("[data-i]"); if (!o) return; sel.selectedIndex = +o.dataset.i; sel.dispatchEvent(new Event("change", { bubbles: true })); sync(); close(); b.focus(); });
+    new MutationObserver(sync).observe(sel, { attributes: true, attributeFilter: ["hidden"], childList: true, subtree: true, characterData: true });
+    sel.addEventListener("change", sync); sync(); return { close, sync };
+  };
+  const ddAll = [ddMake($("#aMode")), ddMake($("#aLang"))];
+  ddCloseAll = () => ddAll.forEach(d => d.close());
+  document.addEventListener("pointerdown", e => { if (!e.target.closest(".dd")) ddCloseAll(); }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") ddCloseAll(); });
+  window.addEventListener("blur", () => ddCloseAll());
   $("#aMode").onchange = e => { $("#aLang").hidden = e.target.value !== "tr"; aIn.placeholder = L(e.target.value === "tr" ? "Tempel teks untuk diterjemahkan…" : "Tanya Luti'o…"); };
   const stream = r => { const w = r.split(/(\s+)/); let n = 0; aOut.textContent = ""; const id = setInterval(() => { n += 4; aOut.textContent = w.slice(0, n).join(""); if (n >= w.length) clearInterval(id); }, 28); };
   aIn.addEventListener("keydown", async e => {
