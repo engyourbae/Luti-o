@@ -1,3 +1,17 @@
+## Luti'o v1.5.3 — Mode Diperkecil (Bagian 3 dari 4)
+
+### Baru
+- **Mode tampil "Diperkecil"** (Pengaturan > Perilaku > Kapan pulau tampil), berdampingan dengan Selalu tampil, Saat ada aktivitas, dan Sembunyikan. Pulau selalu tampil sebagai kapsul mata kecil; disentuh tetap membuka pulau seperti biasa, notifikasi tetap muncul.
+- **Ukuran mode kecil bisa diatur** (slider 40–150%, bawaan 100% = ukuran lama). Berlaku untuk mode Diperkecil **dan** aturan per aplikasi "Kecil"; mata ikut mengecil/membesar.
+- **Aturan per aplikasi tetap ada** dan tidak berubah: "Kecil" memakai ukuran yang sama, "Sembunyi" tetap menyembunyikan pulau.
+
+### Teknis
+- `renderer.js`: `miniOn()` (aturan aplikasi atau `vis = "mini"`) dan `mz()` (skala); ukuran kapsul 58×20 dikalikan skala; `--ms` untuk mata. `style.css`: skala mata. `main.js`: setelan `miniSize`, baris `WHATS["1.5.3"]`. Mode kecil juga memicu Hemat performa kaca otomatis, seperti sebelumnya.
+- Dock dan ruang kerja (`reservePx`, `syncReserve`) tidak diubah; mode ini hanya memengaruhi pulau.
+
+### Catatan
+- Belum dijalankan di Electron/Windows sungguhan; hanya dicek sintaks.
+
 ## Luti'o v1.5.2 — Animasi Pulau Lebih Mulus (Bagian 2 dari 4)
 
 ### Diperbaiki

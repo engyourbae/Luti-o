@@ -45,13 +45,14 @@
       { t: "cards", k: "pos", label: "Letak pulau", desc: "Kiri atau kanan membantu menjauh dari judul dokumen dan tab.", cols: 3, opts: [["left", "Kiri atas", prevPos("l")], ["center", "Tengah", prevPos("c")], ["right", "Kanan atas", prevPos("r")]] }
     ] },
     { id: "perilaku", ic: "pointer", name: "Perilaku", sub: "Kapan pulau tampil dan bagaimana ia bersikap.", items: [
-      { t: "cards", k: "vis", label: "Kapan pulau tampil", cols: 3, opts: [["always", "Selalu tampil", '<small>Pulau selalu ada di layar.</small>'], ["activity", "Saat ada aktivitas", '<small>Muncul saat ada musik, timer, atau notifikasi.</small>'], ["hidden", "Sembunyikan", '<small>Pulau hilang. Buka lewat ikon tray.</small>']] },
+      { t: "cards", k: "vis", label: "Kapan pulau tampil", cols: 4, opts: [["always", "Selalu tampil", '<small>Pulau selalu ada di layar.</small>'], ["activity", "Saat ada aktivitas", '<small>Muncul saat ada musik, timer, atau notifikasi.</small>'], ["mini", "Diperkecil", '<small>Pulau selalu tampil sebagai kapsul mata kecil. Ukurannya diatur di bawah.</small>'], ["hidden", "Sembunyikan", '<small>Pulau hilang. Buka lewat ikon tray.</small>']] },
+      { t: "range", k: "miniSize", label: "Ukuran mode kecil", desc: "Ukuran kapsul mata untuk mode Diperkecil dan aturan per aplikasi \"Kecil\". 100% = ukuran bawaan; turunkan agar lebih kecil lagi. Disentuh tetap membuka pulau seperti biasa.", min: 40, max: 150, step: 5, unit: "%" },
       { t: "toggle", k: "hideFs", label: "Sembunyi saat layar penuh", desc: "Pulau dan dock hilang saat game atau video layar penuh." },
       { t: "toggle", k: "fsMusic", label: "Musik saat layar penuh", desc: "Saat layar penuh dan ada musik, pulau tetap menampilkan lirik atau judul lagu. Tidak bisa diklik, jadi game tidak terganggu. Game perlu mode borderless." },
       { t: "toggle", k: "hideTaskbar", label: "Sembunyikan taskbar Windows", desc: "Taskbar benar-benar hilang dan tidak muncul lagi saat kursor ke tepi bawah. Dikembalikan otomatis saat Luti'o ditutup." }
     ] },
     { id: "aplikasi", ic: "apps", name: "Aplikasi", sub: "Perkecil atau sembunyikan pulau saat aplikasi tertentu aktif.", items: [
-      { t: "toggle", k: "appRulesOn", label: "Aktifkan aturan per aplikasi", desc: "Pulau mengecil atau sembunyi saat jendela aplikasi di bawah sedang aktif, agar tidak mengganggu pekerjaan." },
+      { t: "toggle", k: "appRulesOn", label: "Aktifkan aturan per aplikasi", desc: "Pulau mengecil atau sembunyi saat jendela aplikasi di bawah sedang aktif, agar tidak mengganggu pekerjaan. Ukuran mode Kecil diatur di Perilaku > Ukuran mode kecil." },
       { t: "rules" }
     ] },
     { id: "robot", ic: "robot", name: "Robot", sub: "Robot kecil di pulau yang berubah suasana.", items: [

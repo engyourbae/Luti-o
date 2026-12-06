@@ -10,7 +10,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null, sys, stopNotif = () => {}, lastClip = "", curW = 720, curH = 500, dockW = 1100, dockH = 380, lastSys = {}, upd, pwAud = false, briAud = false;
 let hit = { x: 0, y: 0, w: 0, h: 0 }, hov = false, fsLock = false, appMode = "normal", mediaPlaying = false, lastFg = "", fsOn = false;
 const why = { fs: false, app: false }, shown = { win: true, dock: true };
-const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", groqKey: "", cerebrasKey: "", mistralKey: "", openrouterKey: "", aiPrimary: "auto", geminiMode: "fast", model: "", eyeMin: 20, clipOn: true, autostart: false, theme: "lutio", glass: false, glassLvl: 45, accent: "", eyeColor: "", bgImg: "none", shape: "notch", size: 100, monitor: 0,
+const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", groqKey: "", cerebrasKey: "", mistralKey: "", openrouterKey: "", aiPrimary: "auto", geminiMode: "fast", model: "", eyeMin: 20, clipOn: true, autostart: false, theme: "lutio", glass: false, glassLvl: 45, accent: "", eyeColor: "", bgImg: "none", shape: "notch", size: 100, miniSize: 100, monitor: 0,
   sizeAuto: false, reservePx: 84, pillMode: "auto", robotMusic: "auto", eyeFollow: true, lyrOn: true, lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0, lyrSize: 100,
   dockOn: true, pinned: null, dockSync: true, dockReserve: true, dockHide: [], adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [],
   pos: "center", vis: "always", fsMusic: true, appRulesOn: true, appRules: [{ exe: "winword", mode: "mini" }, { exe: "excel", mode: "mini" }, { exe: "powerpnt", mode: "mini" }],
@@ -88,7 +88,7 @@ const dropReserve = () => { clearTimeout(resTimer); if (reserved) { sys.reserve(
 function setTaskbar(hide) { dropReserve(); holdUntil = Date.now() + 2200; sys.taskbar(!!hide); placeDock(); syncReserve(0); }
 /* v1.5.0: selalu di atas. Windows bisa menurunkan jendela topmost kita bila ada jendela topmost lain, taskbar, atau menu Start naik. Ditegaskan ulang tiap 0,7 dtk dan seketika bila status topmost berubah (moveTop tidak merebut fokus). Dock dulu, pulau terakhir agar pulau di atas dock. */
 /* teks pemberitahuan "Baru" per versi (tampil sekali setelah pembaruan); tambahkan baris untuk tiap versi baru */
-const WHATS = { "1.5.2": "Baru: animasi pulau saat disentuh lebih mulus, tidak membesar sendiri lagi di akhir", "1.5.1": "Baru: Tanya jauh lebih cepat, bisa pakai Groq, Cerebras, Mistral, OpenRouter, dan ada Tes koneksi AI di Pengaturan" };
+const WHATS = { "1.5.3": "Baru: mode tampil Diperkecil dengan ukuran yang bisa diatur (Pengaturan > Perilaku); aturan per aplikasi tetap ada", "1.5.2": "Baru: animasi pulau saat disentuh lebih mulus, tidak membesar sendiri lagi di akhir", "1.5.1": "Baru: Tanya jauh lebih cepat, bisa pakai Groq, Cerebras, Mistral, OpenRouter, dan ada Tes koneksi AI di Pengaturan" };
 function keepTop() {
   for (const w of [dockWin, win]) { if (!w || w.isDestroyed() || !w.isVisible()) continue; try { if (!w.isAlwaysOnTop()) w.setAlwaysOnTop(true, "screen-saver"); w.moveTop(); } catch {} }
 }

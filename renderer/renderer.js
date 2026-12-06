@@ -33,7 +33,9 @@
   const TH = { music: 214, time: 232, day: 336, cal: 262, prayer: 236, shelf: 240, phone: 410, clip: 262, note: 230, ask: 300, cap: 210, ctl: 262, musicNL: 136 }; // musicNL: tab Musik tanpa area lirik (214 - 78 lirik - 10 jarak + sedikit napas)
   const TABS = [["music", "music", "Musik"], ["time", "timer", "Waktu"], ["day", "sun", "Hari"], ["cal", "cal", "Kalender"], ["prayer", "moon", "Sholat"], ["shelf", "shelf", "Shelf"], ["phone", "phone", "HP"], ["clip", "clip", "Klip"], ["note", "note", "Catatan"], ["ask", "spark", "Tanya"], ["cap", "capture", "Tangkap"], ["ctl", "ctl", "Kontrol"], ["set", "gear", "Setelan"]];
   let appMode = "normal", fsMode = false;
-  let pillH = 36; const pw = () => (appMode === "mini" ? 58 : pillW), ph = () => (appMode === "mini" ? 20 : pillH);
+  let pillH = 36; // v1.5.3: mode kecil = aturan per aplikasi "Kecil" ATAU mode tampil global "Diperkecil" (S.vis = "mini"); ukuran dari S.miniSize (40-150%)
+  const miniOn = () => appMode === "mini" || S.vis === "mini", mz = () => Math.max(40, Math.min(150, +S.miniSize || 100)) / 100;
+  const pw = () => (miniOn() ? Math.max(24, Math.round(58 * mz())) : pillW), ph = () => (miniOn() ? Math.max(10, Math.round(20 * mz())) : pillH);
   let mode = "pill", tab = "music", alertTimer = 0, closeTimer = 0, shrinkTimer = 0, pillW = 170, dragging = false;
   const winSize = () => {}; // jendela berukuran tetap: hanya CSS yang beranimasi
   const show = m => { mode = m; document.body.classList.toggle("on-pill", m === "pill"); Object.entries(pgs).forEach(([k, p]) => p.classList.toggle("on", k === m)); };
@@ -668,7 +670,7 @@
     const th = LTHEMES.apply(S); b.toggle("lt", !!th.lt); b.toggle("notch", S.shape === "notch"); const bg = LTHEMES.BG[S.bgImg || "none"] || ""; $("#bgimg").style.background = bg; b.toggle("bg", !!bg); robot();
     b.toggle("pos-left", S.pos === "left"); b.toggle("pos-right", S.pos === "right");
     b.toggle("gone", S.vis === "activity" && !isActive() || S.vis === "hidden");
-    b.toggle("mini", appMode === "mini");
+    b.toggle("mini", miniOn()); document.documentElement.style.setProperty("--ms", mz());
     document.documentElement.style.setProperty("--z", zoom()); isl.style.borderRadius = radii(); lastR = ""; report();
   }
   const isActive = () => mode !== "pill" || !!(media.playing || T.run || rec || meet || dl || sys.mic || sys.cam || fsMode);
@@ -690,6 +692,7 @@
     const o = S; if (JSON.stringify(o) === JSON.stringify(n)) return; S = n; if ((o.lyrOn !== false) !== lyrOn()) lyrToggled(); if ((S.lang || "id") !== lang) { lang = S.lang || "id"; applyLang(); }
     applyStyle(); if (o.eyeFollow !== S.eyeFollow) Follow.sync(); if (o.lyrSize !== S.lyrSize) fitLyr(); if (o.eyeMin !== S.eyeMin) eyeReset(); if (o.waterMin !== S.waterMin) waterReset(); if (o.icalUrl !== S.icalUrl) loadCal(); if (o.city !== S.city) { renderPrayer(); loadWx(); }
     pillKey = ""; renderPill(); renderDay(); renderClip();
+    if ((o.vis !== S.vis || o.miniSize !== S.miniSize) && mode === "pill") goto(pw(), ph());
   });
   A.onAppMode(m => { appMode = m; applyStyle(); pillKey = ""; if (mode === "pill") goto(pw(), ph()); renderPill(); });
   A.onFs(v => { fsMode = v; if (v && mode !== "pill") toPill(); pillKey = ""; renderPill(); applyStyle(); });
