@@ -32,7 +32,7 @@
   const pgs = { pill: $("#pgPill"), alert: $("#pgAlert"), osd: $("#pgOsd"), chg: $("#pgChg"), open: $("#pgOpen") };
   const TH = { music: 214, time: 232, day: 336, cal: 262, prayer: 236, shelf: 240, phone: 410, clip: 262, note: 230, ask: 300, cap: 210, ctl: 262, musicNL: 136 }; // musicNL: tab Musik tanpa area lirik (214 - 78 lirik - 10 jarak + sedikit napas)
   const TABS = [["music", "music", "Musik"], ["time", "timer", "Waktu"], ["day", "sun", "Hari"], ["cal", "cal", "Kalender"], ["prayer", "moon", "Sholat"], ["shelf", "shelf", "Shelf"], ["phone", "phone", "HP"], ["clip", "clip", "Klip"], ["note", "note", "Catatan"], ["ask", "spark", "Tanya"], ["cap", "capture", "Tangkap"], ["ctl", "ctl", "Kontrol"], ["set", "gear", "Setelan"]];
-  let appMode = "normal", fsMode = false, ddCloseAll = () => {};
+  let appMode = "normal", fsMode = false, ddCloseAll = () => {}, pillKind = "";
   let pillH = 36; // v1.5.3: mode kecil = aturan per aplikasi "Kecil" ATAU mode tampil global "Diperkecil" (S.vis = "mini"); ukuran dari S.miniSize (40-150%)
   const miniOn = () => appMode === "mini" || S.vis === "mini", mz = () => Math.max(40, Math.min(150, +S.miniSize || 100)) / 100;
   const pw = () => (miniOn() ? Math.max(24, Math.round(58 * mz())) : pillW), ph = () => (miniOn() ? Math.max(10, Math.round(20 * mz())) : pillH);
@@ -255,7 +255,7 @@
     const rb = $("#rb"), mini = $("#miniEyes"), h = new Date().getHours(); let m = "", ms = "";
     if (rec) m = "rec"; else if (sys.bat !== undefined && sys.bat < 20 && !sys.ac) m = "angry"; else if ((sys.cpu || 0) > 85) m = "hot"; else if (media.playing) m = "music"; else if (h < 5) m = "sleepy";
     if (m === "music") { const st = S.robotMusic || "auto"; const v = st === "auto" ? MSTY[hsh(media.title) % MSTY.length] : st === "off" ? "" : st; if (v) ms = " ms-" + v; }
-    rb.className = "rb " + m + ms + (S.pillMode === "robot" ? " big" : ""); mini.className = "meyes " + m + ms;
+    rb.className = "rb " + m + ms + (S.pillMode === "robot" && pillKind === "robot" ? " big" : ""); mini.className = "meyes " + m + ms;
     Eyes.lock(!!m && !(m === "music" && !ms)); Follow.sync(); // kondisi tetap mengalahkan ekspresi acak (musik tanpa gaya ms-* tidak mengunci)
   }
 
@@ -267,18 +267,22 @@
   function renderPill() {
     let ic = "", txt = "", wrap = false, kind = ""; const pm = S.pillMode || "auto", d0 = new Date(), clk = `${pad(d0.getHours())}:${pad(d0.getMinutes())}`;
     const lyr = lyrOn() && media.playing && !lrcPlain && lrc[li] ? lrc[li].s : ""; // lirik mati: cabang "lyr" tidak pernah dipilih, kapsul = ikon musik + judul
+    // v1.5.2: musik/lirik di kapsul dipakai bersama oleh semua isi kapsul. Otomatis memilihnya lewat urutan prioritas; "Luti'o saja", "Luti'o + jam", dan "Jam saja"
+    // menampilkannya selama lagu diputar dan aturan lirik hidup ("Tampilkan lirik" + "Lirik di kapsul", atau musik saat layar penuh); tanpa musik tampil sesuai pilihannya.
+    const mus = () => { ic = "music"; if (lyr && (S.lyrPill !== false || fsMode)) { kind = "lyr"; txt = lyr; measure.style.whiteSpace = "normal"; measure.style.maxWidth = "330px"; measure.textContent = lyr; wrap = measure.getBoundingClientRect().height > 24; } else { kind = "music"; txt = media.title.length > 26 ? media.title.slice(0, 25) + "…" : media.title; } };
     if (rec) { kind = "rec"; ic = "rec"; txt = "REC " + mm((Date.now() - rec.t0) / 1000); }
+    else if (pm !== "auto" && media.playing && media.title && lyrOn() && (S.lyrPill !== false || fsMode)) mus();
     else if (pm === "robot") kind = "robot";
     else if (pm === "robotclock" || pm === "clock") { kind = "clk"; txt = clk; }
     else if (meet && S.meetOn !== false) { kind = "meet"; txt = `${L("Rapat")} · ${meet}`; }
     else if (T.run) { kind = "timer"; ic = "timer"; txt = mm(T.mode === "stop" ? T.el : T.left); }
     else if (dl) { kind = "dl"; ic = "download"; txt = `${dl.name.length > 18 ? dl.name.slice(0, 17) + "…" : dl.name} · ${mb(dl.size)}`; }
-    else if (media.playing && media.title) { ic = "music"; if (lyr && (S.lyrPill !== false || fsMode)) { kind = "lyr"; txt = lyr; measure.style.whiteSpace = "normal"; measure.style.maxWidth = "330px"; measure.textContent = lyr; wrap = measure.getBoundingClientRect().height > 24; } else { kind = "music"; txt = media.title.length > 26 ? media.title.slice(0, 25) + "…" : media.title; } }
+    else if (media.playing && media.title) mus();
     else { const n = nextPrayer(), ms = n.d.getTime() - Date.now(); if (ms < 3600000 && S.prayOn !== false) { kind = "pray"; ic = "moon"; txt = `${L(n.n)} ${rel(ms)}`; } else { kind = "clk"; txt = clk; } }
     const showMic = !!meet && S.meetOn !== false && pm === "auto", dm = S.dotsOn !== false && sys.mic, dc = S.dotsOn !== false && sys.cam, robotOn = S.robotOn !== false && pm !== "clock";
     const mic = $("#pillMic"); mic.hidden = !showMic; mic.classList.toggle("off", !!sys.micmute); setHtml(mic, IC(sys.micmute ? "mute" : "mic", 12));
     setHtml($("#dots"), (dm ? '<i class="m" title="Mikrofon"></i>' : "") + (dc ? '<i class="c" title="Kamera"></i>' : ""));
-    $("#rb").hidden = !robotOn;
+    $("#rb").hidden = !robotOn; pillKind = kind; $("#rb").classList.toggle("big", S.pillMode === "robot" && kind === "robot");
     // st = "kerangka" kapsul (ikon, mode, mic, titik, robot); berubah -> bangun ulang + fade. Hanya teks berubah (jam, timer) -> cukup ganti teks, ikon tidak disentuh.
     const st = [kind, ic, wrap, showMic, !!dm, !!dc, robotOn, !!sys.micmute, pm].join("|"), k = st + "|" + txt; if (k === pillSig) return; pillSig = k; pillKey = k;
     const el = $("#pillTxt"); el.classList.toggle("wrap", wrap); let fade = false;
@@ -288,7 +292,7 @@
     if (fade) { el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap"); }
     measure.style.whiteSpace = wrap ? "normal" : "nowrap"; measure.style.maxWidth = wrap ? "330px" : "none"; measure.style.textAlign = "center"; measure.textContent = txt;
     const tw = txt ? Math.ceil(measure.getBoundingClientRect().width) : 0, th = txt ? Math.ceil(measure.getBoundingClientRect().height) : 0;
-    pillW = Math.round(clamp(tw + 40 + (robotOn ? (pm === "robot" ? 44 : 34) : 0) + (ic ? 22 : 0) + (showMic ? 30 : 0) + (dm ? 12 : 0) + (dc ? 12 : 0), 64, 440) / 2) * 2;
+    pillW = Math.round(clamp(tw + 40 + (robotOn ? (kind === "robot" ? 44 : 34) : 0) + (ic ? 22 : 0) + (showMic ? 30 : 0) + (dm ? 12 : 0) + (dc ? 12 : 0), 64, 440) / 2) * 2;
     pillH = wrap ? clamp(th + 18, 36, 68) : 36; if (mode === "pill") goto(pw(), ph());
   }
   $("#pillMic").onclick = e => { e.stopPropagation(); sys.micmute = !sys.micmute; A.micMute(sys.micmute); renderPill(); };

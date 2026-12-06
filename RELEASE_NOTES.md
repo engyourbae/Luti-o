@@ -1,3 +1,16 @@
+## Luti'o v1.5.2 (dalam pengerjaan) — Bagian 2 dari 3: Musik dan Lirik di Semua Isi Kapsul
+
+### Baru
+- **"Luti'o saja", "Luti'o + jam", dan "Jam saja" kini juga menampilkan musik dan lirik.** Saat lagu diputar dan aturan lirik hidup (**Tampilkan lirik** dan **Lirik di kapsul** aktif, atau musik saat layar penuh), kapsul menampilkan baris lirik (atau judul lagu bila lirik belum ada), persis seperti mode Otomatis. Saat tidak ada musik, kapsul kembali sesuai pilihannya. Bila aturan lirik dimatikan, ketiga mode tetap tampil seperti biasa.
+- Mode Otomatis tidak berubah (urutan prioritas rapat, timer, unduhan, musik, sholat, jam tetap). Perekaman (REC) tetap paling utama di semua mode.
+- Robot "besar" (mode Luti'o saja) hanya dipakai saat kapsul benar-benar hanya robot; saat musik tampil, robot kembali ke ukuran biasa agar muat bersama teks.
+
+### Teknis
+- `renderer.js` `renderPill`: cabang musik/lirik dijadikan fungsi `mus()` yang dipakai Otomatis dan ketiga mode lain; `pillKind` menentukan kelas `big` robot. `settings.js`: deskripsi pilihan Isi kapsul; `i18n.js`: terjemahan Inggris.
+
+### Catatan
+- Versi di `package.json` tetap 1.5.1 sampai bagian 3 selesai. Belum dijalankan di Electron/Windows sungguhan; hanya dicek sintaks.
+
 ## Luti'o v1.5.2 (dalam pengerjaan) — Bagian 1 dari 3: Dropdown Tanya/Terjemah
 
 ### Diperbaiki
