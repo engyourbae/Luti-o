@@ -1,24 +1,18 @@
-## Luti'o v1.5.2 (dalam pengerjaan) — Bagian 2 dari 3: Musik dan Lirik di Semua Isi Kapsul
+## Luti'o v1.5.2 — Dropdown di Dalam Pulau, Musik di Semua Isi Kapsul, Kapsul Mini & Notch Kaca Rapi (Bagian 3 dari 3, update selesai)
 
 ### Baru
-- **"Luti'o saja", "Luti'o + jam", dan "Jam saja" kini juga menampilkan musik dan lirik.** Saat lagu diputar dan aturan lirik hidup (**Tampilkan lirik** dan **Lirik di kapsul** aktif, atau musik saat layar penuh), kapsul menampilkan baris lirik (atau judul lagu bila lirik belum ada), persis seperti mode Otomatis. Saat tidak ada musik, kapsul kembali sesuai pilihannya. Bila aturan lirik dimatikan, ketiga mode tetap tampil seperti biasa.
-- Mode Otomatis tidak berubah (urutan prioritas rapat, timer, unduhan, musik, sholat, jam tetap). Perekaman (REC) tetap paling utama di semua mode.
-- Robot "besar" (mode Luti'o saja) hanya dipakai saat kapsul benar-benar hanya robot; saat musik tampil, robot kembali ke ukuran biasa agar muat bersama teks.
-
-### Teknis
-- `renderer.js` `renderPill`: cabang musik/lirik dijadikan fungsi `mus()` yang dipakai Otomatis dan ketiga mode lain; `pillKind` menentukan kelas `big` robot. `settings.js`: deskripsi pilihan Isi kapsul; `i18n.js`: terjemahan Inggris.
-
-### Catatan
-- Versi di `package.json` tetap 1.5.1 sampai bagian 3 selesai. Belum dijalankan di Electron/Windows sungguhan; hanya dicek sintaks.
-
-## Luti'o v1.5.2 (dalam pengerjaan) — Bagian 1 dari 3: Dropdown Tanya/Terjemah
+- **"Luti'o saja", "Luti'o + jam", dan "Jam saja" kini juga menampilkan musik dan lirik** saat lagu diputar dan aturan lirik hidup, seperti Otomatis. Otomatis tidak berubah; Perekaman (REC) tetap paling utama. Robot "besar" hanya dipakai saat kapsul benar-benar hanya robot. (Bagian 2: `renderPill` memakai fungsi `mus()` bersama.)
 
 ### Diperbaiki
-- **Dropdown "Tanya / Terjemah ke" dan bahasa ("Inggris", dll) muncul sebentar lalu hilang.** Penyebab: `<select>` bawaan membuka daftar sebagai jendela sistem terpisah di luar kotak pulau; begitu kursor masuk ke daftar itu, pulau dianggap ditinggalkan dan tertutup, sehingga daftar ikut hilang. Perbaikan: dropdown buatan yang seluruhnya berada **di dalam** pulau (`renderer.js` `ddMake`, `style.css` `.dd/.ddl`). `<select>` asli tetap jadi sumber nilai dan disembunyikan, jadi logika Tanya/Terjemah tidak berubah.
-- Daftar menutup saat klik di luar, Esc, jendela kehilangan fokus, atau pulau menutup.
+- **Dropdown "Tanya / Terjemah ke" dan bahasa muncul sebentar lalu hilang.** `<select>` bawaan membuka daftar sebagai jendela sistem di luar kotak pulau, sehingga pulau dianggap ditinggalkan dan menutup. Kini dropdown buatan berada **di dalam** pulau (`ddMake`, `.dd/.ddl`); `<select>` asli tetap jadi sumber nilai. Daftar menutup saat klik di luar, Esc, fokus hilang, atau pulau menutup. (Bagian 1)
+- **Garis bocor saat tampilan Diperkecil dan ukuran mini diturunkan.** Penyebab (dari kode): telinga notch (`.ear`) tingginya tetap 14px, sedangkan kapsul mini bisa hanya 24x10 px; telinga itu menonjol di bawah pulau dan tampak sebagai garis/kait. Kini tinggi telinga mengikuti dinding lurus pulau (tinggi dikurangi radius bawah, 3-14px) lewat `earFit()` di `renderer.js`, dipanggil tiap frame animasi dan saat bentuk berubah. (Bagian 3)
+- **Notch efek kaca: tepi kiri, kanan, dan badan kini satu permukaan.** Penyebab: (1) telinga menumpang 1px ke badan sehingga pada warna tembus pandang alfa tergandakan = garis; (2) badan punya bingkai tepi 1px (`#isl::after`), cahaya dalam, kilau miring, dan noda warna yang tidak dimiliki telinga. Kini tumpang tindih 1px dipotong dengan mask, bingkai dan cahaya dalam dimatikan khusus notch kaca, kilau memudar sebelum dinding, dan noda warna digeser menjauhi tepi (`glass.css`, bagian akhir). Tampilan non-kaca, tema, dan animasi tidak diubah. (Bagian 3)
+
+### Teknis
+- `renderer.js`: `earFit()` + variabel `--ear` inline. `glass.css`: blok "v1.5.2 bagian 3". `settings.js`/`i18n.js`: deskripsi pilihan Isi kapsul dan teks baru.
 
 ### Catatan
-- Versi di `package.json` tetap 1.5.1 sampai bagian 3 selesai. Belum dijalankan di Electron/Windows sungguhan; hanya dicek sintaks.
+- Belum dijalankan di Electron/Windows sungguhan; hanya dicek sintaks. Penyebab pasti garis di foto hanya bisa dipastikan di Windows (render kaca dan DPI bisa memberi sisa antialias 1 piksel).
 
 ## Luti'o v1.5.1 — Riwayat Salinan (Bagian 4 dari 4, update selesai)
 
