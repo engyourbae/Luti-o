@@ -1,3 +1,12 @@
+## Luti'o v1.5.4 — Perintah Identitas AI Diperbaiki + Lengkung Notch Lebih Jelas
+
+### Diperbaiki
+- **Identitas AI tidak terpakai (AI menjawab "Saya tidak mengetahui namamu").** Penyebab: renderer mengirim penanda `true` sebagai argumen kedua `A.ai`, sedangkan `main.js` memeriksa `o.persona`, jadi persona tidak pernah ikut terkirim. Kini `main.js` menerima keduanya dan persona dikirim lewat saluran **instruksi sistem** asli (`systemInstruction` untuk Gemini, pesan `system` untuk Groq/Cerebras/Mistral/OpenRouter) di `lib/net.js`, bukan lagi disisipkan di pesan pengguna. Isi persona juga dipertegas sebagai fakta yang harus dipakai.
+- Riwayat percakapan di tab Tanya dikosongkan otomatis saat salah satu kolom identitas AI diubah, supaya jawaban lama ("tidak tahu namamu") tidak ditiru model.
+
+### Baru
+- **Lengkung sisi atas notch lebih jelas.** Telinga cekung kini ikut membesar mengikuti tinggi pulau (sampai 34px) dan dibuat 1,45x lebih lebar daripada tinggi, dengan kurva lebih landai. Tetap satu siluet dan menempel rapat di tepi layar. (`renderer.js` `notchFit`)
+
 ## Luti'o v1.5.3 — Notch Satu Siluet Menempel Sempurna, Dropdown di Dalam Pulau, Musik di Semua Isi Kapsul (gabungan 1.5.2 bagian 1–3 + perbaikan notch)
 
 ### Baru

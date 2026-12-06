@@ -25,12 +25,13 @@
   const notchFit = () => {
     if (S.shape !== "notch") { if (nKey) { nKey = ""; clipEl.style.clipPath = ""; } return; }
     const w = snap(Math.max(sw.x, 8)), h = snap(Math.max(sh.x, 8)), bc = document.body.classList, eL = !bc.contains("pos-left"), eR = !bc.contains("pos-right");
-    // o: siluet menembus 3px ke atas tepi layar (jendela memotongnya), jadi ujung telinga tidak pernah menipis menjadi celah di atas, di DPI/skala berapa pun
-    const rr = Math.max(0, Math.min(sr.x * 1.3, w / 2, h * .6)), E = Math.max(3, Math.min(18, h * .5, h - rr)), k = .68, c = .6, o = 3, f = n => +n.toFixed(2);
+    // o: siluet menembus 3px ke atas tepi layar (jendela memotongnya), jadi ujung telinga tidak pernah menipis menjadi celah di atas, di DPI/skala berapa pun.
+    // Ey/Ex: telinga makin besar mengikuti tinggi pulau (sampai 34px) dan lebih lebar daripada tinggi (1,45x), sehingga lengkung cekung sisi atas notch jelas terlihat dan mulus seperti notch Apple.
+    const rr = Math.max(0, Math.min(sr.x * 1.3, w / 2, h * .6)), Ey = Math.max(3, Math.min(34, h * .42, h - rr)), Ex = Ey * 1.45, k = .7, c = .6, o = 3, f = n => +n.toFixed(2);
     const key = [w, h, rr, eL, eR].map(x => typeof x === "number" ? f(x) : x).join();
     if (key === nKey) return; nKey = key;
     const bot = `L 0 ${f(h - rr)} C 0 ${f(h - rr + rr * c)} ${f(rr - rr * c)} ${f(h)} ${f(rr)} ${f(h)} L ${f(w - rr)} ${f(h)} C ${f(w - rr + rr * c)} ${f(h)} ${f(w)} ${f(h - rr + rr * c)} ${f(w)} ${f(h - rr)}`;
-    const left = eL ? `M ${-E} ${-o} C ${f(-E + k * E)} ${-o} 0 ${f(E - k * (E + o))} 0 ${f(E)} ` : `M 0 ${-o} L 0 0 `, right = eR ? ` L ${f(w)} ${f(E)} C ${f(w)} ${f(E - k * (E + o))} ${f(w + E - k * E)} ${-o} ${f(w + E)} ${-o} Z` : ` L ${f(w)} ${-o} Z`;
+    const left = eL ? `M ${f(-Ex)} ${-o} C ${f(-Ex + k * Ex)} ${-o} 0 ${f(Ey - k * (Ey + o))} 0 ${f(Ey)} ` : `M 0 ${-o} L 0 0 `, right = eR ? ` L ${f(w)} ${f(Ey)} C ${f(w)} ${f(Ey - k * (Ey + o))} ${f(w + Ex - k * Ex)} ${-o} ${f(w + Ex)} ${-o} Z` : ` L ${f(w)} ${-o} Z`;
     nPath.setAttribute("d", left + bot + right);
     clipEl.style.clipPath = `path("M 0 ${-o} L 0 0 ${bot} L ${f(w)} ${-o} Z")`;
   };
@@ -746,7 +747,7 @@
     setIdle(media.title ? "load" : "nomedia"); fitLyr(); if (media.title && lrcKey) loadLyr(lrcKey);
   }
   A.onSettings(n => {
-    const o = S; if (JSON.stringify(o) === JSON.stringify(n)) return; S = n; if ((o.lyrOn !== false) !== lyrOn()) lyrToggled(); if ((S.lang || "id") !== lang) { lang = S.lang || "id"; applyLang(); }
+    const o = S; if (JSON.stringify(o) === JSON.stringify(n)) return; S = n; if (["aiName", "aiUser", "aiIdentity", "aiRules"].some(k => (o[k] || "") !== (n[k] || ""))) chat = []; if ((o.lyrOn !== false) !== lyrOn()) lyrToggled(); if ((S.lang || "id") !== lang) { lang = S.lang || "id"; applyLang(); }
     applyStyle(); if (o.eyeFollow !== S.eyeFollow) Follow.sync(); if (o.lyrSize !== S.lyrSize) fitLyr(); if (o.eyeMin !== S.eyeMin) eyeReset(); if (o.waterMin !== S.waterMin) waterReset(); if (o.icalUrl !== S.icalUrl) loadCal(); if (o.city !== S.city) { renderPrayer(); loadWx(); }
     pillKey = ""; renderPill(); renderDay(); renderClip();
     if ((o.vis !== S.vis || o.miniSize !== S.miniSize) && mode === "pill") goto(pw(), ph());
