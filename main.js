@@ -10,7 +10,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null, sys, stopNotif = () => {}, lastClip = "", curW = 720, curH = 500, dockW = 1100, dockH = 380, lastSys = {}, upd, pwAud = false, briAud = false;
 let hit = { x: 0, y: 0, w: 0, h: 0 }, hov = false, fsLock = false, appMode = "normal", mediaPlaying = false, lastFg = "", fsOn = false;
 const why = { fs: false, app: false }, shown = { win: true, dock: true };
-const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", model: "gemini-4-hydrogen", eyeMin: 20, clipOn: true, autostart: false, theme: "lutio", glass: false, glassLvl: 45, accent: "", eyeColor: "", bgImg: "none", shape: "notch", size: 100, monitor: 0,
+const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", groqKey: "", cerebrasKey: "", mistralKey: "", openrouterKey: "", aiPrimary: "auto", geminiMode: "fast", model: "", eyeMin: 20, clipOn: true, autostart: false, theme: "lutio", glass: false, glassLvl: 45, accent: "", eyeColor: "", bgImg: "none", shape: "notch", size: 100, monitor: 0,
   sizeAuto: false, reservePx: 84, pillMode: "auto", robotMusic: "auto", eyeFollow: true, lyrOn: true, lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0, lyrSize: 100,
   dockOn: true, pinned: null, dockSync: true, dockReserve: true, dockHide: [], adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [],
   pos: "center", vis: "always", fsMusic: true, appRulesOn: true, appRules: [{ exe: "winword", mode: "mini" }, { exe: "excel", mode: "mini" }, { exe: "powerpnt", mode: "mini" }],
@@ -87,6 +87,8 @@ const dropReserve = () => { clearTimeout(resTimer); if (reserved) { sys.reserve(
 // taskbar disembunyikan/ditampilkan: lepas ruang kerja, ubah taskbar, lalu pasang ulang setelah Explorer selesai (penjaga skrip menutup sisa celah)
 function setTaskbar(hide) { dropReserve(); holdUntil = Date.now() + 2200; sys.taskbar(!!hide); placeDock(); syncReserve(0); }
 /* v1.5.0: selalu di atas. Windows bisa menurunkan jendela topmost kita bila ada jendela topmost lain, taskbar, atau menu Start naik. Ditegaskan ulang tiap 0,7 dtk dan seketika bila status topmost berubah (moveTop tidak merebut fokus). Dock dulu, pulau terakhir agar pulau di atas dock. */
+/* teks pemberitahuan "Baru" per versi (tampil sekali setelah pembaruan); tambahkan baris untuk tiap versi baru */
+const WHATS = { "1.5.1": "Baru: Tanya jauh lebih cepat, bisa pakai Groq, Cerebras, Mistral, OpenRouter, dan ada Tes koneksi AI di Pengaturan" };
 function keepTop() {
   for (const w of [dockWin, win]) { if (!w || w.isDestroyed() || !w.isVisible()) continue; try { if (!w.isAlwaysOnTop()) w.setAlwaysOnTop(true, "screen-saver"); w.moveTop(); } catch {} }
 }
@@ -100,7 +102,7 @@ function createWindows() {
   win.setIgnoreMouseEvents(true, { forward: true });
   win.once("ready-to-show", () => { place(); shown.win = S.vis !== "hidden"; if (shown.win) win.showInactive();
     // v1.5.0: pemberitahuan sekali setelah versi berubah
-    setTimeout(() => { const v = app.getVersion(); if (S.seenVer !== v) { S.seenVer = v; save(); send("whatsnew", { v }); } }, 5000); });
+    setTimeout(() => { const v = app.getVersion(); if (S.seenVer !== v) { S.seenVer = v; save(); send("whatsnew", { v, t: WHATS[v] || "" }); } }, 5000); });
   if (!topTimer) topTimer = setInterval(keepTop, 700);
   session.defaultSession.setDisplayMediaRequestHandler((req, cb) => desktopCapturer.getSources({ types: ["screen"] }).then(s => cb({ video: s[0], audio: "loopback" })).catch(() => cb({})));
   syncDock();
@@ -411,7 +413,7 @@ const broadcast = () => { const d = pub(); send("settings:changed", d); sendDock
 H("update:state", () => upd.state());
 ipcMain.on("update:check", () => upd.check()); ipcMain.on("update:download", () => upd.download()); ipcMain.on("update:install", () => upd.install());
 H("app:info", () => ({ version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node }));
-H("settings:reset", () => { const keep = { geminiKey: S.geminiKey, todos: S.todos, shelf: S.shelf, notes: S.notes }; S = { ...DEF, ...keep }; save(); dropReserve(); setTaskbar(false); sys.fx(1, 0); syncOsd(); place(); placeDock(); syncDock(); syncReserve(); evalFs(); evalApp(); broadcast(); return S; });
+H("settings:reset", () => { const keep = { geminiKey: S.geminiKey, groqKey: S.groqKey, cerebrasKey: S.cerebrasKey, mistralKey: S.mistralKey, openrouterKey: S.openrouterKey, todos: S.todos, shelf: S.shelf, notes: S.notes }; S = { ...DEF, ...keep }; save(); dropReserve(); setTaskbar(false); sys.fx(1, 0); syncOsd(); place(); placeDock(); syncDock(); syncReserve(); evalFs(); evalApp(); broadcast(); return S; });
 ipcMain.on("lyr:reset", () => { S.lyrOff = {}; save(); broadcast(); });
 ipcMain.on("adzan:test", () => send("adzan-test"));
 ipcMain.on("shell:open", (_, u) => { if (/^https:\/\//.test(String(u))) shell.openExternal(u); });
@@ -419,7 +421,7 @@ ipcMain.on("media:cmd", (_, c) => sys.mediaKey(c));
 ipcMain.on("media:seek", (_, s) => sys.seek(s));
 ipcMain.on("vol", (_, v) => { v = Math.round(+v); if (!isFinite(v)) return; guardVol(); v = Math.max(0, Math.min(100, v)); if (lastSys.vmute && v > 0) { sys.setMute(0, false); lastSys.vmute = false; } lastSys.vol = v; sys.setVol(v); });
 ipcMain.on("micmute", (_, m) => sys.setMute(1, m));
-H("lyrics", q => NET.lyrics(q)); H("ai", p => NET.gemini(S, p)); H("convert", (a, f, t) => NET.convert(a, f, t));
+H("lyrics", q => NET.lyrics(q)); H("ai", p => NET.ai(S, p)); H("ai:last", () => NET.last()); H("ai:test", () => NET.test(S)); H("convert", (a, f, t) => NET.convert(a, f, t));
 H("weather", () => NET.weather(S.lat, S.lng)); H("holidays", y => NET.holidays(y));
 H("cap:full", async () => { try { return await cap.full(win); } catch { return ""; } });
 H("cap:area", async () => { try { const img = await cap.area(win); return img ? cap.saveImage(img) : ""; } catch { return ""; } });

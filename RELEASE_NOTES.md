@@ -1,3 +1,24 @@
+## Luti'o v1.5.1 — Tanya Lebih Cepat & Banyak Penyedia AI (Bagian 1 dari 4)
+
+### Diperbaiki
+- **Tanya/Terjemah lambat dan sering gagal atau waktu habis.** Penyebab utama: model Gemini baru berpikir dulu pada tingkat sedang sebelum menjawab, dan cadangan model dicoba satu per satu dengan batas 25 detik. Kini:
+  - tingkat berpikir diturunkan (`thinkingLevel`: minimal untuk model ringan, rendah untuk lainnya). Bila model menolak pengaturan itu, otomatis dicoba ulang tanpa pengaturan;
+  - urutan model cepat dulu: `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.8-flash`, `gemini-4-hydrogen`, `gemini-3.6-flash`. Model bawaan lama `gemini-4-hydrogen` di pengaturan tidak lagi dipaksa jadi yang pertama;
+  - batas waktu 15 detik per percobaan (30 detik pada gaya Pintar) dan anggaran total 45 detik;
+  - galat 429, 404, 5xx, dan jawaban kosong lanjut ke model berikutnya; kunci salah langsung dilaporkan.
+- **Pesan galat per penyedia**, mis. "Groq: kuota gratis habis · Gemini: waktu habis".
+
+### Ditambah
+- **Penyedia AI gratis lain** (opsional, isi kunci di Pengaturan > Umum): Groq, Cerebras, Mistral, OpenRouter (model berlabel `:free`). Daftar model diambil langsung dari penyedia (disimpan 6 jam) karena ID model gratis sering berubah. Model bisa dipaksa lewat `settings.json`: `groqModel`, `cerebrasModel`, `mistralModel`, `openrouterModel`.
+- **Penyedia AI utama:** Otomatis (Groq, Cerebras, Gemini, Mistral, OpenRouter, hanya yang kuncinya diisi) atau pilih satu; bila gagal, pindah ke berikutnya.
+- **Gaya Gemini:** Cepat (bawaan) atau Pintar.
+- **Tes koneksi AI** di Pengaturan: menampilkan kecepatan atau alasan gagal tiap penyedia.
+- Di bawah jawaban tab Tanya tampil penyedia dan model yang dipakai.
+
+### Catatan
+- Pembaruan ini adalah bagian 1 dari 4. Bagian 2 (animasi pulau membesar saat disentuh), bagian 3 (mode diperkecil yang bisa diatur ukurannya), dan bagian 4 (riwayat salinan: hapus satu/semua dan tombol salin) menyusul di v1.5.2 sampai v1.5.4.
+- Fungsi lain tidak diubah.
+
 ## Luti'o v1.5.0 — Laptop ke HP & Selalu di Atas
 
 ### Ditambah

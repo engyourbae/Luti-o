@@ -585,7 +585,7 @@
   $("#phSendTx").onclick = async () => { const t = $("#phTx").value; if (!t.trim()) return; await phEnsure(); const r = await A.phoneSend([{ kind: "teks", text: t }]); $("#phTx").value = ""; if (r) phOutDraw(r.list); };
   $("#phTx").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("#phSendTx").click(); } });
   $("#phOut").addEventListener("click", async e => { const b = e.target.closest("[data-u]"); if (b) phOutDraw(await A.phoneUnsend(b.dataset.u)); });
-  A.onWhatsNew(d => notify("spark", `Luti'o v${d.v}`, L("Baru: kirim file & teks dari laptop ke HP, pulau selalu di atas jendela lain"), 10000));
+  A.onWhatsNew(d => notify("spark", `Luti'o v${d.v}`, L(d.t || "Baru: kirim file & teks dari laptop ke HP, pulau selalu di atas jendela lain"), 10000));
   let phL = [], phSel = null;
   async function loadGal() { phL = (await A.phoneLog()) || []; drawGal(); A.phoneOut().then(phOutDraw); }
   function drawGal() { const f = phL.filter(e => e.kind === "file"); $("#phGal").innerHTML = f.length ? f.map((e, i) => `<div class="gi" data-i="${i}" title="${esc(e.name)}">${e.thumb ? `<img src="${e.thumb}" alt="">` : `<i>${esc((e.name.split(".").pop() || "file").slice(0, 5).toUpperCase())}</i>`}<span>${esc(e.name)}</span></div>`).join("") : `<small>${L("Belum ada foto/file dari HP.")}</small>`; }
@@ -629,10 +629,11 @@
       const c = /^([\d.]+)\s*([a-z]{3})\s*(?:to|ke|in|=|>)\s*([a-z]{3})$/i.exec(q);
       if (c) { aOut.textContent = L("Sedang berpikir…"); const v = await A.convert(+c[1], c[2], c[3]); return (aOut.textContent = v == null ? L("Gagal") : `${c[1]} ${c[2].toUpperCase()} = ${v.toLocaleString(lang === "en" ? "en-US" : "id-ID", { maximumFractionDigits: 2 })} ${c[3].toUpperCase()}`); }
     }
-    aOut.textContent = L("Sedang berpikir…");
+    aOut.textContent = L("Sedang berpikir…"); { const v = $("#aVia"); if (v) v.textContent = ""; }
     const r = await A.ai(tr ? `Terjemahkan teks berikut ke bahasa ${$("#aLang").value}. Balas hanya hasil terjemahannya.\n\n${q}` : [...chat.slice(-8), { r: "user", t: `${q}\n\n(Jawab ringkas dalam bahasa yang sama dengan pertanyaan.)` }]);
     if (!tr && r !== "NOKEY" && !String(r).startsWith("ERR ")) { chat.push({ r: "user", t: q }, { r: "model", t: r }); aIn.value = ""; } lastAns = r === "NOKEY" || String(r).startsWith("ERR ") ? "" : r;
-    stream(r === "NOKEY" ? L("Isi kunci Gemini dulu di Pengaturan (gratis di aistudio.google.com).") : r.startsWith("ERR ") ? L("Gagal") + ": " + r.slice(4) : r);
+    if (r !== "NOKEY" && !String(r).startsWith("ERR ")) A.aiLast().then(i => { const v = $("#aVia"); if (v && i) v.textContent = `${L("via")} ${i.prov} · ${i.model}`; }); else { const v = $("#aVia"); if (v) v.textContent = ""; }
+    stream(r === "NOKEY" ? L("Isi kunci AI dulu di Pengaturan: Gemini (aistudio.google.com) atau Groq (console.groq.com), keduanya gratis.") : r.startsWith("ERR ") ? L("Gagal") + ": " + r.slice(4) : r);
   });
   $("#aCopy").onclick = () => { if (lastAns) { A.clipCopy(lastAns); toast("clip", L("Tersalin")); } }; $("#aNew").onclick = () => { chat = []; lastAns = ""; aOut.textContent = ""; aIn.value = ""; aIn.focus(); };
   A.onAsk(() => openIsl("ask")); A.onMusic(() => openIsl("music"));

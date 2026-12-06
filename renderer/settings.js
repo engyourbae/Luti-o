@@ -19,6 +19,13 @@
       { t: "toggle", k: "sysLight", label: "Pantau sistem ringan", desc: "Mengurangi seringnya Luti'o memeriksa baterai dan kecerahan lewat WMI. Membantu jika suara speaker terdengar pecah saat Luti'o berjalan. Berlaku setelah Luti'o dimulai ulang." },
       { t: "toggle", k: "clipOn", label: "Riwayat clipboard", desc: "Simpan 30 salinan terakhir di tab Klip. Hanya di komputer ini." },
       { t: "password", k: "geminiKey", label: "Kunci Gemini", desc: "Untuk tab Tanya & Terjemah. Gratis di aistudio.google.com. Disimpan lokal.", ph: "AIza…", stack: true },
+      { t: "select", k: "geminiMode", label: "Gaya Gemini", desc: "Cepat: model ringan dengan berpikir singkat, jawaban dalam hitungan detik. Pintar: model besar dengan berpikir penuh, jawaban lebih dalam tetapi bisa lambat.", opts: [["fast", "Cepat (disarankan)"], ["smart", "Pintar"]] },
+      { t: "password", k: "groqKey", label: "Kunci Groq (opsional)", desc: "Sangat cepat dan gratis tanpa kartu kredit: console.groq.com/keys. Dipakai lebih dulu bila diisi, Gemini jadi cadangan.", ph: "gsk_…", stack: true },
+      { t: "password", k: "cerebrasKey", label: "Kunci Cerebras (opsional)", desc: "Gratis dan cepat: cloud.cerebras.ai.", ph: "csk-…", stack: true },
+      { t: "password", k: "mistralKey", label: "Kunci Mistral (opsional)", desc: "Paket gratis: console.mistral.ai.", ph: "kunci Mistral", stack: true },
+      { t: "password", k: "openrouterKey", label: "Kunci OpenRouter (opsional)", desc: "Hanya model berlabel gratis (:free); kuota harian kecil: openrouter.ai/keys.", ph: "sk-or-…", stack: true },
+      { t: "select", k: "aiPrimary", label: "Penyedia AI utama", desc: "Otomatis: Groq, Cerebras, Gemini, Mistral, OpenRouter (yang kuncinya diisi). Bila satu gagal atau habis kuota, Luti'o pindah ke berikutnya.", opts: [["auto", "Otomatis (tercepat dulu)"], ["gemini", "Gemini"], ["groq", "Groq"], ["cerebras", "Cerebras"], ["mistral", "Mistral"], ["openrouter", "OpenRouter"]] },
+      { t: "aitest" },
       { t: "buttons", label: "Keluar", desc: "Menutup Luti'o dan mengembalikan taskbar.", btns: [["quit", "Keluar dari Luti'o", "danger"]] }
     ] },
     { id: "tampilan", ic: "palette", name: "Tampilan", sub: "Warna, bentuk, ukuran, dan letak pulau.", items: [
@@ -99,7 +106,7 @@
       { t: "toggle", k: "autoUpdate", label: "Unduh pembaruan otomatis", desc: "Pembaruan diunduh di latar belakang dan dipasang saat Anda memilih mulai ulang atau menutup Luti'o. Tidak berlaku untuk versi portable." },
       { t: "info", label: "Pintasan", desc: "Ctrl + Alt + Spasi membuka tab Tanya dari mana saja." },
       { t: "buttons", label: "Proyek", desc: "Kode dan rilis ada di GitHub.", btns: [["gh", "Buka GitHub"], ["web", "Buka situs"]] },
-      { t: "buttons", label: "Atur ulang", desc: "Mengembalikan semua pengaturan ke bawaan. Tugas, shelf, dan kunci Gemini tetap ada.", btns: [["reset", "Atur ulang pengaturan", "danger"]] }
+      { t: "buttons", label: "Atur ulang", desc: "Mengembalikan semua pengaturan ke bawaan. Tugas, shelf, dan kunci AI tetap ada.", btns: [["reset", "Atur ulang pengaturan", "danger"]] }
     ] }
   ];
 
@@ -130,6 +137,7 @@
       case "info": return `<div class="row" data-s="${esc((it.label + " " + it.desc).toLowerCase())}">${lab(it)}</div>`;
       case "adzan": return row(it, `<div class="adz"><span id="adzN"></span><button class="btn" data-act="adzPick">Pilih file…</button><button class="btn ghost" data-act="adzTest">Uji</button><button class="btn ghost" data-act="adzX">Hapus</button></div>`);
       case "about": return `<div class="row about" data-s="versi tentang luti'o"><div class="logo"><span class="mark big"><i></i><i></i></span></div><div class="lab"><b>Luti'o</b><small id="aboutV">Versi …</small></div></div>`;
+      case "aitest": return `<div class="row" data-s="tes koneksi ai gemini groq cerebras mistral openrouter kecepatan"><div class="lab"><b>Tes koneksi AI</b><small id="aiS">Periksa kunci dan kecepatan tiap penyedia yang sudah diisi.</small></div><div class="ctl"><button class="btn" id="aiB" data-act="aiTest">Tes sekarang</button></div></div>`;
       case "update": return `<div class="row upd" data-s="pembaruan update versi terbaru cek unduh pasang"><div class="lab"><b>Pembaruan</b><small id="updS">Memuat…</small><div class="pbar" id="updP" hidden><i></i></div></div><div class="ctl"><button class="btn" id="updB" data-act="updCheck">Cek pembaruan</button></div></div>`;
       case "rules": return `<div class="row stack" data-s="aplikasi aturan word excel powerpoint exe kecil sembunyi">${`<div class="lab"><b>Daftar aplikasi</b><small>Tulis nama proses, misalnya winword atau excel (tanpa .exe boleh). Kecil = kapsul mengecil, hover tetap membuka pulau. Sembunyi = pulau hilang total.</small></div>`}
         <div id="rules" class="list"></div>
@@ -196,6 +204,7 @@
   pg.addEventListener("click", async e => {
     const c = e.target.closest("[data-card]"); if (c) { $$(`[data-card="${c.dataset.card}"]`).forEach(x => x.classList.toggle("on", x === c)); return put(c.dataset.card, c.dataset.v); }
     const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act, L = window.lset;
+    if (a === "aiTest") { const bt = $("#aiB"), st = $("#aiS"); bt.disabled = true; st.textContent = "Menguji…"; try { const r = await L.aiTest(); st.textContent = r.length ? r.map(x => x.name + ": " + (x.ok ? (x.ms / 1000).toFixed(1) + " dtk" : "gagal, " + x.err)).join(" · ") : "Belum ada kunci yang diisi."; } catch { st.textContent = "Tes gagal."; } bt.disabled = false; return; }
     if (a === "updCheck") L.updCheck(); else if (a === "updDownload") L.updDownload(); else if (a === "updInstall") L.updInstall(); else if (a === "updWeb") L.openUrl("https://github.com/engyourbae/Luti-o/releases/latest");
     else if (a === "accReset") { put("accent", ""); put("eyeColor", ""); build(); }
     else if (a === "eyeReset") { put("eyeColor", ""); build(); }
