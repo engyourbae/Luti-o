@@ -37,6 +37,7 @@ section.srch header{margin:22px 0 8px}section.srch header p{display:none}section
 select.in{padding-right:30px;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237a7266' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 11px center;min-width:190px}
 select.in.sm{min-width:118px}
 .row.stack>.ctl>.in,.row.stack>input.in{width:100%}
+textarea.in.ta{width:100%;min-height:84px;resize:vertical;font:inherit;line-height:1.4}
 .li select.in{width:128px;min-width:0;flex:none}
 .add input.in{flex:1;width:auto}
 .add select.in{width:128px;min-width:0;flex:none}

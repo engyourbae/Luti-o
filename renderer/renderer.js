@@ -679,6 +679,9 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape") ddCloseAll(); });
   window.addEventListener("blur", () => ddCloseAll());
   $("#aMode").onchange = e => { $("#aLang").hidden = e.target.value !== "tr"; aIn.placeholder = L(e.target.value === "tr" ? "Tempel teks untuk diterjemahkan…" : "Tanya Luti'o…"); };
+  // v1.5.3: terjemahan ke bahasa non-Latin disertai pengejaan huruf Latin dan lafal ala Indonesia (bisa dimatikan di Pengaturan > Penyedia AI)
+  const SPELL = { Jepang: "Romaji", Mandarin: "Pinyin (dengan tanda nada)", Arab: "Transliterasi Latin", Korea: "Romanisasi (Revised Romanization)", Rusia: "Transliterasi Latin", Thai: "Transliterasi Latin (RTGS)", Hindi: "Transliterasi Latin" };
+  const trPrompt = (lg, q) => SPELL[lg] && S.trSpell !== false ? `Terjemahkan teks berikut ke bahasa ${lg}. Balas persis dengan format ini, tanpa penjelasan lain:\n${lg}: (terjemahan dalam aksara asli)\n${SPELL[lg].split(" (")[0]}: (pengejaan ${SPELL[lg]} dalam huruf Latin)\nLafal: (cara membaca dengan ejaan Indonesia agar mudah diucapkan, suku kata dipisah tanda hubung)\nBila teks lebih dari satu kalimat atau baris, ulangi tiga baris itu untuk tiap kalimat atau baris.\n\nTeks:\n${q}` : `Terjemahkan teks berikut ke bahasa ${lg}. Balas hanya hasil terjemahannya.\n\n${q}`;
   const stream = r => { const w = r.split(/(\s+)/); let n = 0; aOut.textContent = ""; const id = setInterval(() => { n += 4; aOut.textContent = w.slice(0, n).join(""); if (n >= w.length) clearInterval(id); }, 28); };
   aIn.addEventListener("keydown", async e => {
     if (e.key !== "Enter" || e.shiftKey) return; e.preventDefault(); const q = aIn.value.trim(); if (!q) return; const tr = $("#aMode").value === "tr";
@@ -688,7 +691,7 @@
       if (c) { aOut.textContent = L("Sedang berpikir…"); const v = await A.convert(+c[1], c[2], c[3]); return (aOut.textContent = v == null ? L("Gagal") : `${c[1]} ${c[2].toUpperCase()} = ${v.toLocaleString(lang === "en" ? "en-US" : "id-ID", { maximumFractionDigits: 2 })} ${c[3].toUpperCase()}`); }
     }
     aOut.textContent = L("Sedang berpikir…"); { const v = $("#aVia"); if (v) v.textContent = ""; }
-    const r = await A.ai(tr ? `Terjemahkan teks berikut ke bahasa ${$("#aLang").value}. Balas hanya hasil terjemahannya.\n\n${q}` : [...chat.slice(-8), { r: "user", t: `${q}\n\n(Jawab ringkas dalam bahasa yang sama dengan pertanyaan.)` }]);
+    const r = await A.ai(tr ? trPrompt($("#aLang").value, q) : [...chat.slice(-8), { r: "user", t: `${q}\n\n(Jawab ringkas dalam bahasa yang sama dengan pertanyaan.)` }], !tr);
     if (!tr && r !== "NOKEY" && !String(r).startsWith("ERR ")) { chat.push({ r: "user", t: q }, { r: "model", t: r }); aIn.value = ""; } lastAns = r === "NOKEY" || String(r).startsWith("ERR ") ? "" : r;
     if (r !== "NOKEY" && !String(r).startsWith("ERR ")) A.aiLast().then(i => { const v = $("#aVia"); if (v && i) v.textContent = `${L("via")} ${i.prov} · ${i.model}`; }); else { const v = $("#aVia"); if (v) v.textContent = ""; }
     stream(r === "NOKEY" ? L("Isi kunci AI dulu di Pengaturan: Gemini (aistudio.google.com) atau Groq (console.groq.com), keduanya gratis.") : r.startsWith("ERR ") ? L("Gagal") + ": " + r.slice(4) : r);

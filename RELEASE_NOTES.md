@@ -1,6 +1,8 @@
 ## Luti'o v1.5.3 — Notch Satu Siluet Menempel Sempurna, Dropdown di Dalam Pulau, Musik di Semua Isi Kapsul (gabungan 1.5.2 bagian 1–3 + perbaikan notch)
 
 ### Baru
+- **Identitas AI di Pengaturan (Umum > Penyedia AI).** Isi *Nama AI*, *Namamu*, *Identitas dan kepribadian*, dan *Aturan dan perintah tetap* (mis. "jika ditanya namaku, jawab Daeng"). Teks itu disisipkan otomatis ke setiap pertanyaan di tab Tanya, jadi AI tidak lupa walau percakapan baru atau Luti'o diperbarui: tersimpan di berkas setelan, ikut dipertahankan saat "Atur ulang". Tidak dipakai untuk Terjemah. (`main.js` `persona()`/`withPersona()`, `settings.js`)
+- **Pengejaan terjemahan.** Terjemah ke Jepang, Mandarin, Arab, Korea, Rusia, Thai, atau Hindi kini membalas tiga baris: terjemahan, pengejaan Latin (Romaji, Pinyin bertanda nada, dll), dan lafal ala Indonesia. Bisa dimatikan lewat sakelar *Pengejaan terjemahan*. Pilihan bahasa ditambah Korea, Rusia, Thai, Hindi. (`renderer.js` `trPrompt`)
 - **"Luti'o saja", "Luti'o + jam", dan "Jam saja" kini juga menampilkan musik dan lirik** saat lagu diputar dan aturan lirik hidup, seperti Otomatis. Otomatis tidak berubah; Perekaman (REC) tetap paling utama. Robot "besar" hanya dipakai saat kapsul benar-benar hanya robot. (Bagian 2: `renderPill` memakai fungsi `mus()` bersama.)
 
 ### Diperbaiki

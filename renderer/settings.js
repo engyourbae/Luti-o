@@ -26,6 +26,11 @@
       { t: "password", k: "openrouterKey", label: "Kunci OpenRouter (opsional)", desc: "Hanya model berlabel gratis (:free); kuota harian kecil: openrouter.ai/keys.", ph: "sk-or-…", stack: true },
       { t: "select", k: "aiPrimary", label: "Penyedia AI utama", desc: "Otomatis: Groq, Cerebras, Gemini, Mistral, OpenRouter (yang kuncinya diisi). Bila satu gagal atau habis kuota, Luti'o pindah ke berikutnya.", opts: [["auto", "Otomatis (tercepat dulu)"], ["gemini", "Gemini"], ["groq", "Groq"], ["cerebras", "Cerebras"], ["mistral", "Mistral"], ["openrouter", "OpenRouter"]] },
       { t: "aitest" },
+      { t: "text", k: "aiName", label: "Nama AI", desc: "Nama yang dipakai AI di tab Tanya, mis. \"Luti\". Kosong = bawaan model. Tersimpan permanen, tidak hilang saat update.", ph: "mis. Luti", stack: true },
+      { t: "text", k: "aiUser", label: "Namamu", desc: "AI akan menjawab ini bila ditanya \"siapa namaku?\" dan menyapamu dengan nama itu.", ph: "nama panggilanmu", stack: true },
+      { t: "textarea", k: "aiIdentity", label: "Identitas dan kepribadian", desc: "Siapa AI itu dan gayanya, mis. \"Asisten pribadi Daeng di Luti'o, ramah, santai, jawab singkat.\"", ph: "Identitas, peran, gaya bicara…", stack: true },
+      { t: "textarea", k: "aiRules", label: "Aturan dan perintah tetap", desc: "Apa yang harus dilakukan AI, mis. \"Jika ditanya namaku, jawab Daeng. Selalu jawab dalam bahasa Indonesia.\" Berlaku untuk Tanya (bukan Terjemah).", ph: "Satu aturan per baris…", stack: true },
+      { t: "toggle", k: "trSpell", label: "Pengejaan terjemahan", desc: "Terjemah ke Jepang, Mandarin, Arab, Korea, Rusia, Thai, atau Hindi ikut menampilkan pengejaan huruf Latin (Romaji/Pinyin dll) dan lafal ala Indonesia." },
       { t: "buttons", label: "Keluar", desc: "Menutup Luti'o dan mengembalikan taskbar.", btns: [["quit", "Keluar dari Luti'o", "danger"]] }
     ] },
     { id: "tampilan", ic: "palette", name: "Tampilan", sub: "Warna, bentuk, ukuran, dan letak pulau.", items: [
@@ -132,6 +137,7 @@
       case "number": return row(it, `<div class="num"><input class="in" type="number" data-k="${k}" min="${it.min}" max="${it.max}" step="${it.step || 1}" value="${v}"><span>${it.unit}</span></div>`);
       case "color": return row(it, `<input type="color" class="clr" data-k="${k}" value="${/^#[\da-f]{6}$/i.test(v || "") ? v : it.def}"><button class="btn" data-act="${k === "eyeColor" ? "eyeReset" : "accReset"}">Ikut tema</button>`);
       case "date": return row(it, `<input class="in" type="date" data-k="${k}" value="${esc(v || "")}">`);
+      case "textarea": return row(it, `<textarea class="in ta" data-k="${k}" rows="4" maxlength="1500" placeholder="${esc(it.ph || "")}" spellcheck="false">${esc(v || "")}</textarea>`);
       case "text": case "password": return row(it, `<input class="in" type="${it.t}" data-k="${k}" value="${esc(v || "")}" placeholder="${esc(it.ph || "")}" autocomplete="off" spellcheck="false">`);
       case "cards": return `<div class="row stack" data-s="${esc((it.label + " " + (it.desc || "") + " " + it.opts.map(o => o[1]).join(" ")).toLowerCase())}">${lab(it)}<div class="cards c${it.cols}">${it.opts.map(([a, b, pv]) => `<button class="card${a === v ? " on" : ""}" data-card="${k}" data-v="${a}">${pv.startsWith("<small") ? `<b>${esc(b)}</b>${pv}` : `${pv}<b>${esc(b)}</b>`}<i class="tick">${IC("check", 13)}</i></button>`).join("")}</div></div>`;
       case "buttons": return row(it, it.btns.map(([id, t, c]) => `<button class="btn ${c || ""}" data-act="${id}">${esc(t)}</button>`).join(""));
@@ -201,7 +207,7 @@
     if (k === "city") { const c = CITY[t.value]; S.city = t.value; S.lat = c[0]; S.lng = c[1]; window.lset.set({ city: t.value, lat: c[0], lng: c[1] }); return toast("Tersimpan"); }
     put(k, t.value);
   });
-  pg.addEventListener("input", e => { const t = e.target; if (t.type === "range") { t.nextElementSibling.textContent = t.value + (t.dataset.k === "reservePx" ? "px" : "%"); S[t.dataset.k] = +t.value; window.lset.set({ [t.dataset.k]: +t.value }); } else if (t.type === "text" || t.type === "password") putSoon(t.dataset.k, t.value.trim()); });
+  pg.addEventListener("input", e => { const t = e.target; if (t.type === "range") { t.nextElementSibling.textContent = t.value + (t.dataset.k === "reservePx" ? "px" : "%"); S[t.dataset.k] = +t.value; window.lset.set({ [t.dataset.k]: +t.value }); } else if (t.type === "text" || t.type === "password" || t.type === "textarea") putSoon(t.dataset.k, t.value.trim()); });
   pg.addEventListener("click", async e => {
     const c = e.target.closest("[data-card]"); if (c) { $$(`[data-card="${c.dataset.card}"]`).forEach(x => x.classList.toggle("on", x === c)); return put(c.dataset.card, c.dataset.v); }
     const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act, L = window.lset;
