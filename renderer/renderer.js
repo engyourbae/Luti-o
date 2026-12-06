@@ -30,7 +30,7 @@
 
   /* ---------- mode: pill / alert / open ---------- */
   const pgs = { pill: $("#pgPill"), alert: $("#pgAlert"), osd: $("#pgOsd"), chg: $("#pgChg"), open: $("#pgOpen") };
-  const TH = { music: 214, time: 232, day: 336, cal: 262, prayer: 236, shelf: 240, phone: 330, clip: 262, note: 230, ask: 300, cap: 210, ctl: 262, musicNL: 136 }; // musicNL: tab Musik tanpa area lirik (214 - 78 lirik - 10 jarak + sedikit napas)
+  const TH = { music: 214, time: 232, day: 336, cal: 262, prayer: 236, shelf: 240, phone: 410, clip: 262, note: 230, ask: 300, cap: 210, ctl: 262, musicNL: 136 }; // musicNL: tab Musik tanpa area lirik (214 - 78 lirik - 10 jarak + sedikit napas)
   const TABS = [["music", "music", "Musik"], ["time", "timer", "Waktu"], ["day", "sun", "Hari"], ["cal", "cal", "Kalender"], ["prayer", "moon", "Sholat"], ["shelf", "shelf", "Shelf"], ["phone", "phone", "HP"], ["clip", "clip", "Klip"], ["note", "note", "Catatan"], ["ask", "spark", "Tanya"], ["cap", "capture", "Tangkap"], ["ctl", "ctl", "Kontrol"], ["set", "gear", "Setelan"]];
   let appMode = "normal", fsMode = false;
   let pillH = 36; const pw = () => (appMode === "mini" ? 58 : pillW), ph = () => (appMode === "mini" ? 20 : pillH);
@@ -509,19 +509,19 @@
   function renderShelf() { $("#shList").innerHTML = shelf.map((p, i) => `<div class="item" draggable="true" data-i="${i}" title="${L("Seret keluar ke jendela lain")}"><span>${esc(base(p))}</span><button class="x" data-x="${i}">${IC("x", 12)}</button></div>`).join(""); }
   $("#shList").addEventListener("dragstart", e => { const it = e.target.closest(".item"); if (!it) return; e.preventDefault(); A.shelfDrag(shelf[+it.dataset.i]); });
   $("#shList").addEventListener("click", e => { const x = e.target.closest("[data-x]"); if (x) { shelf.splice(+x.dataset.x, 1); saveShelf(); } else { const it = e.target.closest(".item"); it && A.openPath(shelf[+it.dataset.i]); } });
-  document.addEventListener("dragenter", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { dragging = true; openIsl("shelf"); } });
-  document.addEventListener("dragover", e => { e.preventDefault(); $("#shDrop").classList.add("over"); });
-  document.addEventListener("dragleave", e => { if (!e.relatedTarget) { $("#shDrop").classList.remove("over"); dragging = false; scheduleClose(); } });
-  document.addEventListener("drop", e => { e.preventDefault(); dragging = false; $("#shDrop").classList.remove("over");
-    const ps = [...(e.dataTransfer?.files || [])].map(f => A.pathOf(f)).filter(Boolean); if (ps.length) { shelf = [...new Set([...ps, ...shelf])].slice(0, 20); saveShelf(); } scheduleClose(); });
+  document.addEventListener("dragenter", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { dragging = true; openIsl(tab === "phone" ? "phone" : "shelf"); } });
+  document.addEventListener("dragover", e => { e.preventDefault(); (tab === "phone" ? $("#phSend") : $("#shDrop")).classList.add("over"); });
+  document.addEventListener("dragleave", e => { if (!e.relatedTarget) { $("#shDrop").classList.remove("over"); $("#phSend").classList.remove("over"); dragging = false; scheduleClose(); } });
+  document.addEventListener("drop", e => { e.preventDefault(); dragging = false; $("#shDrop").classList.remove("over"); $("#phSend").classList.remove("over");
+    const ps = [...(e.dataTransfer?.files || [])].map(f => A.pathOf(f)).filter(Boolean); if (ps.length) { if (tab === "phone") phSendFiles(ps); else { shelf = [...new Set([...ps, ...shelf])].slice(0, 20); saveShelf(); } } scheduleClose(); });
 
   /* ---------- HP ---------- */
   let phoneOn = false;
   $("#phBtn").onclick = async () => {
-    if (phoneOn) { A.phoneStop(); phoneOn = false; $("#qr").hidden = true; $("#phUrl").textContent = ""; $("#phBtn").textContent = L("Nyalakan"); return; }
+    if (phoneOn) { A.phoneStop(); phoneOn = false; phOutDraw([]); $("#qr").hidden = true; $("#phUrl").textContent = ""; $("#phBtn").textContent = L("Nyalakan"); return; }
     const r = await A.phoneStart(); phoneOn = true; $("#qr").src = r.qr; $("#qr").hidden = false; $("#phUrl").textContent = r.url; $("#phBtn").textContent = L("Matikan");
   };
-  A.onPhone(d => { if (d.kind === "file") { phL = [d, ...phL.filter(x => x.path !== d.path)].slice(0, 14); drawGal(); } else { const l = $("#phLog"); l.innerHTML = `${IC("clip", 13)} ${esc(d.name)}<br>` + l.innerHTML; } notify(d.thumb || "phone", L(d.kind === "file" ? "File dari HP diterima" : "Teks dari HP disalin"), d.name, 5000, d.path ? { t: "Buka", f: () => A.openPath(d.path) } : null); });
+  A.onPhone(d => { if (d.kind === "diambil") return notify("phone", L("HP mengambil file"), d.name, 4000); if (d.kind === "file") { phL = [d, ...phL.filter(x => x.path !== d.path)].slice(0, 14); drawGal(); } else { const l = $("#phLog"); l.innerHTML = `${IC("clip", 13)} ${esc(d.name)}<br>` + l.innerHTML; } notify(d.thumb || "phone", L(d.kind === "file" ? "File dari HP diterima" : "Teks dari HP disalin"), d.name, 5000, d.path ? { t: "Buka", f: () => A.openPath(d.path) } : null); });
 
   /* ---------- kalender ---------- */
   let cView = new Date(new Date().getFullYear(), new Date().getMonth(), 1), cSel = new Date();
@@ -577,8 +577,17 @@
   $("#tDark").onclick = () => { const d = !(sys.dark ?? ctl.dark); ctl.dark = d; sys.dark = d; drawCtl(); A.ctlSet({ dark: d }); }; $("#tMic").onclick = () => A.micMute(!sys.micmute);
 
   /* ---------- galeri kiriman HP + pratinjau ---------- */
+  /* ---------- laptop -> HP (v1.5.0) ---------- */
+  function phOutDraw(l) { const o = $("#phOut"); l = l || []; o.innerHTML = l.length ? L("Tersedia di HP") + ": " + l.slice(0, 3).map(x => `<span class="oc" title="${esc(x.name)}"><span>${x.kind === "teks" ? "“" + esc(x.name) + "”" : esc(x.name)}</span><b data-u="${x.id}">×</b></span>`).join("") + (l.length > 3 ? " +" + (l.length - 3) : "") : ""; }
+  async function phEnsure() { if (!phoneOn) await $("#phBtn").onclick(); }
+  async function phSendFiles(paths) { await phEnsure(); const r = paths && paths.length ? await A.phoneSend(paths.map(p => ({ kind: "file", path: p }))) : await A.phonePickSend(); if (!r) return; phOutDraw(r.list); if (r.added) notify("phone", L("Siap diambil di HP"), L("Buka tautan Luti'o di HP lalu lihat bagian Dari laptop"), 5000); }
+  $("#phSendF").onclick = () => phSendFiles([]);
+  $("#phSendTx").onclick = async () => { const t = $("#phTx").value; if (!t.trim()) return; await phEnsure(); const r = await A.phoneSend([{ kind: "teks", text: t }]); $("#phTx").value = ""; if (r) phOutDraw(r.list); };
+  $("#phTx").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("#phSendTx").click(); } });
+  $("#phOut").addEventListener("click", async e => { const b = e.target.closest("[data-u]"); if (b) phOutDraw(await A.phoneUnsend(b.dataset.u)); });
+  A.onWhatsNew(d => notify("spark", `Luti'o v${d.v}`, L("Baru: kirim file & teks dari laptop ke HP, pulau selalu di atas jendela lain"), 10000));
   let phL = [], phSel = null;
-  async function loadGal() { phL = (await A.phoneLog()) || []; drawGal(); }
+  async function loadGal() { phL = (await A.phoneLog()) || []; drawGal(); A.phoneOut().then(phOutDraw); }
   function drawGal() { const f = phL.filter(e => e.kind === "file"); $("#phGal").innerHTML = f.length ? f.map((e, i) => `<div class="gi" data-i="${i}" title="${esc(e.name)}">${e.thumb ? `<img src="${e.thumb}" alt="">` : `<i>${esc((e.name.split(".").pop() || "file").slice(0, 5).toUpperCase())}</i>`}<span>${esc(e.name)}</span></div>`).join("") : `<small>${L("Belum ada foto/file dari HP.")}</small>`; }
   $("#phGal").addEventListener("click", async e => { const g = e.target.closest(".gi"); if (!g) return; const it = phL.filter(x => x.kind === "file")[+g.dataset.i]; if (!it) return; phSel = it; const big = it.thumb ? await A.imgPreview(it.path) : ""; if (!big) return A.openPath(it.path); $("#phImg").src = big || it.thumb; $("#phPrev").hidden = false; });
   $("#phClose").onclick = () => ($("#phPrev").hidden = true); $("#phOpen").onclick = () => { if (phSel) A.openPath(phSel.path); };

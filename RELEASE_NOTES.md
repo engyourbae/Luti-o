@@ -1,3 +1,18 @@
+## Luti'o v1.5.0 — Laptop ke HP & Selalu di Atas
+
+### Ditambah
+- **Kirim dari laptop ke HP.** Sebelumnya tab HP hanya menerima kiriman dari HP. Kini di tab HP ada kolom teks + tombol **Kirim teks** (Ctrl+Enter), tombol **Kirim file** (pilih beberapa file), dan **seret file** langsung ke tab HP. Bila Sambung HP belum menyala, otomatis dinyalakan dan QR muncul.
+- Halaman di HP bagian **Dari laptop** memperbarui diri tiap 3 detik: file bisa diunduh, teks punya tombol **Salin**. File di Shelf tetap muncul di sana.
+- Di laptop, deretan "Tersedia di HP" menampilkan kiriman terakhir (klik × untuk menarik kembali), dan muncul pemberitahuan saat HP selesai mengunduh file.
+- **Pemberitahuan versi:** setelah Luti'o diperbarui, muncul satu pemberitahuan "Luti'o v1.5.0" berisi ringkasan yang baru (hanya sekali per versi).
+
+### Diperbaiki
+- **Pulau dan dock selalu di atas.** Windows bisa menurunkan jendela topmost bila ada jendela topmost lain, taskbar, atau menu Start naik. Luti'o kini menegaskan posisi teratas tiap 0,7 detik, seketika bila status topmost dicabut, setelah jendela tampil, dan saat layar berubah — tanpa merebut fokus dari aplikasi yang sedang dipakai. Pulau selalu di atas dock.
+
+### Catatan
+- Kiriman laptop ke HP hanya tersedia selama Sambung HP menyala dan dihapus saat dimatikan; HP dan laptop harus satu Wi-Fi.
+- Fungsi lain tidak diubah.
+
 ## Luti'o v1.4.1 — Perbaikan Tanya & Terjemah (Gemini)
 
 ### Diperbaiki
@@ -74,7 +89,7 @@
   - Opsi yang **tidak** dipilih: memindai tiap 1-2 ms terus-menerus (boros CPU, tetap ada celah) dan menyembunyikan semua jendela explorer baru tanpa syarat (berisiko menyentuh menu/flyout lain).
   - Konsekuensi pra-sembunyi: flyout lain yang memakai host yang sama (mis. indikator Caps Lock/mode pesawat bila Windows memakai host itu) ikut tersembunyi selama OSD Luti'o aktif. Penekanan pertama setelah instalasi baru (belum ada tanda tangan) tetap bergantung pada lapis 1-2.
 - **Deteksi cadangan lewat UI Automation** (baru): dijalankan sekali per pemicu baru (bukan tiap "arm"), di thread terpisah sehingga pemindai tidak tertahan, dan hanya bila belum ada jendela yang disembunyikan pada pemicu itu. Mencari elemen bernama/AutomationId `Brightness`/`Kecerahan`/`Volume` di dalam jendela tingkat-atas milik `explorer`/`ShellHost`/`ShellExperienceHost` yang terlihat, di tengah layar, tanpa bilah judul, dan baru muncul; jendela itu disembunyikan (`Kill`) dan dicatat. Jendela Luti'o, Mulai, Pencarian, Pengaturan, taskbar, menu, File Explorer, dan Quick Settings (di kanan, bukan tengah) tidak disentuh. Bila UI Automation gagal dikompilasi, penyembunyi tetap jalan tanpa cadangan ini.
-- **Tinjauan tahap 1:** semua skrip kini ASCII murni. Tahap 1 memuat tanda kutip pintar (`'`) di string PowerShell; skrip ditulis UTF-8 tanpa BOM sehingga PowerShell 5.1 membacanya sebagai ANSI dan kebetulan lolos, tetapi akan rusak bila BOM ditambahkan. Kode C# dipindah ke `String.raw` sehingga tidak ada lagi escape `\"` yang rawan salah; tidak ada konstruksi C# 6 (`?.`, interpolasi, `out var`). Daftar log kini aman antar-thread (`Drain()`), dan kegagalan kompilasi dicatat lengkap di `osd.log` (`GAGAL kompilasi OH: ...`) alih-alih diam.
+- **Tinjauan tahap 1:** semua skrip kini ASCII murni. Tahap 1 memuat tanda kutip pintar (`'`) di string PowerShell; skrip ditulis UTF-8 tanpa BOM sehingga PowerShell 5.1 membacanya sebagai ANSI dan kebetulan lolos, tetapi akan rusak bila BOM ditambahkan. Kode C# dipindah ke `String.raw` sehingga tidak ada lagi escape `"` yang rawan salah; tidak ada konstruksi C# 6 (`?.`, interpolasi, `out var`). Daftar log kini aman antar-thread (`Drain()`), dan kegagalan kompilasi dicatat lengkap di `osd.log` (`GAGAL kompilasi OH: ...`) alih-alih diam.
 - Fungsi kecerahan/volume, OSD pulau, dan pengaturan `hideWinOsd` tidak diubah.
 
 ### Diagnosis

@@ -5,7 +5,7 @@ contextBridge.exposeInMainWorld("atol", {
   mediaCmd: c => snd("media:cmd", c), seek: s => snd("media:seek", s), vol: v => snd("vol", v), micMute: m => snd("micmute", m),
   lyrics: q => inv("lyrics", q), ai: p => inv("ai", p), convert: (a, f, t) => inv("convert", a, f, t), weather: () => inv("weather"), holidays: y => inv("holidays", y),
   capFull: () => inv("cap:full"), capArea: () => inv("cap:area"), capOcr: () => inv("cap:ocr"), recSave: b => inv("rec:save", b),
-  phoneStart: () => inv("phone:start"), phoneStop: () => snd("phone:stop"), clipCopy: t => snd("clip:copy", t), clipGet: () => inv("clip:get"),
+  phoneStart: () => inv("phone:start"), phoneSend: p => inv("phone:send", p), phonePickSend: () => inv("phone:pickSend"), phoneOut: () => inv("phone:out"), phoneUnsend: id => inv("phone:unsend", id), onWhatsNew: fn => on("whatsnew", fn), phoneStop: () => snd("phone:stop"), clipCopy: t => snd("clip:copy", t), clipGet: () => inv("clip:get"),
   shelfSet: l => snd("shelf:set", l), shelfDrag: p => snd("shelf:drag", p), openPath: p => snd("open", p), quit: () => snd("quit"), pathOf: f => webUtils.getPathForFile(f),
   monitors: () => inv("monitors"), pickAdzan: () => inv("pick:adzan"), pinAdd: () => inv("pin:add"), pinRemove: i => inv("pin:remove", i), pinList: () => inv("pin:list"),
   calGet: () => inv("cal:get"), appOpen: id => snd("app:open", id), notifOpen: (id, n, w) => snd("notif:open", id, n, w), appIcon: id => inv("icon:app", id),

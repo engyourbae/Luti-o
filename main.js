@@ -86,19 +86,27 @@ function applyReserve() {
 const dropReserve = () => { clearTimeout(resTimer); if (reserved) { sys.reserve(0); reserved = false; } resSig = ""; baseWork = null; };
 // taskbar disembunyikan/ditampilkan: lepas ruang kerja, ubah taskbar, lalu pasang ulang setelah Explorer selesai (penjaga skrip menutup sisa celah)
 function setTaskbar(hide) { dropReserve(); holdUntil = Date.now() + 2200; sys.taskbar(!!hide); placeDock(); syncReserve(0); }
+/* v1.5.0: selalu di atas. Windows bisa menurunkan jendela topmost kita bila ada jendela topmost lain, taskbar, atau menu Start naik. Ditegaskan ulang tiap 0,7 dtk dan seketika bila status topmost berubah (moveTop tidak merebut fokus). Dock dulu, pulau terakhir agar pulau di atas dock. */
+function keepTop() {
+  for (const w of [dockWin, win]) { if (!w || w.isDestroyed() || !w.isVisible()) continue; try { if (!w.isAlwaysOnTop()) w.setAlwaysOnTop(true, "screen-saver"); w.moveTop(); } catch {} }
+}
+let topTimer = 0;
 function mkWin(o, file) {
   const w = new BrowserWindow({ transparent: true, frame: false, resizable: false, movable: false, skipTaskbar: true, hasShadow: false, alwaysOnTop: true, show: false, backgroundColor: "#00000000", ...o });
-  w.setAlwaysOnTop(true, "screen-saver"); w.setVisibleOnAllWorkspaces(true); w.loadFile(path.join(__dirname, "renderer", file)); return w;
+  w.setAlwaysOnTop(true, "screen-saver"); w.setVisibleOnAllWorkspaces(true); w.on("always-on-top-changed", (_, on) => { if (!on) keepTop(); }); w.on("show", () => setTimeout(keepTop, 50)); w.loadFile(path.join(__dirname, "renderer", file)); return w;
 }
 function createWindows() {
   win = mkWin({ width: curW, height: curH, focusable: true, webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: false } }, "index.html");
   win.setIgnoreMouseEvents(true, { forward: true });
-  win.once("ready-to-show", () => { place(); shown.win = S.vis !== "hidden"; if (shown.win) win.showInactive(); });
+  win.once("ready-to-show", () => { place(); shown.win = S.vis !== "hidden"; if (shown.win) win.showInactive();
+    // v1.5.0: pemberitahuan sekali setelah versi berubah
+    setTimeout(() => { const v = app.getVersion(); if (S.seenVer !== v) { S.seenVer = v; save(); send("whatsnew", { v }); } }, 5000); });
+  if (!topTimer) topTimer = setInterval(keepTop, 700);
   session.defaultSession.setDisplayMediaRequestHandler((req, cb) => desktopCapturer.getSources({ types: ["screen"] }).then(s => cb({ video: s[0], audio: "loopback" })).catch(() => cb({})));
   syncDock();
   // perubahan ruang kerja (akibat kita sendiri/Explorer) cukup memosisikan ulang dock; resolusi/skala/jumlah layar berubah = pasang ulang dari awal
   lastGeom = geom();
-  const onMetrics = () => { place(); broadcast(); const g = geom(); if (g !== lastGeom) { lastGeom = g; dropReserve(); syncReserve(1500); } placeDock(); };
+  const onMetrics = () => { place(); broadcast(); setTimeout(keepTop, 100); const g = geom(); if (g !== lastGeom) { lastGeom = g; dropReserve(); syncReserve(1500); } placeDock(); };
   ["display-metrics-changed", "display-added", "display-removed"].forEach(ev => screen.on(ev, onMetrics));
   // hover: bandingkan posisi kursor dengan kotak pulau (tetap jalan saat drag file dari Explorer)
   setInterval(() => {
@@ -306,17 +314,41 @@ setInterval(() => { const c = os.cpus(); let idle = 0, tot = 0; c.forEach((x, i)
 function lanIP() { const bad = /vmware|virtualbox|vethernet|vpn|hyper-v|wsl|docker|tailscale|loopback/i; let best = "127.0.0.1";
   for (const [n, list] of Object.entries(os.networkInterfaces())) { if (bad.test(n)) continue; for (const a of list || []) if (a.family === "IPv4" && !a.internal && /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01]))/.test(a.address)) { if (/^192\.168/.test(a.address)) return a.address; best = a.address; } } return best; }
 const PAGE = t => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Luti'o</title>
-<style>body{font:16px system-ui;background:#f5e9d7;color:#3b0a1c;margin:0;padding:20px}h1{font-size:22px;color:#6b0f2d}button,label.b{display:block;width:100%;padding:14px;border-radius:14px;border:0;background:#6b0f2d;color:#fff3e6;font:600 16px system-ui;margin:10px 0;text-align:center;box-sizing:border-box}label.b.g{background:#fff;color:#6b0f2d;border:1.5px solid #6b0f2d}textarea{width:100%;height:90px;border-radius:12px;border:1px solid #bbb;padding:10px;font:16px system-ui;box-sizing:border-box}a{display:block;padding:12px;background:#fff;border-radius:12px;margin:6px 0;color:#3b0a1c;text-decoration:none;word-break:break-all}#m{color:#166534;min-height:22px}#pv{display:flex;gap:8px;flex-wrap:wrap}#pv img,#pv i{width:76px;height:76px;object-fit:cover;border-radius:10px;background:#e3d2b8;display:grid;place-items:center;font:600 11px system-ui;font-style:normal;overflow:hidden;text-align:center}</style>
+<style>body{font:16px system-ui;background:#f5e9d7;color:#3b0a1c;margin:0;padding:20px}h1{font-size:22px;color:#6b0f2d}button,label.b{display:block;width:100%;padding:14px;border-radius:14px;border:0;background:#6b0f2d;color:#fff3e6;font:600 16px system-ui;margin:10px 0;text-align:center;box-sizing:border-box}label.b.g{background:#fff;color:#6b0f2d;border:1.5px solid #6b0f2d}textarea{width:100%;height:90px;border-radius:12px;border:1px solid #bbb;padding:10px;font:16px system-ui;box-sizing:border-box}a{display:block;padding:12px;background:#fff;border-radius:12px;margin:6px 0;color:#3b0a1c;text-decoration:none;word-break:break-all}#m{color:#166534;min-height:22px}#pv{display:flex;gap:8px;flex-wrap:wrap}#pv img,#pv i{width:76px;height:76px;object-fit:cover;border-radius:10px;background:#e3d2b8;display:grid;place-items:center;font:600 11px system-ui;font-style:normal;overflow:hidden;text-align:center}.tx{display:flex;gap:8px;align-items:flex-start;background:#fff;border-radius:12px;margin:6px 0;padding:10px}.tx span{flex:1;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text;max-height:140px;overflow:auto}.tx button{width:auto;margin:0;padding:8px 12px;font-size:14px}</style>
 <h1>Luti'o ⇄ HP</h1><p id=m></p><label class=b>Pilih foto / file<input id=f type=file multiple hidden></label><label class="b g">Ambil foto dengan kamera<input id=c type=file accept="image/*" capture=environment hidden></label>
 <div id=pv></div><button id=go hidden>Kirim</button>
-<textarea id=t placeholder="Teks untuk laptop"></textarea><button id=s>Kirim teks</button><h1>File dari laptop</h1><div id=l>…</div>
+<textarea id=t placeholder="Teks untuk laptop"></textarea><button id=s>Kirim teks</button><h1>Dari laptop</h1><div id=l>…</div>
 <script>const T=${JSON.stringify(t)},m=s=>document.getElementById('m').textContent=s;let Q=[];
 const pick=e=>{Q=[...e.target.files];pv.innerHTML=Q.map(x=>x.type.startsWith('image/')?'<img src="'+URL.createObjectURL(x)+'">':'<i>'+x.name.slice(0,18)+'</i>').join('');go.hidden=!Q.length;go.textContent='Kirim '+Q.length+' file';e.target.value=''};f.onchange=pick;c.onchange=pick;
 go.onclick=async()=>{go.disabled=true;for(const x of Q){m('Mengirim '+x.name+'…');await fetch('/up?t='+T,{method:'POST',headers:{'x-name':encodeURIComponent(x.name||'foto.jpg')},body:x});}m('Terkirim ✓');Q=[];pv.innerHTML='';go.hidden=true;go.disabled=false};
 s.onclick=async()=>{await fetch('/txt?t='+T,{method:'POST',body:t.value});t.value='';m('Teks terkirim ✓')};
-fetch('/list?t='+T).then(r=>r.json()).then(a=>{l.innerHTML=a.length?a.map((n,i)=>'<a href="/dl?t='+T+'&i='+i+'">'+n+'</a>').join(''):'(kosong)'});</script>`;
+const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cp=s=>{try{const a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,1e6);document.execCommand('copy');a.remove();m('Teks disalin ✓')}catch(e){m('Tekan lama teks untuk menyalin')}};
+let last='',X=[];
+const ld=()=>fetch('/out?t='+T).then(r=>r.json()).then(a=>{const j=JSON.stringify(a);if(j===last)return;last=j;X=a;l.innerHTML=a.length?a.map((o,i)=>o.k==='t'?'<div class=tx><span>'+E(o.x)+'</span><button data-c='+i+'>Salin</button></div>':'<a href="'+o.u+'&t='+T+'" download>'+E(o.n)+'</a>').join(''):'(kosong)'}).catch(()=>{});
+l.onclick=e=>{const b=e.target.closest('[data-c]');if(b)cp(X[+b.dataset.c].x)};
+ld();setInterval(()=>{if(!document.hidden)ld()},3000);</script>`;
 const IMG_RE = /\.(jpe?g|png|webp|gif|bmp)$/i;
 function imgData(f, max = 260, q = 74) { try { if (!IMG_RE.test(f)) return ""; const im = nativeImage.createFromPath(f); if (im.isEmpty()) return ""; const z = im.getSize(), k = Math.min(1, max / Math.max(z.width, z.height)); return "data:image/jpeg;base64," + im.resize({ width: Math.max(1, Math.round(z.width * k)), height: Math.max(1, Math.round(z.height * k)), quality: "good" }).toJPEG(q).toString("base64"); } catch { return ""; } }
+/* v1.5.0: laptop -> HP. Kotak keluar (file & teks) yang tampil di halaman HP dan diperbarui otomatis tiap 3 dtk. Hanya hidup selama Sambung HP menyala. */
+let outbox = [], outSeq = 0;
+const outView = () => outbox.map(o => ({ id: o.id, kind: o.kind, name: o.kind === "teks" ? o.text.slice(0, 60) : o.name }));
+const outPage = () => [...outbox.map(o => o.kind === "teks" ? { k: "t", n: o.text.slice(0, 40), x: o.text } : { k: "f", n: o.name, u: "/dl2?id=" + o.id }), ...shelf.map((p, i) => ({ k: "f", n: path.basename(p), u: "/dl?i=" + i }))];
+function phoneSend(items) {
+  if (!phone) return { ok: false, added: 0, list: [] };
+  let added = 0;
+  for (const it of items || []) {
+    if (it && it.kind === "teks") { const text = String(it.text || "").slice(0, 20000); if (text.trim()) { outbox.unshift({ id: "o" + (++outSeq), kind: "teks", text }); added++; } }
+    else if (it && it.path) { try { if (fs.statSync(it.path).isFile()) { outbox.unshift({ id: "o" + (++outSeq), kind: "file", name: path.basename(it.path), path: it.path }); added++; } } catch {} }
+  }
+  outbox = outbox.slice(0, 30); return { ok: true, added, list: outView() };
+}
+function sendFile(res, p, onDone) {
+  if (!p || !fs.existsSync(p)) { res.writeHead(404); return res.end(); }
+  let sz = 0; try { sz = fs.statSync(p).size; } catch {}
+  res.writeHead(200, { "content-type": "application/octet-stream", "content-disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(path.basename(p)), ...(sz ? { "content-length": sz } : {}) });
+  res.on("finish", () => onDone && onDone()); fs.createReadStream(p).pipe(res);
+}
 const phoneEntry = e => ({ ...e, thumb: e.kind === "file" ? imgData(e.path) : "" });
 async function phoneStart() {
   if (phone) return phone.info; const token = crypto.randomBytes(8).toString("hex");
@@ -324,7 +356,9 @@ async function phoneStart() {
     const u = new URL(req.url, "http://x"); if (u.searchParams.get("t") !== token) { res.writeHead(403); return res.end("forbidden"); }
     if (u.pathname === "/") { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); return res.end(PAGE(token)); }
     if (u.pathname === "/list") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify(shelf.map(p => path.basename(p)))); }
-    if (u.pathname === "/dl") { const p = shelf[+u.searchParams.get("i")]; if (!p || !fs.existsSync(p)) { res.writeHead(404); return res.end(); } res.writeHead(200, { "content-disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(path.basename(p)) }); return fs.createReadStream(p).pipe(res); }
+    if (u.pathname === "/out") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(outPage())); }
+    if (u.pathname === "/dl") { const p = shelf[+u.searchParams.get("i")]; return sendFile(res, p, () => p && send("phone", { kind: "diambil", name: path.basename(p), t: Date.now() })); }
+    if (u.pathname === "/dl2") { const o = outbox.find(x => x.id === u.searchParams.get("id") && x.kind === "file"); return sendFile(res, o && o.path, () => o && send("phone", { kind: "diambil", name: o.name, t: Date.now() })); }
     if (u.pathname === "/txt" && req.method === "POST") { let b = ""; req.on("data", c => (b += c)); req.on("end", () => { lastClip = b; clipboard.writeText(b); send("phone", { kind: "teks", name: b.slice(0, 60), t: Date.now() }); res.end("ok"); }); return; }
     if (u.pathname === "/up" && req.method === "POST") { const dir = path.join(app.getPath("downloads"), "Lutio"); fs.mkdirSync(dir, { recursive: true });
       const name = path.basename(decodeURIComponent(req.headers["x-name"] || "file")), f = path.join(dir, name), ws = fs.createWriteStream(f); req.pipe(ws); ws.on("finish", () => { const e = { kind: "file", name, path: f, t: Date.now() }; S.phoneLog = [e, ...(S.phoneLog || []).filter(x => x.path !== f)].slice(0, 14); save(); send("phone", phoneEntry(e)); res.end("ok"); }); return; }
@@ -333,7 +367,7 @@ async function phoneStart() {
   await new Promise(r => srv.listen(0, "0.0.0.0", r));
   const url = `http://${lanIP()}:${srv.address().port}/?t=${token}`; phone = { srv, info: { url, qr: await QRCode.toDataURL(url, { margin: 1, width: 260 }) } }; return phone.info;
 }
-const phoneStop = () => { phone && phone.srv.close(); phone = null; };
+const phoneStop = () => { phone && phone.srv.close(); phone = null; outbox = []; };
 
 /* ---------- unduhan browser (pantau folder Unduhan) ---------- */
 const DL = new Map(); // nama -> {size, t}
@@ -391,7 +425,9 @@ H("cap:full", async () => { try { return await cap.full(win); } catch { return "
 H("cap:area", async () => { try { const img = await cap.area(win); return img ? cap.saveImage(img) : ""; } catch { return ""; } });
 H("cap:ocr", async () => { try { const img = await cap.area(win); if (!img) return null; const f = cap.tempPng(img); return await new Promise(r => sys.ocr(f, t => { if (t) { lastClip = t; clipboard.writeText(t); } r(t); })); } catch { return ""; } });
 H("rec:save", buf => { try { return cap.saveVideo(buf); } catch { return ""; } });
-H("phone:start", () => phoneStart()); ipcMain.on("phone:stop", () => phoneStop());
+H("phone:start", () => phoneStart());
+H("phone:send", p => phoneSend(p)); H("phone:out", () => outView()); H("phone:unsend", id => { outbox = outbox.filter(o => o.id !== id); return outView(); });
+H("phone:pickSend", async () => { const r = await dialog.showOpenDialog(win, { properties: ["openFile", "multiSelections"] }); return r.canceled ? { ok: true, added: 0, list: outView() } : phoneSend(r.filePaths.map(f => ({ kind: "file", path: f }))); }); ipcMain.on("phone:stop", () => phoneStop());
 ipcMain.on("clip:copy", (_, t) => { lastClip = t; clipboard.writeText(t); });
 H("clip:get", () => clipHist);
 ipcMain.on("shelf:set", (_, l) => { shelf = l.filter(p => fs.existsSync(p)); });

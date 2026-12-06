@@ -29,3 +29,4 @@ window.EN = {
   "Gagal": "Failed", "Hentikan": "Stop", "Tambah": "Add", "Belum ada tugas": "No tasks yet", "Pomodoro": "Pomodoro", "Fokus": "Focus", "Istirahat": "Break", "Sesi fokus selesai": "Focus session done", "Istirahat selesai": "Break over"
 };
 Object.assign(window.EN, { "Memuat lirik…": "Loading lyrics…" });
+Object.assign(window.EN, { "Teks untuk HP… atau seret file ke sini": "Text for phone… or drag a file here", "Kirim teks": "Send text", "Kirim file": "Send file", "Tersedia di HP": "On phone", "Siap diambil di HP": "Ready on your phone", "Buka tautan Luti'o di HP lalu lihat bagian Dari laptop": "Open the Luti'o link on your phone and check From laptop", "HP mengambil file": "Phone downloaded a file", "Baru: kirim file & teks dari laptop ke HP, pulau selalu di atas jendela lain": "New: send files & text from laptop to phone; the island always stays on top of other windows" });
