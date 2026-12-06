@@ -88,7 +88,7 @@ const dropReserve = () => { clearTimeout(resTimer); if (reserved) { sys.reserve(
 function setTaskbar(hide) { dropReserve(); holdUntil = Date.now() + 2200; sys.taskbar(!!hide); placeDock(); syncReserve(0); }
 /* v1.5.0: selalu di atas. Windows bisa menurunkan jendela topmost kita bila ada jendela topmost lain, taskbar, atau menu Start naik. Ditegaskan ulang tiap 0,7 dtk dan seketika bila status topmost berubah (moveTop tidak merebut fokus). Dock dulu, pulau terakhir agar pulau di atas dock. */
 /* teks pemberitahuan "Baru" per versi (tampil sekali setelah pembaruan); tambahkan baris untuk tiap versi baru */
-const WHATS = { "1.5.1": "Baru: Tanya jauh lebih cepat, bisa pakai Groq, Cerebras, Mistral, OpenRouter, dan ada Tes koneksi AI di Pengaturan" };
+const WHATS = { "1.5.2": "Baru: animasi pulau saat disentuh lebih mulus, tidak membesar sendiri lagi di akhir", "1.5.1": "Baru: Tanya jauh lebih cepat, bisa pakai Groq, Cerebras, Mistral, OpenRouter, dan ada Tes koneksi AI di Pengaturan" };
 function keepTop() {
   for (const w of [dockWin, win]) { if (!w || w.isDestroyed() || !w.isVisible()) continue; try { if (!w.isAlwaysOnTop()) w.setAlwaysOnTop(true, "screen-saver"); w.moveTop(); } catch {} }
 }
@@ -111,11 +111,15 @@ function createWindows() {
   const onMetrics = () => { place(); broadcast(); setTimeout(keepTop, 100); const g = geom(); if (g !== lastGeom) { lastGeom = g; dropReserve(); syncReserve(1500); } placeDock(); };
   ["display-metrics-changed", "display-added", "display-removed"].forEach(ev => screen.on(ev, onMetrics));
   // hover: bandingkan posisi kursor dengan kotak pulau (tetap jalan saat drag file dari Explorer)
+  // v1.5.2: histeresis (masuk margin 2 px, keluar margin 12 px) + debounce (masuk 50 ms, keluar 160 ms) supaya kursor di tepi kotak atau kotak yang sedang beranimasi tidak membuat hover keluar-masuk dan memicu buka/tutup berulang
+  let hovSince = 0;
   setInterval(() => {
     if (!win || win.isDestroyed() || !win.isVisible()) return;
-    let inb = false;
-    if (!fsLock && hit.w > 0) { const p = screen.getCursorScreenPoint(), b = win.getBounds(), x = p.x - b.x, y = p.y - b.y, m = 6; inb = x >= hit.x - m && x <= hit.x + hit.w + m && y >= hit.y - m && y <= hit.y + hit.h + m; }
-    if (inb !== hov) { hov = inb; win.setIgnoreMouseEvents(!inb, { forward: true }); send("hover", inb); }
+    let want = false;
+    if (!fsLock && hit.w > 0) { const p = screen.getCursorScreenPoint(), b = win.getBounds(), x = p.x - b.x, y = p.y - b.y, m = hov ? 12 : 2; want = x >= hit.x - m && x <= hit.x + hit.w + m && y >= hit.y - m && y <= hit.y + hit.h + m; }
+    if (want === hov) { hovSince = 0; return; }
+    const now = Date.now(); if (!hovSince) hovSince = now; if (now - hovSince < (want ? 50 : 160)) return;
+    hovSince = 0; hov = want; win.setIgnoreMouseEvents(!hov, { forward: true }); send("hover", hov);
   }, 33);
   // mata mengikuti kursor (v1.2.0): kirim posisi kursor (koordinat jendela, DIP) ke renderer ~25x/dtk, hanya bila berubah & opsi hidup
   let lastCur = "";

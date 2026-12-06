@@ -22,11 +22,11 @@
   const tick = ts => { const dt = last ? Math.min(.034, Math.max(0, (ts - last) / 1000)) : 0; last = ts; const a = [sw, sh, sr].map(s => s.step(dt)).some(Boolean);
     isl.style.width = snap(Math.max(sw.x, 8)) + "px"; isl.style.height = snap(Math.max(sh.x, 8)) + "px"; isl.style.borderRadius = radii(); report(); if (a) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; } };
   // lebar halaman kapsul digenapkan supaya tengahnya bulat (translate -50% tidak jatuh di setengah piksel)
-  const goto = (w, h) => { if (mode === "pill") { pgs.pill.style.setProperty("--pw", Math.ceil(w / 2) * 2 + "px"); pgs.pill.style.setProperty("--ph", Math.ceil(h / 2) * 2 + "px"); } sw.t = w; sh.t = h; sr.t = Math.min(h / 2, 26); if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
+  const goto = (w, h) => { if (mode === "pill") { pgs.pill.style.setProperty("--pw", Math.ceil(w / 2) * 2 + "px"); pgs.pill.style.setProperty("--ph", Math.ceil(h / 2) * 2 + "px"); } sw.t = w; sh.t = h; sr.t = Math.min(h / 2, 26); if (!raf) { last = 0; raf = requestAnimationFrame(tick); } report(); };
   const zoom = () => (S.sizeEff || S.size || 100) / 100;
   /* laporkan kotak pulau ke proses utama: jendela transparan tembus klik, hanya kotak ini yang menangkap mouse */
   let lastR = "";
-  const report = () => { const r0 = isl.getBoundingClientRect(), z = zoom(), f = r0.width / Math.max(sw.x, 8), k = z !== 1 && Math.abs(f - 1) < Math.abs(f - z) ? z : 1, r = { left: r0.left * k, top: r0.top * k, width: r0.width * k, height: r0.height * k }, gone = document.body.classList.contains("gone"), kk = gone ? "0" : [r.left, r.top, r.width, r.height].map(Math.round).join(","); if (kk === lastR) return; lastR = kk; A.rect(gone ? { x: 0, y: 0, w: 0, h: 0 } : { x: r.left, y: r.top, w: r.width, h: r.height }); };
+  const report = () => { const r0 = isl.getBoundingClientRect(), z = zoom(), f = r0.width / Math.max(sw.x, 8), k = z !== 1 && Math.abs(f - 1) < Math.abs(f - z) ? z : 1, r = { left: r0.left * k, top: r0.top * k, width: r0.width * k, height: r0.height * k }, gone = document.body.classList.contains("gone"), gx = Math.max(1, sw.t / Math.max(sw.x, 8)), gy = Math.max(1, sh.t / Math.max(sh.x, 8)), bc = document.body.classList, dw = r.width * (gx - 1); /* v1.5.2: saat membesar, kotak sentuh langsung seukuran tujuan (bukan ukuran sementara) agar hover tidak lepas di tengah animasi */ r.width += dw; r.left -= bc.contains("pos-left") ? 0 : bc.contains("pos-right") ? dw : dw / 2; r.height *= gy; const kk = gone ? "0" : [r.left, r.top, r.width, r.height].map(Math.round).join(","); if (kk === lastR) return; lastR = kk; A.rect(gone ? { x: 0, y: 0, w: 0, h: 0 } : { x: r.left, y: r.top, w: r.width, h: r.height }); };
 
   /* ---------- mode: pill / alert / open ---------- */
   const pgs = { pill: $("#pgPill"), alert: $("#pgAlert"), osd: $("#pgOsd"), chg: $("#pgChg"), open: $("#pgOpen") };
@@ -37,9 +37,11 @@
   let mode = "pill", tab = "music", alertTimer = 0, closeTimer = 0, shrinkTimer = 0, pillW = 170, dragging = false;
   const winSize = () => {}; // jendela berukuran tetap: hanya CSS yang beranimasi
   const show = m => { mode = m; document.body.classList.toggle("on-pill", m === "pill"); Object.entries(pgs).forEach(([k, p]) => p.classList.toggle("on", k === m)); };
-  function toPill() { show("pill"); goto(pw(), ph()); clearTimeout(shrinkTimer); }
+  let closedAt = 0;
+  function toPill() { if (mode === "open") closedAt = Date.now(); show("pill"); goto(pw(), ph()); clearTimeout(shrinkTimer); }
   function openIsl(t) {
     clearTimeout(closeTimer); clearTimeout(shrinkTimer); clearTimeout(alertTimer);
+    if (mode === "open" && (!t || t === tab) && t !== "ask") return; // v1.5.2: sudah terbuka di tab yang sama, jangan ulang animasi halaman
     if (t) tab = t; show("open"); setTab(tab);
   }
   let tabWork = 0;
@@ -57,7 +59,7 @@
   const scheduleClose = () => { clearTimeout(closeTimer); closeTimer = setTimeout(() => { if (pinned() || dragging) return scheduleClose(); if (mode === "open") toPill(); }, 650); };
   /* hover ditentukan proses utama (jendela tembus klik), kirim sinyal masuk/keluar */
   let inside = false;
-  A.onHover(v => { inside = v; if (v) { clearTimeout(closeTimer); if (mode === "pill" && !fsMode) openIsl(); } else if (mode === "open") scheduleClose(); });
+  A.onHover(v => { inside = v; if (v) { clearTimeout(closeTimer); if (mode === "pill" && !fsMode) { const w = 380 - (Date.now() - closedAt); if (w > 0) setTimeout(() => { if (inside && mode === "pill" && !fsMode) openIsl(); }, w); /* v1.5.2: baru menutup, tunggu animasi selesai lalu buka hanya bila kursor masih di atasnya */ else openIsl(); } } else if (mode === "open") scheduleClose(); });
   window.addEventListener("blur", () => { const a = document.activeElement; if (a && a !== document.body) a.blur(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && mode !== "pill") { if (document.activeElement) document.activeElement.blur(); toPill(); } });
 
@@ -74,7 +76,7 @@
     if (mode !== "open") { show("alert"); goto(400, 72); alertTimer = setTimeout(() => { if (mode === "alert") toPill(); }, ms); }
     if (!o.quiet) beep();
   }
-  pgs.alert.addEventListener("pointerenter", () => { clearTimeout(alertTimer); if ($("#alS").textContent.length > 70) { alEl.classList.add("ex"); goto(400, 132); } });
+  pgs.alert.addEventListener("pointerenter", () => { clearTimeout(alertTimer); if (!alEl.classList.contains("ex") && $("#alS").textContent.length > 70) { alEl.classList.add("ex"); goto(400, 132); } });
   pgs.alert.addEventListener("pointerleave", () => { alertTimer = setTimeout(() => mode === "alert" && toPill(), 2500); });
   pgs.alert.addEventListener("click", e => { if (e.target.closest("button")) return; if (alertGo) { const f = alertGo; alertGo = null; f(); toPill(); } else openIsl(); });
   const toast = (ico, t, sub) => notify(ico, t, sub || "", 1800, null, { quiet: true });

@@ -1,3 +1,17 @@
+## Luti'o v1.5.2 — Animasi Pulau Lebih Mulus (Bagian 2 dari 4)
+
+### Diperbaiki
+- **Pulau membesar sendiri lagi di akhir animasi saat disentuh.** Pegas ukuran pulau sendiri tidak overshoot, jadi pemicunya dicari di deteksi sentuh (hover) dan di pemicu ulang tampilan. Perbaikan:
+  - **Histeresis dan debounce hover** (`main.js`): masuk bila kursor dalam kotak (margin 2 px, bertahan 50 ms); keluar hanya bila kursor di luar margin 12 px selama 160 ms. Kursor di tepi kotak atau kotak yang sedang beranimasi tidak lagi membuat hover keluar-masuk.
+  - **Kotak sentuh mengikuti ukuran tujuan saat membesar** (`renderer.js`): hover tidak lepas di tengah animasi karena kotak yang dilaporkan masih kecil.
+  - **Tidak membuka ulang tepat setelah menutup:** bila hover datang dalam 380 ms setelah pulau menutup, pembukaan ditunda sampai animasi selesai dan hanya jika kursor masih di atasnya.
+  - **Tidak mengulang animasi halaman** bila pulau sudah terbuka di tab yang sama (mis. saat seret file masuk berulang).
+  - **Kartu notifikasi panjang** hanya diperluas sekali saat disentuh, tidak diperluas ulang tiap kursor masuk lagi.
+
+### Catatan
+- Penyebab pastinya tidak bisa direproduksi tanpa menjalankan aplikasi di Windows; perbaikan menutup semua jalur yang mungkin. Bila masih terasa, catat langkahnya (tab mana, dari mana kursor datang) untuk penyelidikan lanjutan.
+- Bagian 3 (mode Diperkecil) dan bagian 4 (riwayat salinan) menyusul di v1.5.3 dan v1.5.4. Fungsi lain tidak diubah.
+
 ## Luti'o v1.5.1 — Tanya Lebih Cepat & Banyak Penyedia AI (Bagian 1 dari 4)
 
 ### Diperbaiki
