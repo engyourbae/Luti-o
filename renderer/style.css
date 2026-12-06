@@ -271,3 +271,7 @@ body.lt .logo{mix-blend-mode:multiply}
 .oc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.oc b{cursor:pointer;opacity:.7;padding:0 4px;font-weight:600}.oc b:hover{opacity:1}
 /* v1.5.3: ukuran mata mode kecil mengikuti pengaturan (--ms) */
 .meyes{scale:calc(var(--bsx,1) * var(--ys,1) * var(--ms,1)) calc(var(--bsy,1) * var(--ys,1) * var(--ms,1))}
+/* v1.5.4: tab Klip - kepala berisi jumlah + Hapus semua, daftar bisa digulir, tiap item punya Salin dan Hapus */
+.clh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px;flex:none}.clh small{color:var(--mu)}
+.clh .b.warn{background:#c0392b;color:#fff}
+#clList{flex:1;min-height:0;overflow:auto}#clList .item{padding:6px 9px;margin-bottom:5px}#clList .item .b,#clList .item .x{flex:none}

@@ -88,7 +88,7 @@ const dropReserve = () => { clearTimeout(resTimer); if (reserved) { sys.reserve(
 function setTaskbar(hide) { dropReserve(); holdUntil = Date.now() + 2200; sys.taskbar(!!hide); placeDock(); syncReserve(0); }
 /* v1.5.0: selalu di atas. Windows bisa menurunkan jendela topmost kita bila ada jendela topmost lain, taskbar, atau menu Start naik. Ditegaskan ulang tiap 0,7 dtk dan seketika bila status topmost berubah (moveTop tidak merebut fokus). Dock dulu, pulau terakhir agar pulau di atas dock. */
 /* teks pemberitahuan "Baru" per versi (tampil sekali setelah pembaruan); tambahkan baris untuk tiap versi baru */
-const WHATS = { "1.5.3": "Baru: mode tampil Diperkecil dengan ukuran yang bisa diatur (Pengaturan > Perilaku); aturan per aplikasi tetap ada", "1.5.2": "Baru: animasi pulau saat disentuh lebih mulus, tidak membesar sendiri lagi di akhir", "1.5.1": "Baru: Tanya jauh lebih cepat, bisa pakai Groq, Cerebras, Mistral, OpenRouter, dan ada Tes koneksi AI di Pengaturan" };
+const WHATS = { "1.5.3": "Baru: mode tampil Diperkecil dengan ukuran yang bisa diatur (Pengaturan > Perilaku); aturan per aplikasi tetap ada", "1.5.2": "Baru: animasi pulau saat disentuh lebih mulus, tidak membesar sendiri lagi di akhir", "1.5.1": "Baru: Tanya jauh lebih cepat dengan banyak penyedia AI gratis, animasi pulau lebih mulus, mode Diperkecil, dan riwayat salinan bisa dihapus serta disalin per item" };
 function keepTop() {
   for (const w of [dockWin, win]) { if (!w || w.isDestroyed() || !w.isVisible()) continue; try { if (!w.isAlwaysOnTop()) w.setAlwaysOnTop(true, "screen-saver"); w.moveTop(); } catch {} }
 }
@@ -436,6 +436,11 @@ H("phone:send", p => phoneSend(p)); H("phone:out", () => outView()); H("phone:un
 H("phone:pickSend", async () => { const r = await dialog.showOpenDialog(win, { properties: ["openFile", "multiSelections"] }); return r.canceled ? { ok: true, added: 0, list: outView() } : phoneSend(r.filePaths.map(f => ({ kind: "file", path: f }))); }); ipcMain.on("phone:stop", () => phoneStop());
 ipcMain.on("clip:copy", (_, t) => { lastClip = t; clipboard.writeText(t); });
 H("clip:get", () => clipHist);
+// v1.5.4: hapus satu (menurut isi teks, aman dari pergeseran indeks) dan hapus semua. lastClip diselaraskan dengan isi clipboard sekarang,
+// jadi teks yang masih ada di clipboard tidak muncul lagi dari pemantau; salinan baru berikutnya tetap tercatat.
+const clipSync = () => { try { lastClip = clipboard.readText() || lastClip; } catch {} };
+H("clip:del", t => { clipHist = clipHist.filter(x => x !== t); clipSync(); send("clip", clipHist); return clipHist; });
+H("clip:clear", () => { clipHist = []; clipSync(); send("clip", clipHist); return clipHist; });
 ipcMain.on("shelf:set", (_, l) => { shelf = l.filter(p => fs.existsSync(p)); });
 ipcMain.on("shelf:drag", async (e, p) => { try { e.sender.startDrag({ file: p, icon: await app.getFileIcon(p) }); } catch {} });
 ipcMain.on("open", (_, p) => shell.openPath(p));

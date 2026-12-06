@@ -1,3 +1,18 @@
+## Luti'o v1.5.1 — Riwayat Salinan (Bagian 4 dari 4, update selesai)
+
+> Penomoran versi rilis gabungan bagian 1–4 diatur ke 1.5.1 atas permintaan pengguna (belum semuanya diunggah). Isi bagian 2 dan 3 (animasi pulau mulus, mode Diperkecil) ada di catatan di bawah.
+
+### Baru
+- **Tab Klip:** tombol **Salin** dan **Hapus** (ikon tempat sampah) di setiap item; klik teksnya tetap menyalin.
+- **Hapus semua** dengan konfirmasi ringan: klik pertama mengubah tombol jadi "Yakin hapus semua?" (merah, 3 detik), klik kedua menghapus.
+- Daftar kini menampilkan seluruh riwayat (maksimal 30) dengan gulir, tidak lagi dibatasi 8 item; jumlah salinan tampil di kepala daftar.
+
+### Teknis
+- `main.js`: IPC `clip:del` (menurut isi teks, aman dari pergeseran indeks) dan `clip:clear`; `lastClip` diselaraskan dengan isi clipboard saat hapus, sehingga pemantau tidak memunculkan lagi item yang baru dihapus; salinan baru berikutnya tetap tercatat. `preload.js`: `clipDel`, `clipClear`. `renderer.js`: `renderClip` dan penanganan klik. `index.html`, `style.css`, `i18n.js` (terjemahan Inggris), baris `WHATS["1.5.1"]` diperbarui.
+
+### Catatan
+- Belum dijalankan di Electron/Windows sungguhan; hanya dicek sintaks.
+
 ## Luti'o v1.5.3 — Mode Diperkecil (Bagian 3 dari 4)
 
 ### Baru

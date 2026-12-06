@@ -597,8 +597,22 @@
   $("#phClose").onclick = () => ($("#phPrev").hidden = true); $("#phOpen").onclick = () => { if (phSel) A.openPath(phSel.path); };
 
   let clip = [];
-  const renderClip = () => { $("#clList").innerHTML = S.clipOn === false ? `<div class="small">${L("Riwayat clipboard mati. Nyalakan di Pengaturan.")}</div>` : clip.length ? clip.slice(0, 8).map((t, i) => `<div class="item" data-i="${i}"><span>${esc(t.replace(/\s+/g, " ").slice(0, 90))}</span></div>`).join("") : `<div class="small">${L("Salin sesuatu, riwayatnya muncul di sini.")}</div>`; };
-  $("#clList").addEventListener("click", e => { const it = e.target.closest(".item"); if (it) { A.clipCopy(clip[+it.dataset.i]); toast("clip", L("Tersalin")); } });
+  // v1.5.4: tiap item punya tombol Salin dan Hapus; klik teks tetap menyalin; "Hapus semua" meminta klik kedua (3 detik) sebagai konfirmasi
+  let clConfirm = 0;
+  const renderClip = () => {
+    const off = S.clipOn === false, all = $("#clAll"); $("#clCount").textContent = off || !clip.length ? "" : `${clip.length} ${L("salinan")}`;
+    all.hidden = off || !clip.length; all.textContent = clConfirm ? L("Yakin hapus semua?") : L("Hapus semua"); all.classList.toggle("warn", !!clConfirm);
+    $("#clList").innerHTML = off ? `<div class="small">${L("Riwayat clipboard mati. Nyalakan di Pengaturan.")}</div>` : clip.length ? clip.map((t, i) => `<div class="item" data-i="${i}" title="${L("Klik untuk menyalin")}"><span>${esc(t.replace(/\s+/g, " ").slice(0, 90))}</span><button class="b ghost sm" data-a="cp">${L("Salin")}</button><button class="x" data-a="del" title="${L("Hapus")}">${IC("trash", 14)}</button></div>`).join("") : `<div class="small">${L("Salin sesuatu, riwayatnya muncul di sini.")}</div>`;
+  };
+  $("#clList").addEventListener("click", async e => {
+    const it = e.target.closest(".item"); if (!it) return; const t = clip[+it.dataset.i]; if (t === undefined) return;
+    if (e.target.closest('[data-a="del"]')) { clip = await A.clipDel(t); renderClip(); return; }
+    A.clipCopy(t); toast("clip", L("Tersalin"));
+  });
+  $("#clAll").addEventListener("click", async () => {
+    if (!clConfirm) { clConfirm = setTimeout(() => { clConfirm = 0; renderClip(); }, 3000); renderClip(); return; }
+    clearTimeout(clConfirm); clConfirm = 0; clip = await A.clipClear(); renderClip();
+  });
   A.onClip(l => { clip = l; if (tab === "clip") renderClip(); });
 
   /* ---------- notifikasi Windows ---------- */
