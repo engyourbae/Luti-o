@@ -25,13 +25,14 @@
   const notchFit = () => {
     if (S.shape !== "notch") { if (nKey) { nKey = ""; clipEl.style.clipPath = ""; } return; }
     const w = snap(Math.max(sw.x, 8)), h = snap(Math.max(sh.x, 8)), bc = document.body.classList, eL = !bc.contains("pos-left"), eR = !bc.contains("pos-right");
-    const rr = Math.max(0, Math.min(sr.x * 1.15, w / 2, h * .6)), E = Math.max(3, Math.min(14, h - rr)), k = .62, f = n => +n.toFixed(2);
+    // o: siluet menembus 3px ke atas tepi layar (jendela memotongnya), jadi ujung telinga tidak pernah menipis menjadi celah di atas, di DPI/skala berapa pun
+    const rr = Math.max(0, Math.min(sr.x * 1.3, w / 2, h * .6)), E = Math.max(3, Math.min(18, h * .5, h - rr)), k = .68, c = .6, o = 3, f = n => +n.toFixed(2);
     const key = [w, h, rr, eL, eR].map(x => typeof x === "number" ? f(x) : x).join();
     if (key === nKey) return; nKey = key;
-    const c = .55, bot = `L 0 ${f(h - rr)} C 0 ${f(h - rr + rr * c)} ${f(rr - rr * c)} ${f(h)} ${f(rr)} ${f(h)} L ${f(w - rr)} ${f(h)} C ${f(w - rr + rr * c)} ${f(h)} ${f(w)} ${f(h - rr + rr * c)} ${f(w)} ${f(h - rr)}`;
-    const left = eL ? `M ${-E} 0 C ${f(-E + k * E)} 0 0 ${f(E - k * E)} 0 ${E} ` : "M 0 0 ", right = eR ? ` L ${f(w)} ${E} C ${f(w)} ${f(E - k * E)} ${f(w + E - k * E)} 0 ${f(w + E)} 0 Z` : ` L ${f(w)} 0 Z`;
+    const bot = `L 0 ${f(h - rr)} C 0 ${f(h - rr + rr * c)} ${f(rr - rr * c)} ${f(h)} ${f(rr)} ${f(h)} L ${f(w - rr)} ${f(h)} C ${f(w - rr + rr * c)} ${f(h)} ${f(w)} ${f(h - rr + rr * c)} ${f(w)} ${f(h - rr)}`;
+    const left = eL ? `M ${-E} ${-o} C ${f(-E + k * E)} ${-o} 0 ${f(E - k * (E + o))} 0 ${f(E)} ` : `M 0 ${-o} L 0 0 `, right = eR ? ` L ${f(w)} ${f(E)} C ${f(w)} ${f(E - k * (E + o))} ${f(w + E - k * E)} ${-o} ${f(w + E)} ${-o} Z` : ` L ${f(w)} ${-o} Z`;
     nPath.setAttribute("d", left + bot + right);
-    clipEl.style.clipPath = `path("M 0 0 ${bot} L ${f(w)} 0 Z")`;
+    clipEl.style.clipPath = `path("M 0 ${-o} L 0 0 ${bot} L ${f(w)} ${-o} Z")`;
   };
   const tick = ts => { const dt = last ? Math.min(.034, Math.max(0, (ts - last) / 1000)) : 0; last = ts; const a = [sw, sh, sr].map(s => s.step(dt)).some(Boolean);
     isl.style.width = snap(Math.max(sw.x, 8)) + "px"; isl.style.height = snap(Math.max(sh.x, 8)) + "px"; isl.style.borderRadius = radii(); notchFit(); report(); if (a) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; } };
