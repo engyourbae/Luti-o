@@ -19,11 +19,22 @@
   const radii = () => { const r = sr.x, t = S.shape === "notch" ? 0 : r; return `${t}px ${t}px ${r}px ${r}px`; };
   // ukuran pulau dibulatkan ke kelipatan 2 piksel PERANGKAT: tengah pulau selalu jatuh di piksel bulat, jadi isi (teks/ikon) tidak bergeser 0,5 px tiap frame (sumber "goyang")
   const snap = v => { const q = 2 / Math.max(.5, (window.devicePixelRatio || 1) * zoom()); return Math.round(v / q) * q; };
-  // v1.5.2 (bagian 3): telinga notch tidak boleh lebih tinggi dari dinding lurus pulau (tinggi - radius bawah); pada kapsul mini (mis. 24x10) telinga 14px menonjol di bawah pulau = garis bocor
-  let earV = "";
-  const earFit = () => { const R = document.documentElement.style, v = S.shape === "notch" ? Math.max(3, Math.min(14, Math.floor(snap(Math.max(sh.x, 8)) - sr.x))) + "px" : ""; if (v !== earV) { earV = v; if (v) R.setProperty("--ear", v); else R.removeProperty("--ear"); } };
+  // v1.5.2: notch = SATU siluet. Satu path SVG (#nsh) menggambar badan + telinga cekung kiri/kanan + sudut bawah melengkung halus (kurva kubik berkelanjutan, ala Apple), dihitung dari ukuran pegas yang sama dengan pulau, jadi selalu ikut animasi, ukuran mini, zoom, dan posisi kiri/kanan. #clip dipotong dengan bentuk badan yang sama.
+  isl.insertAdjacentHTML("afterbegin", '<svg id="nsh" aria-hidden="true"><path d=""/></svg>');
+  const nPath = isl.querySelector("#nsh path"), clipEl = $("#clip"); let nKey = "";
+  const notchFit = () => {
+    if (S.shape !== "notch") { if (nKey) { nKey = ""; clipEl.style.clipPath = ""; } return; }
+    const w = snap(Math.max(sw.x, 8)), h = snap(Math.max(sh.x, 8)), bc = document.body.classList, eL = !bc.contains("pos-left"), eR = !bc.contains("pos-right");
+    const rr = Math.max(0, Math.min(sr.x * 1.15, w / 2, h * .6)), E = Math.max(3, Math.min(14, h - rr)), k = .62, f = n => +n.toFixed(2);
+    const key = [w, h, rr, eL, eR].map(x => typeof x === "number" ? f(x) : x).join();
+    if (key === nKey) return; nKey = key;
+    const c = .55, bot = `L 0 ${f(h - rr)} C 0 ${f(h - rr + rr * c)} ${f(rr - rr * c)} ${f(h)} ${f(rr)} ${f(h)} L ${f(w - rr)} ${f(h)} C ${f(w - rr + rr * c)} ${f(h)} ${f(w)} ${f(h - rr + rr * c)} ${f(w)} ${f(h - rr)}`;
+    const left = eL ? `M ${-E} 0 C ${f(-E + k * E)} 0 0 ${f(E - k * E)} 0 ${E} ` : "M 0 0 ", right = eR ? ` L ${f(w)} ${E} C ${f(w)} ${f(E - k * E)} ${f(w + E - k * E)} 0 ${f(w + E)} 0 Z` : ` L ${f(w)} 0 Z`;
+    nPath.setAttribute("d", left + bot + right);
+    clipEl.style.clipPath = `path("M 0 0 ${bot} L ${f(w)} 0 Z")`;
+  };
   const tick = ts => { const dt = last ? Math.min(.034, Math.max(0, (ts - last) / 1000)) : 0; last = ts; const a = [sw, sh, sr].map(s => s.step(dt)).some(Boolean);
-    isl.style.width = snap(Math.max(sw.x, 8)) + "px"; isl.style.height = snap(Math.max(sh.x, 8)) + "px"; isl.style.borderRadius = radii(); earFit(); report(); if (a) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; } };
+    isl.style.width = snap(Math.max(sw.x, 8)) + "px"; isl.style.height = snap(Math.max(sh.x, 8)) + "px"; isl.style.borderRadius = radii(); notchFit(); report(); if (a) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; } };
   // lebar halaman kapsul digenapkan supaya tengahnya bulat (translate -50% tidak jatuh di setengah piksel)
   const goto = (w, h) => { if (mode === "pill") { pgs.pill.style.setProperty("--pw", Math.ceil(w / 2) * 2 + "px"); pgs.pill.style.setProperty("--ph", Math.ceil(h / 2) * 2 + "px"); } sw.t = w; sh.t = h; sr.t = Math.min(h / 2, 26); if (!raf) { last = 0; raf = requestAnimationFrame(tick); } report(); };
   const zoom = () => (S.sizeEff || S.size || 100) / 100;
@@ -713,7 +724,7 @@
     b.toggle("pos-left", S.pos === "left"); b.toggle("pos-right", S.pos === "right");
     b.toggle("gone", S.vis === "activity" && !isActive() || S.vis === "hidden");
     b.toggle("mini", miniOn()); document.documentElement.style.setProperty("--ms", mz());
-    document.documentElement.style.setProperty("--z", zoom()); isl.style.borderRadius = radii(); earFit(); lastR = ""; report();
+    document.documentElement.style.setProperty("--z", zoom()); isl.style.borderRadius = radii(); notchFit(); lastR = ""; report();
   }
   const isActive = () => mode !== "pill" || !!(media.playing || T.run || rec || meet || dl || sys.mic || sys.cam || fsMode);
   setInterval(() => { const g = S.vis === "activity" && !isActive() || S.vis === "hidden"; if (g !== document.body.classList.contains("gone")) { document.body.classList.toggle("gone", g); lastR = ""; report(); } }, 400);
