@@ -22,14 +22,14 @@
   // v1.5.2: notch = SATU siluet. Satu path SVG (#nsh) menggambar badan + telinga cekung kiri/kanan + sudut bawah melengkung halus (kurva kubik berkelanjutan, ala Apple), dihitung dari ukuran pegas yang sama dengan pulau, jadi selalu ikut animasi, ukuran mini, zoom, dan posisi kiri/kanan. #clip dipotong dengan bentuk badan yang sama.
   isl.insertAdjacentHTML("afterbegin", '<svg id="nsh" aria-hidden="true"><path d=""/></svg>');
   const nPath = isl.querySelector("#nsh path"), clipEl = $("#clip"), bgEl = $("#bgimg"); let nKey = "";
-  const notchFit = () => {
+  const notchFit = mv => { // v1.5.6: mv = pulau sedang beranimasi; potongan isi (#clip) cukup border-radius selama bergerak, path penuh dipasang saat berhenti
     if (S.shape !== "notch") { if (nKey) { nKey = ""; clipEl.style.clipPath = ""; ["clipPath", "left", "top", "right", "bottom"].forEach(q => (bgEl.style[q] = "")); } return; }
     const w = snap(Math.max(sw.x, 8)), h = snap(Math.max(sh.x, 8)), bc = document.body.classList, eL = !bc.contains("pos-left"), eR = !bc.contains("pos-right");
     // o: siluet menembus 3px ke atas tepi layar (jendela memotongnya), jadi ujung telinga tidak pernah menipis menjadi celah di atas, di DPI/skala berapa pun.
     // Ey/Ex: telinga makin besar mengikuti tinggi pulau (sampai 34px) dan lebih lebar daripada tinggi (1,45x), sehingga lengkung cekung sisi atas notch jelas terlihat dan mulus seperti notch Apple.
     const rr = Math.max(0, Math.min(sr.x * 1.3, w / 2, h * .6)), Ey = Math.max(3, Math.min(34, h * .42, h - rr)), Ex = Ey * 1.45, k = .7, c = .6, o = 3, f = n => +n.toFixed(2);
     const key = [w, h, rr, eL, eR].map(x => typeof x === "number" ? f(x) : x).join();
-    if (key === nKey) return; nKey = key;
+    if (key === nKey && !mv) return; nKey = mv ? "" : key;
     // satu generator path untuk semua lapisan (dx, dy = geseran koordinat), jadi isi, latar pulau, dan potongan isi memakai lengkung yang persis sama
     const sil = (dx, dy, body) => {
       const P = (x, y) => f(x + dx) + " " + f(y + dy);
@@ -38,13 +38,13 @@
       return (eL ? `M ${P(-Ex, -o)} C ${P(-Ex + k * Ex, -o)} ${P(0, Ey - k * (Ey + o))} ${P(0, Ey)} ` : `M ${P(0, -o)} L ${P(0, 0)} `) + bot + (eR ? ` L ${P(w, Ey)} C ${P(w, Ey - k * (Ey + o))} ${P(w + Ex - k * Ex, -o)} ${P(w + Ex, -o)} Z` : ` L ${P(w, -o)} Z`);
     };
     nPath.setAttribute("d", sil(0, 0));
-    clipEl.style.clipPath = `path("${sil(0, 0, true)}")`;
+    clipEl.style.clipPath = mv ? "" : `path("${sil(0, 0, true)}")`;
     // latar pulau (Aurora, Nusa, dll) ikut siluet penuh: kotaknya diperlebar ke area telinga lalu dipotong dengan bentuk yang sama (bukan hanya badan), supaya telinga tidak lebih gelap/beda dari badan
     bgEl.style.left = f(-Ex) + "px"; bgEl.style.right = f(-Ex) + "px"; bgEl.style.top = -o + "px"; bgEl.style.bottom = "0px";
     bgEl.style.clipPath = `path("${sil(Ex, o)}")`;
   };
   const tick = ts => { const dt = last ? Math.min(.05, Math.max(0, (ts - last) / 1000)) : 0; last = ts; const a = [sw, sh, sr].map(s => s.step(dt)).some(Boolean);
-    isl.style.width = snap(Math.max(sw.x, 8)) + "px"; isl.style.height = snap(Math.max(sh.x, 8)) + "px"; isl.style.borderRadius = radii(); notchFit(); report(); if (a) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; } };
+    isl.style.width = snap(Math.max(sw.x, 8)) + "px"; isl.style.height = snap(Math.max(sh.x, 8)) + "px"; isl.style.borderRadius = radii(); notchFit(a); report(); if (a) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; } };
   // lebar halaman kapsul digenapkan supaya tengahnya bulat (translate -50% tidak jatuh di setengah piksel)
   const goto = (w, h) => { if (mode === "pill") { pgs.pill.style.setProperty("--pw", Math.ceil(w / 2) * 2 + "px"); pgs.pill.style.setProperty("--ph", Math.ceil(h / 2) * 2 + "px"); } sw.t = w; sh.t = h; sr.t = Math.min(h / 2, 26); if (!raf) { last = 0; raf = requestAnimationFrame(tick); } report(); };
   const zoom = () => (S.sizeEff || S.size || 100) / 100;

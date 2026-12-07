@@ -1,7 +1,9 @@
-## Luti'o v1.5.6 — Animasi tab halus + hapus riwayat kirim HP
+## Luti'o v1.5.7 — Animasi tab halus + hapus riwayat kirim HP (termasuk 1.5.6)
 
 ### Perbaikan
 - **Animasi pindah tab:** pegas ukuran pulau kini berhenti saat sisa gerak < 0,4 px (sebelumnya ekor eksponensial membuat tepi bawah pulau merayap turun pelan setelah tab tampak berhenti) dan langkah waktu per frame tidak lagi diperlambat saat frame rendah (batas 34 ms jadi 50 ms), sehingga animasi tidak terasa tertinggal. Perilaku pegas lainnya tidak berubah. (`renderer.js` `Spr.step`, `tick`)
+
+- **Ringan saat bergerak (notch):** selama pulau beranimasi, potongan isi memakai border-radius saja dan path penuh dipasang saat berhenti; lapisan potongan diberi `will-change: clip-path`. Dugaan mitigasi biaya gambar per frame; efeknya belum terukur di GPU/Windows asli.
 
 ### Baru
 - **Tab HP: hapus riwayat kirim.** Tombol × di tiap file yang diterima dari HP (hanya dari riwayat; file asli di folder Unduhan\Lutio tidak dihapus), tombol "Hapus riwayat" (klik dua kali) yang mengosongkan file diterima, teks dari HP, dan daftar "Tersedia di HP" (terkirim). Hitungan diterima/terkirim ditampilkan. (`main.js` `phone:logdel/logclear/outclear`)
