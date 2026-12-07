@@ -1,6 +1,9 @@
 ## Luti'o v1.5.7 — Animasi tab halus + hapus riwayat kirim HP (termasuk 1.5.6)
 
 ### Perbaikan
+- **Mode buka Klik tidak membuka:** klik kini ditangkap di tingkat dokumen (pointerdown), bukan hanya pada elemen kapsul, sehingga tidak terhalang lapisan latar/telinga notch.
+- **Animasi pindah tab dirombak:** (1) isi tab dirender sebelum ditampilkan, bukan 24 ms sesudahnya, jadi tidak ada isi yang muncul/bergeser setelah pulau berhenti; (2) bar tab bergeser lewat tween 180 ms sendiri, bukan `scroll-behavior: smooth` yang masih bergerak setelah pulau berhenti; (3) pegas ukuran sedikit lebih kencang dan berhenti pada sisa < 1 px; (4) fade halaman dan transisi tombol dipersingkat agar selesai bersama pulau.
+- **Robot bereaksi** (membesar dan menggoyang) saat kursor menyentuh kapsul pada mode Klik, juga pada mata mode mini.
 - **Animasi pindah tab:** pegas ukuran pulau kini berhenti saat sisa gerak < 0,4 px (sebelumnya ekor eksponensial membuat tepi bawah pulau merayap turun pelan setelah tab tampak berhenti) dan langkah waktu per frame tidak lagi diperlambat saat frame rendah (batas 34 ms jadi 50 ms), sehingga animasi tidak terasa tertinggal. Perilaku pegas lainnya tidak berubah. (`renderer.js` `Spr.step`, `tick`)
 
 - **Ringan saat bergerak (notch):** selama pulau beranimasi, potongan isi memakai border-radius saja dan path penuh dipasang saat berhenti; lapisan potongan diberi `will-change: clip-path`. Dugaan mitigasi biaya gambar per frame; efeknya belum terukur di GPU/Windows asli.

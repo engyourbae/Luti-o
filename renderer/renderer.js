@@ -12,9 +12,9 @@
 
   /* ---------- pegas ---------- */
   // v1.2.0: pegas "critically damped" bentuk tertutup (tanpa integrasi numerik): tidak pernah overshoot, tidak ada langkah mundur/snap mendadak, kecepatan tetap kontinu saat target berganti di tengah animasi.
-  class Spr { constructor(x, w = 16) { this.x = this.t = x; this.v = 0; this.w = w; }
+  class Spr { constructor(x, w = 20) { this.x = this.t = x; this.v = 0; this.w = w; }
     step(dt) { if (dt > 0) { const w = this.w, d = this.x - this.t, e = Math.exp(-w * dt), b = this.v + w * d; this.x = this.t + (d + b * dt) * e; this.v = (this.v - w * b * dt) * e; }
-      if (Math.abs(this.v) > 1.5 || Math.abs(this.x - this.t) > .4) return true; /* v1.5.6: berhenti saat sisa < 0,4 px, tanpa ekor merayap */ this.x = this.t; this.v = 0; return false; } }
+      if (Math.abs(this.v) > 25 || Math.abs(this.x - this.t) > 1) return true; /* v1.5.7: berhenti saat sisa < 1 px (sudah di bawah kuantisasi layar), tanpa ekor merayap */ this.x = this.t; this.v = 0; return false; } }
   const isl = $("#isl"), sw = new Spr(170), sh = new Spr(36), sr = new Spr(18); let raf = 0, last = 0;
   const radii = () => { const r = sr.x, t = S.shape === "notch" ? 0 : r; return `${t}px ${t}px ${r}px ${r}px`; };
   // ukuran pulau dibulatkan ke kelipatan 2 piksel PERANGKAT: tengah pulau selalu jatuh di piksel bulat, jadi isi (teks/ikon) tidak bergeser 0,5 px tiap frame (sumber "goyang")
@@ -48,6 +48,7 @@
   // lebar halaman kapsul digenapkan supaya tengahnya bulat (translate -50% tidak jatuh di setengah piksel)
   const goto = (w, h) => { if (mode === "pill") { pgs.pill.style.setProperty("--pw", Math.ceil(w / 2) * 2 + "px"); pgs.pill.style.setProperty("--ph", Math.ceil(h / 2) * 2 + "px"); } sw.t = w; sh.t = h; sr.t = Math.min(h / 2, 26); if (!raf) { last = 0; raf = requestAnimationFrame(tick); } report(); };
   // v1.5.7: mode buka "Klik" (S.openMode): saat disentuh kapsul hanya membesar sedikit (peek), klik baru membuka penuh
+  const robotPoke = () => { try { [$("#rb"), $("#miniEyes")].forEach(e => e && e.classList.toggle("poke", peek)); } catch {} };
   let peek = false; const pillGo = () => goto(pw() + (peek ? 14 : 0), ph() + (peek ? 6 : 0));
   const zoom = () => (S.sizeEff || S.size || 100) / 100;
   /* laporkan kotak pulau ke proses utama: jendela transparan tembus klik, hanya kotak ini yang menangkap mouse */
@@ -68,22 +69,28 @@
   const winSize = () => {}; // jendela berukuran tetap: hanya CSS yang beranimasi
   const show = m => { mode = m; document.body.classList.toggle("on-pill", m === "pill"); Object.entries(pgs).forEach(([k, p]) => p.classList.toggle("on", k === m)); };
   let closedAt = 0;
-  function toPill() { peek = false; ddCloseAll(); if (mode === "open") closedAt = Date.now(); show("pill"); pillGo(); clearTimeout(shrinkTimer); }
+  function toPill() { peek = false; robotPoke(); ddCloseAll(); if (mode === "open") closedAt = Date.now(); show("pill"); pillGo(); clearTimeout(shrinkTimer); }
   function openIsl(t) {
     clearTimeout(closeTimer); clearTimeout(shrinkTimer); clearTimeout(alertTimer);
     if (mode === "open" && (!t || t === tab) && t !== "ask") return; // v1.5.2: sudah terbuka di tab yang sama, jangan ulang animasi halaman
     if (t) tab = t; show("open"); setTab(tab);
   }
-  let tabWork = 0;
+  // v1.5.7: animasi pindah tab dirombak. Urutan: (1) isi tab dirender SEBELUM tampil (tidak ada kerja DOM / geser isi saat animasi), (2) bar tab bergeser lewat tween 180 ms sendiri (bukan scroll-behavior smooth yang lanjut bergerak setelah pulau berhenti), (3) pegas ukuran + fade halaman dimulai bersamaan dan selesai bersamaan.
+  let scRaf = 0;
+  function scrollTab(t) {
+    const bt = $(`.tabs button[data-t="${t}"]`), sc = bt && bt.parentElement; if (!sc || !sc.classList.contains("tscr")) return;
+    const to = Math.max(0, bt.offsetLeft - (sc.clientWidth - 110) / 2), from = sc.scrollLeft; cancelAnimationFrame(scRaf); if (Math.abs(to - from) < 2) return;
+    const t0 = performance.now(), st = ts => { const k = Math.min(1, (ts - t0) / 180); sc.scrollLeft = from + (to - from) * (1 - Math.pow(1 - k, 3)); if (k < 1) scRaf = requestAnimationFrame(st); }; scRaf = requestAnimationFrame(st);
+  }
+  function renderTab(t) {
+    if (t === "cal") { cSel = new Date(); cView = new Date(cSel.getFullYear(), cSel.getMonth(), 1); renderCalTab(); } if (t === "ctl") loadCtl(); if (t === "note") renderNotes(); if (t === "phone") loadGal();
+    document.querySelectorAll(".pane.hist,.pane.winp").forEach(p => p.classList.remove("hist", "winp")); if (t === "clip") renderClip(); if (t === "shelf") renderShelf(); if (t === "prayer") renderPrayer(); if (t === "day") renderDay(); if (t === "style") renderStyle(); if (t === "rem") renderRem(); if (t === "water") renderWater();
+  }
   function setTab(t) {
     tab = t; $$(".tabs button[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
-    { const bt = $(`.tabs button[data-t="${t}"]`), sc = bt && bt.parentElement; if (sc && sc.classList.contains("tscr")) sc.scrollTo({ left: Math.max(0, bt.offsetLeft - (sc.clientWidth - 110) / 2) }); }
+    scrollTab(t); renderTab(t);
     $$(".pane").forEach(p => p.classList.toggle("on", p.dataset.t === t));
     goto(560, 44 + (t === "music" ? musicH() : TH[t]));
-    // v1.2.0: render isi tab ditunda satu frame setelah animasi ukuran dimulai; kerja DOM berat di frame pertama membuat pegas tersendat
-    clearTimeout(tabWork); tabWork = setTimeout(() => { if (tab !== t) return;
-      if (t === "cal") { cSel = new Date(); cView = new Date(cSel.getFullYear(), cSel.getMonth(), 1); renderCalTab(); } if (t === "ctl") loadCtl(); if (t === "note") renderNotes(); if (t === "phone") loadGal();
-      document.querySelectorAll(".pane.hist,.pane.winp").forEach(p => p.classList.remove("hist", "winp")); if (t === "clip") renderClip(); if (t === "shelf") renderShelf(); if (t === "prayer") renderPrayer(); if (t === "day") renderDay(); if (t === "style") renderStyle(); if (t === "rem") renderRem(); if (t === "water") renderWater(); }, 24);
     if (t === "ask") setTimeout(() => { A.focus(); $("#aIn").focus(); }, 350);
   }
   const pinned = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "") && isl.contains(document.activeElement);
@@ -91,9 +98,9 @@
   /* hover ditentukan proses utama (jendela tembus klik), kirim sinyal masuk/keluar */
   let inside = false;
   A.onHover(v => { inside = v;
-    if (S.openMode === "click") { if (mode === "pill") { if (!fsMode && peek !== v) { peek = v; pillGo(); } } else if (v) clearTimeout(closeTimer); else if (mode === "open") scheduleClose(); return; }
+    if (S.openMode === "click") { if (mode === "pill") { if (!fsMode && peek !== v) { peek = v; pillGo(); robotPoke(); } } else if (v) clearTimeout(closeTimer); else if (mode === "open") scheduleClose(); return; }
     if (v) { clearTimeout(closeTimer); if (mode === "pill" && !fsMode) { const w = 380 - (Date.now() - closedAt); if (w > 0) setTimeout(() => { if (inside && mode === "pill" && !fsMode) openIsl(); }, w); /* v1.5.2: baru menutup, tunggu animasi selesai lalu buka hanya bila kursor masih di atasnya */ else openIsl(); } } else if (mode === "open") scheduleClose(); });
-  pgs.pill.addEventListener("click", e => { if (S.openMode === "click" && mode === "pill" && !(rec && e.target.closest("#pillTxt"))) openIsl(); });
+  document.addEventListener("pointerdown", e => { if (e.button === 0 && S.openMode === "click" && mode === "pill" && !(rec && e.target.closest && e.target.closest("#pillTxt"))) { peek = false; openIsl(); } }, true);
   window.addEventListener("blur", () => { const a = document.activeElement; if (a && a !== document.body) a.blur(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && mode !== "pill") { if (document.activeElement) document.activeElement.blur(); toPill(); } });
 
@@ -288,7 +295,7 @@
     const rb = $("#rb"), mini = $("#miniEyes"), h = new Date().getHours(); let m = "", ms = "";
     if (rec) m = "rec"; else if (sys.bat !== undefined && sys.bat < 20 && !sys.ac) m = "angry"; else if ((sys.cpu || 0) > 85) m = "hot"; else if (media.playing) m = "music"; else if (h < 5) m = "sleepy";
     if (m === "music") { const st = S.robotMusic || "auto"; const v = st === "auto" ? MSTY[hsh(media.title) % MSTY.length] : st === "off" ? "" : st; if (v) ms = " ms-" + v; }
-    rb.className = "rb " + m + ms + (S.pillMode === "robot" && pillKind === "robot" ? " big" : ""); mini.className = "meyes " + m + ms;
+    rb.className = "rb " + m + ms + (S.pillMode === "robot" && pillKind === "robot" ? " big" : ""); mini.className = "meyes " + m + ms; if (peek) { rb.classList.add("poke"); mini.classList.add("poke"); }
     Eyes.lock(!!m && !(m === "music" && !ms)); Follow.sync(); // kondisi tetap mengalahkan ekspresi acak (musik tanpa gaya ms-* tidak mengunci)
   }
 
