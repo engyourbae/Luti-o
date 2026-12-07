@@ -31,10 +31,13 @@
       </section>
       <section class="pane" data-t="time">
         <div class="row center"><div class="seg" id="tMode"><button data-v="timer" class="on">Timer</button><button data-v="stop">Stopwatch</button><button data-v="pomo">Pomodoro</button></div></div>
-        <div class="row center"><div class="big-t" id="tNum">25:00</div></div>
-        <div class="bar"><i id="tBar"></i></div>
-        <div class="row wrap" id="tPre"></div>
-        <div class="row center"><input id="tCustom" type="number" min="1" max="600" placeholder="menit" class="in sm"><button class="b" id="tStart">Mulai</button><button class="b ghost" id="tReset">Atur ulang</button></div>
+        <div class="twrap">
+          <div class="tring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="tr0" cx="66" cy="66" r="58"/><circle class="tr1" id="tRing" cx="66" cy="66" r="58"/></svg><div class="tin"><div class="big-t" id="tNum">25:00</div><small id="tLbl">Timer</small></div></div>
+          <div class="tside">
+            <div class="row wrap" id="tPre"></div>
+            <div class="row"><input id="tCustom" type="number" min="1" max="600" placeholder="menit" class="in sm"><button class="b" id="tStart">Mulai</button><button class="b ghost" id="tReset">Atur ulang</button></div>
+          </div>
+        </div>
       </section>
       <section class="pane scroll" data-t="day">
         <div class="row"><div class="g"><b id="dDate"></b><small id="dHol"></small></div><div class="wx" id="dWx"></div></div>
@@ -48,7 +51,7 @@
         <div class="calw">
           <div class="calL"><div class="row calH"><button class="c sm" id="cPrev" data-ic="arrowl" data-s="12"></button><b id="cTitle" class="g"></b><button class="b ghost sm" id="cToday">Hari ini</button><button class="c sm" id="cNext" data-ic="arrow" data-s="12"></button></div>
             <div class="cgrid cdow" id="cDow"></div><div class="cgrid" id="cGrid"></div></div>
-          <div class="calR"><b id="cSel"></b><small id="cSelH"></small><div id="cList" class="cl"></div>
+          <div class="calR"><div class="chero" id="cHero"></div><div id="cList" class="cl"></div>
             <div class="row"><input id="cIn" class="in" placeholder="Tugas untuk hari ini…"><button class="b sq" id="cAdd" data-ic="plus" data-s="14"></button></div></div>
         </div>
       </section>
@@ -81,6 +84,13 @@
           <button class="cb" data-c="full"><b data-ic="screen" data-s="26"></b><em>Layar penuh</em></button><button class="cb" data-c="area"><b data-ic="area" data-s="26"></b><em>Pilih area</em></button>
           <button class="cb" data-c="ocr"><b>Aa</b><em>Salin teks</em></button><button class="cb rec" id="recBtn" data-c="rec"><b data-ic="rec" data-s="26"></b><em><span>Rekam layar</span></em></button>
         </div>
+      </section>
+      <section class="pane" data-t="style">
+        <div class="sth"><b>Tema</b><small id="stName"></small></div>
+        <div class="stg" id="stThemes"></div>
+        <div class="sth"><b>Latar pulau</b></div>
+        <div class="stw" id="stBg"></div>
+        <div class="row stf"><button class="tg" id="stGlass"><b data-ic="palette" data-s="18"></b><span><em>Efek kaca</em><small id="stGlassS"></small></span></button><small class="chip" id="stMore">Aksen &amp; warna mata: Setelan</small></div>
       </section>
       <section class="pane" data-t="ctl">
         <div class="ctlw">

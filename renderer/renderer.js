@@ -54,10 +54,10 @@
 
   /* ---------- mode: pill / alert / open ---------- */
   const pgs = { pill: $("#pgPill"), alert: $("#pgAlert"), osd: $("#pgOsd"), chg: $("#pgChg"), open: $("#pgOpen") };
-  const TH = { music: 214, time: 232, day: 336, cal: 262, prayer: 240, shelf: 240, phone: 410, clip: 262, note: 230, ask: 300, cap: 172, ctl: 262, musicNL: 136 }; // musicNL: tab Musik tanpa area lirik (214 - 78 lirik - 10 jarak + sedikit napas)
-  const TABS = [["music", "music", "Musik"], ["time", "timer", "Waktu"], ["day", "sun", "Hari"], ["cal", "cal", "Kalender"], ["prayer", "moon", "Sholat"], ["shelf", "shelf", "Shelf"], ["phone", "phone", "HP"], ["clip", "clip", "Klip"], ["note", "note", "Catatan"], ["ask", "spark", "Tanya"], ["cap", "capture", "Tangkap"], ["ctl", "ctl", "Kontrol"], ["set", "gear", "Setelan"]];
+  const TH = { music: 214, time: 214, day: 336, cal: 262, prayer: 240, shelf: 240, phone: 410, clip: 262, note: 230, ask: 300, cap: 172, style: 300, ctl: 262, musicNL: 136 }; // musicNL: tab Musik tanpa area lirik (214 - 78 lirik - 10 jarak + sedikit napas)
+  const TABS = [["music", "music", "Musik"], ["time", "timer", "Waktu"], ["day", "sun", "Hari"], ["cal", "cal", "Kalender"], ["prayer", "moon", "Sholat"], ["shelf", "shelf", "Shelf"], ["phone", "phone", "HP"], ["clip", "clip", "Klip"], ["note", "note", "Catatan"], ["ask", "spark", "Tanya"], ["cap", "capture", "Tangkap"], ["style", "palette", "Gaya"], ["ctl", "ctl", "Kontrol"], ["set", "gear", "Setelan"]];
   // v1.5.5 bagian 1: bar navigasi bawah gaya ReyLand; tab aktif jadi pil berlabel dengan warna sendiri
-  const TCOL = { music: "#f472b6", time: "#f59e0b", day: "#ef4444", cal: "#fb7185", prayer: "#22c55e", shelf: "#38bdf8", phone: "#a78bfa", clip: "#fbbf24", note: "#facc15", ask: "#c084fc", cap: "#14b8a6", ctl: "#94a3b8" };
+  const TCOL = { music: "#f472b6", time: "#f59e0b", day: "#ef4444", cal: "#fb7185", prayer: "#22c55e", shelf: "#38bdf8", phone: "#a78bfa", clip: "#fbbf24", note: "#facc15", ask: "#c084fc", cap: "#14b8a6", style: "#e879f9", ctl: "#94a3b8" };
   let appMode = "normal", fsMode = false, ddCloseAll = () => {}, pillKind = "";
   let pillH = 36; // v1.5.3: mode kecil = aturan per aplikasi "Kecil" ATAU mode tampil global "Diperkecil" (S.vis = "mini"); ukuran dari S.miniSize (40-150%)
   const miniOn = () => appMode === "mini" || S.vis === "mini", mz = () => Math.max(40, Math.min(150, +S.miniSize || 100)) / 100;
@@ -81,7 +81,7 @@
     // v1.2.0: render isi tab ditunda satu frame setelah animasi ukuran dimulai; kerja DOM berat di frame pertama membuat pegas tersendat
     clearTimeout(tabWork); tabWork = setTimeout(() => { if (tab !== t) return;
       if (t === "cal") { cSel = new Date(); cView = new Date(cSel.getFullYear(), cSel.getMonth(), 1); renderCalTab(); } if (t === "ctl") loadCtl(); if (t === "note") renderNotes(); if (t === "phone") loadGal();
-      if (t === "clip") renderClip(); if (t === "shelf") renderShelf(); if (t === "prayer") renderPrayer(); if (t === "day") renderDay(); }, 24);
+      if (t === "clip") renderClip(); if (t === "shelf") renderShelf(); if (t === "prayer") renderPrayer(); if (t === "day") renderDay(); if (t === "style") renderStyle(); }, 24);
     if (t === "ask") setTimeout(() => { A.focus(); $("#aIn").focus(); }, 350);
   }
   const pinned = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "") && isl.contains(document.activeElement);
@@ -423,9 +423,13 @@
   let focusMode = false;
   const PRES = { timer: [5, 10, 25, 45], pomo: [25, 50], stop: [] };
   const tPre = () => { $("#tPre").innerHTML = PRES[T.mode].map(m => `<button class="b ghost" data-min="${m}">${m} ${L("mnt")}</button>`).join(""); $("#tCustom").hidden = T.mode === "stop"; };
+  const TC = 2 * Math.PI * 58;
   const tDraw = () => {
-    const stop = T.mode === "stop", v = stop ? T.el : T.left; $("#tNum").textContent = mm(v);
-    $("#tBar").style.transform = `scaleX(${stop ? 0 : T.total ? 1 - T.left / T.total : 0})`; $("#tStart").textContent = L(T.run ? "Jeda" : "Mulai");
+    const stop = T.mode === "stop", v = stop ? T.el : T.left, ring = $("#tRing"), brk = T.mode === "pomo" && T.phase === "break"; $("#tNum").textContent = mm(v);
+    // cincin: timer/pomodoro = sisa waktu (penuh lalu menyusut); stopwatch = putaran satu menit
+    const frac = stop ? (T.el % 60) / 60 : T.total ? Math.max(0, Math.min(1, T.left / T.total)) : 0;
+    ring.style.strokeDasharray = TC; ring.style.strokeDashoffset = TC * (1 - frac); ring.style.stroke = brk ? "#22c55e" : "var(--acc)";
+    $("#tLbl").textContent = L(stop ? "Stopwatch" : T.mode === "pomo" ? (brk ? "Istirahat" : "Fokus") : "Timer"); $("#tStart").textContent = L(T.run ? "Jeda" : "Mulai");
   };
   const tSet = m => { T.total = T.left = m * 60; T.run = false; focusMode = false; tDraw(); renderPill(); };
   $("#tMode").onclick = e => { const b = e.target.closest("button"); if (!b) return; T.mode = b.dataset.v; $$("#tMode button").forEach(x => x.classList.toggle("on", x === b)); T.run = false; focusMode = false; T.phase = "focus"; T.el = 0;
@@ -594,8 +598,11 @@
     $("#cGrid").innerHTML = h; renderSel();
   }
   function renderSel() {
-    const loc = lang === "en" ? "en-GB" : "id-ID", iso = isoOf(cSel), hol = hols.find(x => x.d === iso);
-    $("#cSel").textContent = cSel.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" }); $("#cSelH").textContent = hol ? `${L("Libur")}: ${hol.n}` : "";
+    const loc = lang === "en" ? "en-GB" : "id-ID", iso = isoOf(cSel), hol = hols.find(x => x.d === iso), isT = iso === isoOf(new Date());
+    let hj = ""; try { hj = new Intl.DateTimeFormat((lang === "en" ? "en" : "id") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(cSel); } catch {}
+    const n = cal.filter(e => isoOf(new Date(e.start)) === iso).length + (S.todos || []).filter(t => !t.done && todoOn(t, iso)).length;
+    $("#cHero").innerHTML = `<b class="cn">${cSel.getDate()}</b><div class="cm"><b>${cSel.toLocaleDateString(loc, { weekday: "long" })}</b><small>${cSel.toLocaleDateString(loc, { month: "long", year: "numeric" })}</small><small>${esc(hj)}</small>${hol ? `<em class="chl">${L("Libur")}: ${esc(hol.n)}</em>` : ""}</div><span class="cbd ${isT ? "t" : ""}">${isT ? L("Hari ini") : ""}${isT && n ? " · " : ""}${n ? n + " " + L("agenda") : ""}</span>`;
+    $("#cToday").style.visibility = isT && cView.getMonth() === cSel.getMonth() && cView.getFullYear() === cSel.getFullYear() ? "hidden" : "visible";
     const ev = cal.filter(e => isoOf(new Date(e.start)) === iso).map(e => `<div class="item"><span class="ck">${IC("calendar", 14)}<em>${esc(e.title)}</em></span><small>${fmtEv(e)}</small></div>`).join("");
     const td = (S.todos || []).filter(t => todoOn(t, iso)).map(t => `<div class="item ${t.done ? "done" : ""}" data-id="${t.id}"><span class="ck">${IC(t.done ? "boxon" : "box", 15)}<em>${esc(t.text)}</em></span><small>${t.time || ""}</small><button class="x">${IC("x", 12)}</button></div>`).join("");
     $("#cList").innerHTML = ev + td || `<div class="small">${L("Tidak ada agenda")}</div>`;
@@ -755,6 +762,19 @@
   });
   $("#pillTxt").addEventListener("click", () => { if (rec) recorder.stop(); });
 
+  /* ---------- tab Gaya (v1.5.5 bagian 2): pilih tema, latar pulau, efek kaca langsung dari panel ---------- */
+  function renderStyle() {
+    const th = LTHEMES.list, cur = S.theme || "lutio", bg = S.bgImg || "none";
+    $("#stName").textContent = (th.find(x => x.id === cur) || th[0]).n;
+    $("#stThemes").innerHTML = th.map(t => `<button class="sw ${t.id === cur ? "on" : ""}" data-th="${t.id}" title="${esc(t.n)}"><i style="background:${t.isl}"></i><i style="background:${t.acc}"></i></button>`).join("");
+    $("#stBg").innerHTML = LTHEMES.BGN.map(([v, n]) => `<button class="wp ${v === bg ? "on" : ""}" data-bg="${v}"><span style="background:${(LTHEMES.BG[v] || "var(--s2)")};background-size:cover"></span><em>${L(n)}</em></button>`).join("");
+    const gl = !!(S.glass || (th.find(x => x.id === cur) || {}).g); $("#stGlass").classList.toggle("on", gl); $("#stGlassS").textContent = L(gl ? "Nyala" : "Mati");
+  }
+  const putStyle = p => { Object.assign(S, p); A.set(p); applyStyle(); renderStyle(); };
+  $("#stThemes").addEventListener("click", e => { const b = e.target.closest("[data-th]"); if (b) putStyle({ theme: b.dataset.th, accent: "", eyeColor: "" }); });
+  $("#stBg").addEventListener("click", e => { const b = e.target.closest("[data-bg]"); if (b) putStyle({ bgImg: b.dataset.bg }); });
+  $("#stGlass").onclick = () => putStyle({ glass: !S.glass });
+
   /* ---------- gaya, bahasa, sinkron dengan jendela pengaturan ---------- */
   function applyStyle() {
     const b = document.body.classList;
@@ -771,7 +791,7 @@
     const walk = el => { for (const c of el.children) { if (c.children.length === 0 && c.childNodes.length && c.tagName !== "SCRIPT") { if (c._i === undefined) c._i = c.textContent; if (c._i.trim() && !c.id.startsWith("d") ) c.textContent = L(c._i); } else walk(c); } };
     $$(".pane, .row, label, .capg, .seg").forEach(walk);
     $$("[placeholder]").forEach(e => { e._p = e._p ?? e.placeholder; e.placeholder = L(e._p); });
-    $$(".tabs button[data-t]").forEach(b => { const t = TABS.find(x => x[0] === b.dataset.t); if (t) { b.title = L(t[2]); const sp = b.querySelector("span"); if (sp) sp.textContent = L(t[2]); } }); tPre(); tDraw(); pillKey = ""; renderPill(); renderDay(); renderPrayer(); renderClip(); renderShelf(); renderNotes(); if (tab === "cal") renderCalTab();
+    $$(".tabs button[data-t]").forEach(b => { const t = TABS.find(x => x[0] === b.dataset.t); if (t) { b.title = L(t[2]); const sp = b.querySelector("span"); if (sp) sp.textContent = L(t[2]); } }); tPre(); tDraw(); pillKey = ""; renderPill(); renderDay(); renderPrayer(); renderClip(); renderShelf(); renderNotes(); if (tab === "cal") renderCalTab(); if (tab === "style") renderStyle();
   }
   // saat opsi lirik berubah: mati = kosongkan & batalkan; hidup = muat lirik lagu yang sedang diputar (loadLyr(lrcKey))
   function lyrToggled() {
@@ -781,7 +801,7 @@
   }
   A.onSettings(n => {
     const o = S; if (JSON.stringify(o) === JSON.stringify(n)) return; S = n; if (["aiName", "aiUser", "aiIdentity", "aiRules"].some(k => (o[k] || "") !== (n[k] || ""))) chat = []; if ((o.lyrOn !== false) !== lyrOn()) lyrToggled(); if ((S.lang || "id") !== lang) { lang = S.lang || "id"; applyLang(); }
-    applyStyle(); if (o.eyeFollow !== S.eyeFollow) Follow.sync(); if (o.lyrSize !== S.lyrSize) fitLyr(); if (o.eyeMin !== S.eyeMin) eyeReset(); if (o.waterMin !== S.waterMin) waterReset(); if (o.icalUrl !== S.icalUrl) loadCal(); if (o.city !== S.city) { renderPrayer(); loadWx(); }
+    applyStyle(); if (tab === "style" && mode === "open") renderStyle(); if (o.eyeFollow !== S.eyeFollow) Follow.sync(); if (o.lyrSize !== S.lyrSize) fitLyr(); if (o.eyeMin !== S.eyeMin) eyeReset(); if (o.waterMin !== S.waterMin) waterReset(); if (o.icalUrl !== S.icalUrl) loadCal(); if (o.city !== S.city) { renderPrayer(); loadWx(); }
     pillKey = ""; renderPill(); renderDay(); renderClip();
     if ((o.vis !== S.vis || o.miniSize !== S.miniSize) && mode === "pill") goto(pw(), ph());
   });

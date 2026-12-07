@@ -3,6 +3,8 @@ window.EN = {
   "Mata mengikuti kursor": "Eyes follow cursor",
   "Baterai penuh": "Battery full", "Mengisi daya": "Charging",
   "Tautan iCal (Google Calendar → Alamat rahasia format iCal)": "iCal link (Google Calendar → Secret address in iCal format)", "Sembunyikan taskbar Windows": "Hide Windows taskbar", "Uji": "Test", "Hapus": "Remove", "10 menit lagi": "in 10 minutes",
+  "Nyala": "On", "Mati": "Off",
+  "Gaya": "Style", "Latar pulau": "Island background", "Efek kaca": "Glass effect", "Polos": "Plain", "Teratai": "Lotus", "Hutan": "Forest", "Aksen & warna mata: Setelan": "Accent & eye colour: Settings", "agenda": "items", "Hari ini": "Today",
   "Musik": "Music", "Waktu": "Time", "Hari": "Today", "Sholat": "Prayer", "Shelf": "Shelf", "HP": "Phone", "Klip": "Clip", "Tanya": "Ask", "Tangkap": "Capture", "Setelan": "Settings",
   "Tidak ada musik": "No music", "Putar lagu di Spotify, YouTube, dll.": "Play a song in Spotify, YouTube, etc.", "Lirik tidak ditemukan": "Lyrics not found", "Geser waktu lirik": "Shift lyric timing",
   "Stopwatch": "Stopwatch", "Mulai": "Start", "Jeda": "Pause", "Atur ulang": "Reset", "menit": "minutes", "mnt": "min", "Tugas baru…": "New task…",

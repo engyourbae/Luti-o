@@ -1,6 +1,16 @@
+## Luti'o v1.5.5 — Tampilan ala ReyLand (dalam pengerjaan) — Bagian 2 dari 4
+
+### Baru (Bagian 2)
+- **Tab Gaya (baru, di bar bawah, pil ungu muda).** Pilih tema (22 kotak warna, nama tema tampil di kanan judul), latar pulau (Polos, Aurora, Teratai, Senja, Malam, Hutan, Nusa dengan pratinjau kecil), dan sakelar Efek kaca langsung dari panel tanpa membuka Setelan. Pilihan langsung berlaku dan tersimpan; memilih tema mengosongkan aksen/warna mata khusus supaya warna tema terlihat utuh (aksen khusus tetap bisa diatur di Setelan). Setelan lama tidak berubah. (`renderer.js` `renderStyle`/`putStyle`, `index.html`, `style.css`, `glass.css`)
+- **Kalender: kartu "Hari ini".** Di kanan kalender kini ada kartu besar untuk tanggal terpilih: angka tanggal beraksen, nama hari, bulan-tahun, tanggal Hijriah, nama hari libur, dan penanda "Hari ini · N agenda" (acara iCal + tugas belum selesai). Tombol "Hari ini" disembunyikan saat sudah berada di hari ini. Grid, titik agenda, dan tambah tugas tidak berubah. (`renderSel`)
+- **Timer bergaya cincin.** Angka waktu di tengah cincin yang menyusut mengikuti sisa waktu (Timer/Pomodoro; Pomodoro istirahat berwarna hijau), Stopwatch berputar tiap menit. Label di bawah angka: Timer / Fokus / Istirahat / Stopwatch. Preset, kolom menit, Mulai, Jeda, dan Atur ulang berpindah ke sisi kanan cincin; perilaku timer tidak berubah. (`tDraw`)
+
+### Catatan
+- Versi tetap 1.5.5 sampai bagian 4 selesai. Diuji asap di jsdom (tab Gaya ganti tema/latar, kartu Hari ini, timer & Pomodoro, tanpa galat skrip); belum dijalankan di Electron/Windows dan tampilan visual belum dilihat langsung. Terjemahan Inggris teks baru ditambahkan; sisa terjemahan dirapikan di bagian 4.
+
 ## Luti'o v1.5.5 — Tampilan ala ReyLand (dalam pengerjaan) — Bagian 1 dari 4
 
-Rencana 4 bagian: (1) bar navigasi bawah + Sholat siang-malam + Tangkap layar; (2) Gaya (tema & wallpaper) + Kalender + Timer; (3) Pengingat mata + pengingat duduk + pengingat minum; (4) riwayat Tanya-jawab (lihat/hapus) + finalisasi.
+Rencana 4 bagian: (1) bar navigasi bawah + Sholat siang-malam + Tangkap layar; (2) Gaya (tema & wallpaper) + Kalender + Timer [selesai di Bagian 2]; (3) Pengingat mata + pengingat duduk + pengingat minum; (4) riwayat Tanya-jawab (lihat/hapus) + finalisasi.
 
 ### Baru (Bagian 1)
 - **Bar navigasi di bawah panel, gaya ReyLand.** Panah kiri/kanan menggeser daftar tab, tab aktif menjadi pil berlabel dengan warna sendiri (Sholat hijau, Waktu oranye, dst.), tombol Setelan tetap di kanan. Isi panel kini mulai dari atas, bar ada di bawah. Mode kaca ikut (warna pil mengikuti tab). (`renderer.js` `TCOL`/`tabBtn`, `style.css`, `glass.css`)
