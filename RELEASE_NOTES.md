@@ -6,6 +6,7 @@
 - **Ringan saat bergerak (notch):** selama pulau beranimasi, potongan isi memakai border-radius saja dan path penuh dipasang saat berhenti; lapisan potongan diberi `will-change: clip-path`. Dugaan mitigasi biaya gambar per frame; efeknya belum terukur di GPU/Windows asli.
 
 ### Baru
+- **Cara membuka pulau (Setelan > Perilaku):** pilihan *Sentuh* (seperti sebelumnya, bawaan) atau *Klik*. Pada *Klik*, saat kursor menyentuh pulau ia hanya membesar sedikit sebagai reaksi, dan baru terbuka penuh saat diklik, jadi tab atau tombol tutup di bawahnya tidak tertutup tak sengaja. Setelan `openMode`. (`renderer.js` `peek`/`pillGo`, `settings.js`)
 - **Tab HP: hapus riwayat kirim.** Tombol × di tiap file yang diterima dari HP (hanya dari riwayat; file asli di folder Unduhan\Lutio tidak dihapus), tombol "Hapus riwayat" (klik dua kali) yang mengosongkan file diterima, teks dari HP, dan daftar "Tersedia di HP" (terkirim). Hitungan diterima/terkirim ditampilkan. (`main.js` `phone:logdel/logclear/outclear`)
 
 ### Catatan

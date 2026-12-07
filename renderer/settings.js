@@ -50,6 +50,7 @@
       { t: "cards", k: "pos", label: "Letak pulau", desc: "Kiri atau kanan membantu menjauh dari judul dokumen dan tab.", cols: 3, opts: [["left", "Kiri atas", prevPos("l")], ["center", "Tengah", prevPos("c")], ["right", "Kanan atas", prevPos("r")]] }
     ] },
     { id: "perilaku", ic: "pointer", name: "Perilaku", sub: "Kapan pulau tampil dan bagaimana ia bersikap.", items: [
+      { t: "cards", k: "openMode", label: "Cara membuka pulau", cols: 2, opts: [["hover", "Sentuh", '<small>Pulau terbuka saat kursor menyentuhnya.</small>'], ["click", "Klik", '<small>Saat disentuh pulau hanya membesar sedikit; klik baru membuka penuh. Tidak salah sentuh tab atau tombol tutup di bawahnya.</small>']] },
       { t: "cards", k: "vis", label: "Kapan pulau tampil", cols: 4, opts: [["always", "Selalu tampil", '<small>Pulau selalu ada di layar.</small>'], ["activity", "Saat ada aktivitas", '<small>Muncul saat ada musik, timer, atau notifikasi.</small>'], ["mini", "Diperkecil", '<small>Pulau selalu tampil sebagai kapsul mata kecil. Ukurannya diatur di bawah.</small>'], ["hidden", "Sembunyikan", '<small>Pulau hilang. Buka lewat ikon tray.</small>']] },
       { t: "range", k: "miniSize", label: "Ukuran mode kecil", desc: "Ukuran kapsul mata untuk mode Diperkecil dan aturan per aplikasi \"Kecil\". 100% = ukuran bawaan; turunkan agar lebih kecil lagi. Disentuh tetap membuka pulau seperti biasa.", min: 40, max: 150, step: 5, unit: "%" },
       { t: "toggle", k: "hideFs", label: "Sembunyi saat layar penuh", desc: "Pulau dan dock hilang saat game atau video layar penuh." },

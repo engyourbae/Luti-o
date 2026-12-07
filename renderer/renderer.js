@@ -47,6 +47,8 @@
     isl.style.width = snap(Math.max(sw.x, 8)) + "px"; isl.style.height = snap(Math.max(sh.x, 8)) + "px"; isl.style.borderRadius = radii(); notchFit(a); report(); if (a) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; } };
   // lebar halaman kapsul digenapkan supaya tengahnya bulat (translate -50% tidak jatuh di setengah piksel)
   const goto = (w, h) => { if (mode === "pill") { pgs.pill.style.setProperty("--pw", Math.ceil(w / 2) * 2 + "px"); pgs.pill.style.setProperty("--ph", Math.ceil(h / 2) * 2 + "px"); } sw.t = w; sh.t = h; sr.t = Math.min(h / 2, 26); if (!raf) { last = 0; raf = requestAnimationFrame(tick); } report(); };
+  // v1.5.7: mode buka "Klik" (S.openMode): saat disentuh kapsul hanya membesar sedikit (peek), klik baru membuka penuh
+  let peek = false; const pillGo = () => goto(pw() + (peek ? 14 : 0), ph() + (peek ? 6 : 0));
   const zoom = () => (S.sizeEff || S.size || 100) / 100;
   /* laporkan kotak pulau ke proses utama: jendela transparan tembus klik, hanya kotak ini yang menangkap mouse */
   let lastR = "";
@@ -66,7 +68,7 @@
   const winSize = () => {}; // jendela berukuran tetap: hanya CSS yang beranimasi
   const show = m => { mode = m; document.body.classList.toggle("on-pill", m === "pill"); Object.entries(pgs).forEach(([k, p]) => p.classList.toggle("on", k === m)); };
   let closedAt = 0;
-  function toPill() { ddCloseAll(); if (mode === "open") closedAt = Date.now(); show("pill"); goto(pw(), ph()); clearTimeout(shrinkTimer); }
+  function toPill() { peek = false; ddCloseAll(); if (mode === "open") closedAt = Date.now(); show("pill"); pillGo(); clearTimeout(shrinkTimer); }
   function openIsl(t) {
     clearTimeout(closeTimer); clearTimeout(shrinkTimer); clearTimeout(alertTimer);
     if (mode === "open" && (!t || t === tab) && t !== "ask") return; // v1.5.2: sudah terbuka di tab yang sama, jangan ulang animasi halaman
@@ -88,7 +90,10 @@
   const scheduleClose = () => { clearTimeout(closeTimer); closeTimer = setTimeout(() => { if (pinned() || dragging) return scheduleClose(); if (mode === "open") toPill(); }, 650); };
   /* hover ditentukan proses utama (jendela tembus klik), kirim sinyal masuk/keluar */
   let inside = false;
-  A.onHover(v => { inside = v; if (v) { clearTimeout(closeTimer); if (mode === "pill" && !fsMode) { const w = 380 - (Date.now() - closedAt); if (w > 0) setTimeout(() => { if (inside && mode === "pill" && !fsMode) openIsl(); }, w); /* v1.5.2: baru menutup, tunggu animasi selesai lalu buka hanya bila kursor masih di atasnya */ else openIsl(); } } else if (mode === "open") scheduleClose(); });
+  A.onHover(v => { inside = v;
+    if (S.openMode === "click") { if (mode === "pill") { if (!fsMode && peek !== v) { peek = v; pillGo(); } } else if (v) clearTimeout(closeTimer); else if (mode === "open") scheduleClose(); return; }
+    if (v) { clearTimeout(closeTimer); if (mode === "pill" && !fsMode) { const w = 380 - (Date.now() - closedAt); if (w > 0) setTimeout(() => { if (inside && mode === "pill" && !fsMode) openIsl(); }, w); /* v1.5.2: baru menutup, tunggu animasi selesai lalu buka hanya bila kursor masih di atasnya */ else openIsl(); } } else if (mode === "open") scheduleClose(); });
+  pgs.pill.addEventListener("click", e => { if (S.openMode === "click" && mode === "pill" && !(rec && e.target.closest("#pillTxt"))) openIsl(); });
   window.addEventListener("blur", () => { const a = document.activeElement; if (a && a !== document.body) a.blur(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && mode !== "pill") { if (document.activeElement) document.activeElement.blur(); toPill(); } });
 
@@ -321,7 +326,7 @@
     measure.style.whiteSpace = wrap ? "normal" : "nowrap"; measure.style.maxWidth = wrap ? "330px" : "none"; measure.style.textAlign = "center"; measure.textContent = txt;
     const tw = txt ? Math.ceil(measure.getBoundingClientRect().width) : 0, th = txt ? Math.ceil(measure.getBoundingClientRect().height) : 0;
     pillW = Math.round(clamp(tw + 40 + (robotOn ? (kind === "robot" ? 44 : 34) : 0) + (ic ? 22 : 0) + (showMic ? 30 : 0) + (dm ? 12 : 0) + (dc ? 12 : 0), 64, 440) / 2) * 2;
-    pillH = wrap ? clamp(th + 18, 36, 68) : 36; if (mode === "pill") goto(pw(), ph());
+    pillH = wrap ? clamp(th + 18, 36, 68) : 36; if (mode === "pill") pillGo();
   }
   $("#pillMic").onclick = e => { e.stopPropagation(); sys.micmute = !sys.micmute; A.micMute(sys.micmute); renderPill(); };
   setInterval(() => { if (rec || T.run) renderPill(); }, 1000);
@@ -882,9 +887,9 @@
     const o = S; if (JSON.stringify(o) === JSON.stringify(n)) return; S = n; if (["aiName", "aiUser", "aiIdentity", "aiRules"].some(k => (o[k] || "") !== (n[k] || ""))) chat = []; if ((o.lyrOn !== false) !== lyrOn()) lyrToggled(); if ((S.lang || "id") !== lang) { lang = S.lang || "id"; applyLang(); }
     applyStyle(); if (tab === "style" && mode === "open") renderStyle(); if (o.eyeFollow !== S.eyeFollow) Follow.sync(); if (o.lyrSize !== S.lyrSize) fitLyr(); if (o.eyeMin !== S.eyeMin) eyeReset(); if (o.sitMin !== S.sitMin) sitReset(); if (["waterMin", "waterFrom", "waterTo"].some(k => o[k] !== S[k])) waterReset(); if (mode === "open" && tab === "rem") renderRem(); if (o.icalUrl !== S.icalUrl) loadCal(); if (o.city !== S.city) { renderPrayer(); loadWx(); }
     pillKey = ""; renderPill(); renderDay(); renderClip();
-    if ((o.vis !== S.vis || o.miniSize !== S.miniSize) && mode === "pill") goto(pw(), ph());
+    if ((o.vis !== S.vis || o.miniSize !== S.miniSize) && mode === "pill") pillGo();
   });
-  A.onAppMode(m => { appMode = m; applyStyle(); pillKey = ""; if (mode === "pill") goto(pw(), ph()); renderPill(); });
+  A.onAppMode(m => { appMode = m; applyStyle(); pillKey = ""; if (mode === "pill") pillGo(); renderPill(); });
   A.onFs(v => { fsMode = v; if (v && mode !== "pill") toPill(); pillKey = ""; renderPill(); applyStyle(); });
   A.onAdzanTest(() => { if (adz) { try { adz.pause(); } catch {} adz = null; } else playAdzan(); });
   let updKey = "";
@@ -901,6 +906,6 @@
   (async () => {
     S = await A.get(); lang = S.lang || "id"; loadIcons(); $("#mPlay").innerHTML = IC("play", 18); drawOff();
     shelf = S.shelf || []; A.shelfSet(shelf); clip = await A.clipGet(); applyStyle(); eyeReset(); sitReset(); waterReset(); tPre(); tDraw(); loadWx(); loadHol(); loadCal(); setInterval(loadWx, 15 * 60000);
-    if (lang !== "id") applyLang(); setIdle("nomedia"); fitLyr(); renderPill(); goto(pw(), ph()); show("pill"); report(); Eyes.start(); Body.start(); Follow.sync();
+    if (lang !== "id") applyLang(); setIdle("nomedia"); fitLyr(); renderPill(); pillGo(); show("pill"); report(); Eyes.start(); Body.start(); Follow.sync();
   })();
 })();
