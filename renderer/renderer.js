@@ -14,7 +14,7 @@
   // v1.2.0: pegas "critically damped" bentuk tertutup (tanpa integrasi numerik): tidak pernah overshoot, tidak ada langkah mundur/snap mendadak, kecepatan tetap kontinu saat target berganti di tengah animasi.
   class Spr { constructor(x, w = 16) { this.x = this.t = x; this.v = 0; this.w = w; }
     step(dt) { if (dt > 0) { const w = this.w, d = this.x - this.t, e = Math.exp(-w * dt), b = this.v + w * d; this.x = this.t + (d + b * dt) * e; this.v = (this.v - w * b * dt) * e; }
-      if (Math.abs(this.v) > .04 || Math.abs(this.x - this.t) > .04) return true; this.x = this.t; this.v = 0; return false; } }
+      if (Math.abs(this.v) > 1.5 || Math.abs(this.x - this.t) > .4) return true; /* v1.5.6: berhenti saat sisa < 0,4 px, tanpa ekor merayap */ this.x = this.t; this.v = 0; return false; } }
   const isl = $("#isl"), sw = new Spr(170), sh = new Spr(36), sr = new Spr(18); let raf = 0, last = 0;
   const radii = () => { const r = sr.x, t = S.shape === "notch" ? 0 : r; return `${t}px ${t}px ${r}px ${r}px`; };
   // ukuran pulau dibulatkan ke kelipatan 2 piksel PERANGKAT: tengah pulau selalu jatuh di piksel bulat, jadi isi (teks/ikon) tidak bergeser 0,5 px tiap frame (sumber "goyang")
@@ -43,7 +43,7 @@
     bgEl.style.left = f(-Ex) + "px"; bgEl.style.right = f(-Ex) + "px"; bgEl.style.top = -o + "px"; bgEl.style.bottom = "0px";
     bgEl.style.clipPath = `path("${sil(Ex, o)}")`;
   };
-  const tick = ts => { const dt = last ? Math.min(.034, Math.max(0, (ts - last) / 1000)) : 0; last = ts; const a = [sw, sh, sr].map(s => s.step(dt)).some(Boolean);
+  const tick = ts => { const dt = last ? Math.min(.05, Math.max(0, (ts - last) / 1000)) : 0; last = ts; const a = [sw, sh, sr].map(s => s.step(dt)).some(Boolean);
     isl.style.width = snap(Math.max(sw.x, 8)) + "px"; isl.style.height = snap(Math.max(sh.x, 8)) + "px"; isl.style.borderRadius = radii(); notchFit(); report(); if (a) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; } };
   // lebar halaman kapsul digenapkan supaya tengahnya bulat (translate -50% tidak jatuh di setengah piksel)
   const goto = (w, h) => { if (mode === "pill") { pgs.pill.style.setProperty("--pw", Math.ceil(w / 2) * 2 + "px"); pgs.pill.style.setProperty("--ph", Math.ceil(h / 2) * 2 + "px"); } sw.t = w; sh.t = h; sr.t = Math.min(h / 2, 26); if (!raf) { last = 0; raf = requestAnimationFrame(tick); } report(); };
@@ -684,7 +684,7 @@
 
   /* ---------- galeri kiriman HP + pratinjau ---------- */
   /* ---------- laptop -> HP (v1.5.0) ---------- */
-  function phOutDraw(l) { const o = $("#phOut"); l = l || []; o.innerHTML = l.length ? L("Tersedia di HP") + ": " + l.slice(0, 3).map(x => `<span class="oc" title="${esc(x.name)}"><span>${x.kind === "teks" ? "“" + esc(x.name) + "”" : esc(x.name)}</span><b data-u="${x.id}">×</b></span>`).join("") + (l.length > 3 ? " +" + (l.length - 3) : "") : ""; }
+  function phOutDraw(l) { const o = $("#phOut"); l = l || []; phOutN = l.length; phCount(); o.innerHTML = l.length ? L("Tersedia di HP") + ": " + l.slice(0, 3).map(x => `<span class="oc" title="${esc(x.name)}"><span>${x.kind === "teks" ? "“" + esc(x.name) + "”" : esc(x.name)}</span><b data-u="${x.id}">×</b></span>`).join("") + (l.length > 3 ? " +" + (l.length - 3) : "") : ""; }
   async function phEnsure() { if (!phoneOn) await $("#phBtn").onclick(); }
   async function phSendFiles(paths) { await phEnsure(); const r = paths && paths.length ? await A.phoneSend(paths.map(p => ({ kind: "file", path: p }))) : await A.phonePickSend(); if (!r) return; phOutDraw(r.list); if (r.added) notify("phone", L("Siap diambil di HP"), L("Buka tautan Luti'o di HP lalu lihat bagian Dari laptop"), 5000); }
   $("#phSendF").onclick = () => phSendFiles([]);
@@ -692,10 +692,17 @@
   $("#phTx").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("#phSendTx").click(); } });
   $("#phOut").addEventListener("click", async e => { const b = e.target.closest("[data-u]"); if (b) phOutDraw(await A.phoneUnsend(b.dataset.u)); });
   A.onWhatsNew(d => notify("spark", `Luti'o v${d.v}`, L(d.t || "Baru: kirim file & teks dari laptop ke HP, pulau selalu di atas jendela lain"), 10000));
-  let phL = [], phSel = null;
+  let phL = [], phSel = null, phOutN = 0, phConfirm = 0;
+  // v1.5.6: hapus riwayat kirim HP (per item lewat ×, semua lewat tombol; file aslinya di disk TIDAK dihapus)
+  function phCount() { const n = phL.filter(e => e.kind === "file").length, b = $("#phClr"); $("#phCnt").textContent = n || phOutN ? `${n} ${L("diterima")} · ${phOutN} ${L("terkirim")}` : ""; b.hidden = !n && !phOutN; b.textContent = L(phConfirm ? "Yakin hapus semua?" : "Hapus riwayat"); b.classList.toggle("warn", !!phConfirm); }
+  $("#phClr").onclick = async () => {
+    if (!phConfirm) { phConfirm = setTimeout(() => { phConfirm = 0; phCount(); }, 3000); phCount(); return; }
+    clearTimeout(phConfirm); phConfirm = 0; phL = (await A.phoneLogClear()) || []; phOutDraw(await A.phoneOutClear()); $("#phLog").innerHTML = ""; drawGal();
+  };
   async function loadGal() { phL = (await A.phoneLog()) || []; drawGal(); A.phoneOut().then(phOutDraw); }
-  function drawGal() { const f = phL.filter(e => e.kind === "file"); $("#phGal").innerHTML = f.length ? f.map((e, i) => `<div class="gi" data-i="${i}" title="${esc(e.name)}">${e.thumb ? `<img src="${e.thumb}" alt="">` : `<i>${esc((e.name.split(".").pop() || "file").slice(0, 5).toUpperCase())}</i>`}<span>${esc(e.name)}</span></div>`).join("") : `<small>${L("Belum ada foto/file dari HP.")}</small>`; }
-  $("#phGal").addEventListener("click", async e => { const g = e.target.closest(".gi"); if (!g) return; const it = phL.filter(x => x.kind === "file")[+g.dataset.i]; if (!it) return; phSel = it; const big = it.thumb ? await A.imgPreview(it.path) : ""; if (!big) return A.openPath(it.path); $("#phImg").src = big || it.thumb; $("#phPrev").hidden = false; });
+  function drawGal() { const f = phL.filter(e => e.kind === "file"); phCount(); $("#phGal").innerHTML = f.length ? f.map((e, i) => `<div class="gi" data-i="${i}" title="${esc(e.name)}"><button class="gx" data-x="${i}" title="${L("Hapus dari riwayat")}">×</button>${e.thumb ? `<img src="${e.thumb}" alt="">` : `<i>${esc((e.name.split(".").pop() || "file").slice(0, 5).toUpperCase())}</i>`}<span>${esc(e.name)}</span></div>`).join("") : `<small>${L("Belum ada foto/file dari HP.")}</small>`; }
+  $("#phGal").addEventListener("click", async e => { const g = e.target.closest(".gi"); if (!g) return;
+    if (e.target.closest(".gx")) { const it = phL.filter(x => x.kind === "file")[+g.dataset.i]; if (it) { phL = (await A.phoneLogDel(it.path)) || []; drawGal(); } return; } const it = phL.filter(x => x.kind === "file")[+g.dataset.i]; if (!it) return; phSel = it; const big = it.thumb ? await A.imgPreview(it.path) : ""; if (!big) return A.openPath(it.path); $("#phImg").src = big || it.thumb; $("#phPrev").hidden = false; });
   $("#phClose").onclick = () => ($("#phPrev").hidden = true); $("#phOpen").onclick = () => { if (phSel) A.openPath(phSel.path); };
 
   let clip = [];
