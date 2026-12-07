@@ -1,34 +1,21 @@
-## Luti'o v1.5.5 — Tampilan ala ReyLand (dalam pengerjaan) — Bagian 3 dari 4
+## Luti'o v1.5.5 — Tampilan ala ReyLand
 
-### Baru (Bagian 3)
-- **Tab Pengingat (baru, pil ungu).** Dua kartu: *Pengingat istirahat mata* (status Mati/N menit di kanan, chip interval Mati/20/30/45/60 menit memakai setelan `eyeMin`, tombol bel \"Alarm menyala/mati\", \"Coba sekarang\") dan *Pengingat duduk terlalu lama* (fitur baru; chip Mati/30/45/60/90 menit, setelan `sitMin`, notifikasi \"Sudah lama duduk — berdiri dan jalan dulu\" dengan ikon orang berjalan). Pengingat duduk dijeda saat Fokus/Pomodoro berjalan dan saat rapat; pengingat mata tetap dijeda saat Fokus seperti sebelumnya. Kartu menampilkan jam \"Berikutnya\". Bel mematikan/menyalakan bunyi bip saja (notifikasi pulau tetap tampil). Tombol \"Coba sekarang\" menutup panel lalu menampilkan notifikasi uji di pulau. (`renderer.js` `remFire`/`remReset`/`renderRem`)
-- **Tab Minum (baru, pil biru muda).** Gelas visual yang terisi sesuai persen, \"0 L dari 2 L · 0%\", tombol satu ketukan +140 ml (ukuran gelas bisa diubah di Setelan, `waterCup`), baris Target / Mulai / Sampai / Setiap dengan tombol − dan + (menggantikan jam 08–21 yang dulu tertanam; setelan baru `waterFrom`, `waterTo`, tetap `waterGoal`, `waterMin`), baris Alarm: Tes dan Bunyi, chip Aktif/Mati, dan keterangan \"N kali sehari, sekitar X ml\". Terhubung ke ringkasan tab Hari (`#wBar`/`#wTxt` ikut terbarui) dan tombol aksi notifikasi minum kini \"+ukuran gelas\". Data harian `S.water` tidak berubah. (`renderWater`, `waterFire`)
-- **Setelan:** bagian Robot/Mata kini memuat Pengingat duduk dan tombol bunyi; bagian Dock memuat jam mulai/sampai minum, ukuran gelas, dan bunyi minum. Terjemahan Inggris teks baru sudah ada; sisanya dirapikan di Bagian 4.
+Pembaruan tampilan mengikuti aplikasi referensi (pulau di notch, bar navigasi bawah dengan pil berlabel warna), fitur Luti'o yang lebih lengkap tetap dipertahankan.
 
-### Catatan
-- Versi tetap 1.5.5 sampai Bagian 4 selesai. Diuji asap di jsdom (ganti tab, chip interval, bel, tombol uji, +gelas, stepper Target/Mulai/Sampai/Setiap, Aktif/Mati, sinkron ke tab Hari; tanpa galat skrip). Belum dijalankan di Electron/Windows; tampilan visual (mode kaca, notch, mini) belum dilihat langsung.
-
-## Luti'o v1.5.5 — Tampilan ala ReyLand (dalam pengerjaan) — Bagian 2 dari 4
-
-### Baru (Bagian 2)
-- **Tab Gaya (baru, di bar bawah, pil ungu muda).** Pilih tema (22 kotak warna, nama tema tampil di kanan judul), latar pulau (Polos, Aurora, Teratai, Senja, Malam, Hutan, Nusa dengan pratinjau kecil), dan sakelar Efek kaca langsung dari panel tanpa membuka Setelan. Pilihan langsung berlaku dan tersimpan; memilih tema mengosongkan aksen/warna mata khusus supaya warna tema terlihat utuh (aksen khusus tetap bisa diatur di Setelan). Setelan lama tidak berubah. (`renderer.js` `renderStyle`/`putStyle`, `index.html`, `style.css`, `glass.css`)
-- **Kalender: kartu "Hari ini".** Di kanan kalender kini ada kartu besar untuk tanggal terpilih: angka tanggal beraksen, nama hari, bulan-tahun, tanggal Hijriah, nama hari libur, dan penanda "Hari ini · N agenda" (acara iCal + tugas belum selesai). Tombol "Hari ini" disembunyikan saat sudah berada di hari ini. Grid, titik agenda, dan tambah tugas tidak berubah. (`renderSel`)
-- **Timer bergaya cincin.** Angka waktu di tengah cincin yang menyusut mengikuti sisa waktu (Timer/Pomodoro; Pomodoro istirahat berwarna hijau), Stopwatch berputar tiap menit. Label di bawah angka: Timer / Fokus / Istirahat / Stopwatch. Preset, kolom menit, Mulai, Jeda, dan Atur ulang berpindah ke sisi kanan cincin; perilaku timer tidak berubah. (`tDraw`)
-
-### Catatan
-- Versi tetap 1.5.5 sampai bagian 4 selesai. Diuji asap di jsdom (tab Gaya ganti tema/latar, kartu Hari ini, timer & Pomodoro, tanpa galat skrip); belum dijalankan di Electron/Windows dan tampilan visual belum dilihat langsung. Terjemahan Inggris teks baru ditambahkan; sisa terjemahan dirapikan di bagian 4.
-
-## Luti'o v1.5.5 — Tampilan ala ReyLand (dalam pengerjaan) — Bagian 1 dari 4
-
-Rencana 4 bagian: (1) bar navigasi bawah + Sholat siang-malam + Tangkap layar; (2) Gaya (tema & wallpaper) + Kalender + Timer [selesai di Bagian 2]; (3) Pengingat mata + pengingat duduk + pengingat minum; (4) riwayat Tanya-jawab (lihat/hapus) + finalisasi.
-
-### Baru (Bagian 1)
-- **Bar navigasi di bawah panel, gaya ReyLand.** Panah kiri/kanan menggeser daftar tab, tab aktif menjadi pil berlabel dengan warna sendiri (Sholat hijau, Waktu oranye, dst.), tombol Setelan tetap di kanan. Isi panel kini mulai dari atas, bar ada di bawah. Mode kaca ikut (warna pil mengikuti tab). (`renderer.js` `TCOL`/`tabBtn`, `style.css`, `glass.css`)
-- **Sholat bergaya langit siang-malam.** Pemandangan langit dengan busur matahari (Terbit–Maghrib) dan busur bulan putus-putus untuk malam, penanda tiap waktu sholat, matahari/bulan bergerak sesuai jam, warna langit berganti pagi-siang-senja-malam, bintang di malam hari. Kiri atas: sholat berikutnya + jam; kanan atas: hitung mundur ("6j 6m lagi"); kiri bawah: kota + tanggal Hijriah. Di bawahnya 6 kartu waktu (Subuh, Terbit, Dzuhur, Ashar, Maghrib, Isya); yang berikutnya menyala. Pemandangan dibangun ulang tiap menit, hitung mundur tiap detik. (`renderer.js` `skySvg`, `renderPrayer`)
-- **Tangkap layar bergaya kartu besar.** Empat kartu: Layar penuh, Pilih area, Salin teks (OCR), Rekam layar (tombol merah, teks berubah jadi "Hentikan rekaman" saat merekam), plus label lokasi simpan. Fungsi tangkap tidak berubah.
+### Baru
+- **Bar navigasi bawah berpil**, panel mulai dari atas, tinggi per tab (`TH`), notch satu siluet, mode kaca dan mini.
+- **Sholat:** langit siang-malam dengan busur matahari dan bulan, 5 waktu sholat di bawahnya.
+- **Tangkap layar:** kartu besar Layar penuh, Area, **Jendela (baru)**, Salin teks, Rekam layar. Jendela menampilkan daftar jendela terbuka (miniatur) lalu menyimpan dan menyalin tangkapan yang dipilih. Jendela yang diminimalkan bisa muncul kosong atau tidak tampil (batasan Windows).
+- **Gaya:** tema, latar pulau, dan efek kaca langsung dari panel.
+- **Kalender "Hari ini":** kartu tanggal terpilih, acara/libur, tugas.
+- **Timer bercincin:** Timer, Pomodoro, Fokus, Stopwatch.
+- **Pengingat:** istirahat mata (Mati/20/30/45/60 menit) dan **pengingat duduk terlalu lama (baru**, Mati/30/45/60/90 menit, dijeda saat Fokus/rapat**)**, tombol bel dan "Coba sekarang".
+- **Minum:** gelas visual, tombol +ukuran gelas, Target/Mulai/Sampai/Setiap dengan − dan +, Tes dan Bunyi; tersambung ke ringkasan tab Hari dan notifikasi.
+- **Riwayat Tanya-jawab (baru):** tombol Riwayat di tab Tanya menyimpan tiap pertanyaan dan jawaban (maks 200, berkas `asklog.json` di folder data aplikasi; kunci API tidak disimpan), ada kolom cari, buka ulang, Salin, hapus per item, dan Hapus semua (klik dua kali sebagai konfirmasi). Alur Tanya dan persona AI tidak berubah.
+- **Terjemahan Inggris** dilengkapi untuk teks statis dan dinamis baru.
 
 ### Catatan
-- Versi tetap 1.5.5 sampai bagian 4 selesai. Hanya diuji sebagai tampilan statis di browser (bar navigasi, langit siang/malam, kartu tangkap); belum dijalankan di Electron/Windows. Terjemahan Inggris teks statis baru ("Tangkap layar", "Salin teks", dst.) dirapikan di bagian 4.
+- Diuji di browser headless dengan stub `window.atol` (riwayat: simpan, cari, buka ulang, hapus, hapus semua; pemilih Jendela; tanpa galat skrip) dan `node --check`. Belum dijalankan di Electron/Windows; tangkap Jendela dan tampilan visual di mode kaca, notch, dan mini belum dilihat langsung.
 
 ## Luti'o v1.5.5 — Latar Pulau Menyatu dengan Telinga Notch
 
@@ -64,70 +51,6 @@ Rencana 4 bagian: (1) bar navigasi bawah + Sholat siang-malam + Tangkap layar; (
 ### Catatan
 - Versi 1.5.2 tidak dirilis terpisah; seluruh isinya digabung ke 1.5.3.
 - Belum dijalankan di Electron/Windows sungguhan; hanya dicek sintaks. Penyebab pasti garis di foto hanya bisa dipastikan di Windows (render kaca dan DPI bisa memberi sisa antialias 1 piksel).
-
-## Luti'o v1.5.1 — Riwayat Salinan (Bagian 4 dari 4, update selesai)
-
-> Penomoran versi rilis gabungan bagian 1–4 diatur ke 1.5.1 atas permintaan pengguna (belum semuanya diunggah). Isi bagian 2 dan 3 (animasi pulau mulus, mode Diperkecil) ada di catatan di bawah.
-
-### Baru
-- **Tab Klip:** tombol **Salin** dan **Hapus** (ikon tempat sampah) di setiap item; klik teksnya tetap menyalin.
-- **Hapus semua** dengan konfirmasi ringan: klik pertama mengubah tombol jadi "Yakin hapus semua?" (merah, 3 detik), klik kedua menghapus.
-- Daftar kini menampilkan seluruh riwayat (maksimal 30) dengan gulir, tidak lagi dibatasi 8 item; jumlah salinan tampil di kepala daftar.
-
-### Teknis
-- `main.js`: IPC `clip:del` (menurut isi teks, aman dari pergeseran indeks) dan `clip:clear`; `lastClip` diselaraskan dengan isi clipboard saat hapus, sehingga pemantau tidak memunculkan lagi item yang baru dihapus; salinan baru berikutnya tetap tercatat. `preload.js`: `clipDel`, `clipClear`. `renderer.js`: `renderClip` dan penanganan klik. `index.html`, `style.css`, `i18n.js` (terjemahan Inggris), baris `WHATS["1.5.1"]` diperbarui.
-
-### Catatan
-- Belum dijalankan di Electron/Windows sungguhan; hanya dicek sintaks.
-
-## Luti'o v1.5.3 — Mode Diperkecil (Bagian 3 dari 4)
-
-### Baru
-- **Mode tampil "Diperkecil"** (Pengaturan > Perilaku > Kapan pulau tampil), berdampingan dengan Selalu tampil, Saat ada aktivitas, dan Sembunyikan. Pulau selalu tampil sebagai kapsul mata kecil; disentuh tetap membuka pulau seperti biasa, notifikasi tetap muncul.
-- **Ukuran mode kecil bisa diatur** (slider 40–150%, bawaan 100% = ukuran lama). Berlaku untuk mode Diperkecil **dan** aturan per aplikasi "Kecil"; mata ikut mengecil/membesar.
-- **Aturan per aplikasi tetap ada** dan tidak berubah: "Kecil" memakai ukuran yang sama, "Sembunyi" tetap menyembunyikan pulau.
-
-### Teknis
-- `renderer.js`: `miniOn()` (aturan aplikasi atau `vis = "mini"`) dan `mz()` (skala); ukuran kapsul 58×20 dikalikan skala; `--ms` untuk mata. `style.css`: skala mata. `main.js`: setelan `miniSize`, baris `WHATS["1.5.3"]`. Mode kecil juga memicu Hemat performa kaca otomatis, seperti sebelumnya.
-- Dock dan ruang kerja (`reservePx`, `syncReserve`) tidak diubah; mode ini hanya memengaruhi pulau.
-
-### Catatan
-- Belum dijalankan di Electron/Windows sungguhan; hanya dicek sintaks.
-
-## Luti'o v1.5.2 — Animasi Pulau Lebih Mulus (Bagian 2 dari 4)
-
-### Diperbaiki
-- **Pulau membesar sendiri lagi di akhir animasi saat disentuh.** Pegas ukuran pulau sendiri tidak overshoot, jadi pemicunya dicari di deteksi sentuh (hover) dan di pemicu ulang tampilan. Perbaikan:
-  - **Histeresis dan debounce hover** (`main.js`): masuk bila kursor dalam kotak (margin 2 px, bertahan 50 ms); keluar hanya bila kursor di luar margin 12 px selama 160 ms. Kursor di tepi kotak atau kotak yang sedang beranimasi tidak lagi membuat hover keluar-masuk.
-  - **Kotak sentuh mengikuti ukuran tujuan saat membesar** (`renderer.js`): hover tidak lepas di tengah animasi karena kotak yang dilaporkan masih kecil.
-  - **Tidak membuka ulang tepat setelah menutup:** bila hover datang dalam 380 ms setelah pulau menutup, pembukaan ditunda sampai animasi selesai dan hanya jika kursor masih di atasnya.
-  - **Tidak mengulang animasi halaman** bila pulau sudah terbuka di tab yang sama (mis. saat seret file masuk berulang).
-  - **Kartu notifikasi panjang** hanya diperluas sekali saat disentuh, tidak diperluas ulang tiap kursor masuk lagi.
-
-### Catatan
-- Penyebab pastinya tidak bisa direproduksi tanpa menjalankan aplikasi di Windows; perbaikan menutup semua jalur yang mungkin. Bila masih terasa, catat langkahnya (tab mana, dari mana kursor datang) untuk penyelidikan lanjutan.
-- Bagian 3 (mode Diperkecil) dan bagian 4 (riwayat salinan) menyusul di v1.5.3 dan v1.5.4. Fungsi lain tidak diubah.
-
-## Luti'o v1.5.1 — Tanya Lebih Cepat & Banyak Penyedia AI (Bagian 1 dari 4)
-
-### Diperbaiki
-- **Tanya/Terjemah lambat dan sering gagal atau waktu habis.** Penyebab utama: model Gemini baru berpikir dulu pada tingkat sedang sebelum menjawab, dan cadangan model dicoba satu per satu dengan batas 25 detik. Kini:
-  - tingkat berpikir diturunkan (`thinkingLevel`: minimal untuk model ringan, rendah untuk lainnya). Bila model menolak pengaturan itu, otomatis dicoba ulang tanpa pengaturan;
-  - urutan model cepat dulu: `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.8-flash`, `gemini-4-hydrogen`, `gemini-3.6-flash`. Model bawaan lama `gemini-4-hydrogen` di pengaturan tidak lagi dipaksa jadi yang pertama;
-  - batas waktu 15 detik per percobaan (30 detik pada gaya Pintar) dan anggaran total 45 detik;
-  - galat 429, 404, 5xx, dan jawaban kosong lanjut ke model berikutnya; kunci salah langsung dilaporkan.
-- **Pesan galat per penyedia**, mis. "Groq: kuota gratis habis · Gemini: waktu habis".
-
-### Ditambah
-- **Penyedia AI gratis lain** (opsional, isi kunci di Pengaturan > Umum): Groq, Cerebras, Mistral, OpenRouter (model berlabel `:free`). Daftar model diambil langsung dari penyedia (disimpan 6 jam) karena ID model gratis sering berubah. Model bisa dipaksa lewat `settings.json`: `groqModel`, `cerebrasModel`, `mistralModel`, `openrouterModel`.
-- **Penyedia AI utama:** Otomatis (Groq, Cerebras, Gemini, Mistral, OpenRouter, hanya yang kuncinya diisi) atau pilih satu; bila gagal, pindah ke berikutnya.
-- **Gaya Gemini:** Cepat (bawaan) atau Pintar.
-- **Tes koneksi AI** di Pengaturan: menampilkan kecepatan atau alasan gagal tiap penyedia.
-- Di bawah jawaban tab Tanya tampil penyedia dan model yang dipakai.
-
-### Catatan
-- Pembaruan ini adalah bagian 1 dari 4. Bagian 2 (animasi pulau membesar saat disentuh), bagian 3 (mode diperkecil yang bisa diatur ukurannya), dan bagian 4 (riwayat salinan: hapus satu/semua dan tombol salin) menyusul di v1.5.2 sampai v1.5.4.
-- Fungsi lain tidak diubah.
 
 ## Luti'o v1.5.0 — Laptop ke HP & Selalu di Atas
 

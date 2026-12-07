@@ -81,7 +81,7 @@
     // v1.2.0: render isi tab ditunda satu frame setelah animasi ukuran dimulai; kerja DOM berat di frame pertama membuat pegas tersendat
     clearTimeout(tabWork); tabWork = setTimeout(() => { if (tab !== t) return;
       if (t === "cal") { cSel = new Date(); cView = new Date(cSel.getFullYear(), cSel.getMonth(), 1); renderCalTab(); } if (t === "ctl") loadCtl(); if (t === "note") renderNotes(); if (t === "phone") loadGal();
-      if (t === "clip") renderClip(); if (t === "shelf") renderShelf(); if (t === "prayer") renderPrayer(); if (t === "day") renderDay(); if (t === "style") renderStyle(); if (t === "rem") renderRem(); if (t === "water") renderWater(); }, 24);
+      document.querySelectorAll(".pane.hist,.pane.winp").forEach(p => p.classList.remove("hist", "winp")); if (t === "clip") renderClip(); if (t === "shelf") renderShelf(); if (t === "prayer") renderPrayer(); if (t === "day") renderDay(); if (t === "style") renderStyle(); if (t === "rem") renderRem(); if (t === "water") renderWater(); }, 24);
     if (t === "ask") setTimeout(() => { A.focus(); $("#aIn").focus(); }, 350);
   }
   const pinned = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "") && isl.contains(document.activeElement);
@@ -776,10 +776,34 @@
     aOut.textContent = L("Sedang berpikir…"); { const v = $("#aVia"); if (v) v.textContent = ""; }
     const r = await A.ai(tr ? trPrompt($("#aLang").value, q) : [...chat.slice(-8), { r: "user", t: `${q}\n\n(Jawab ringkas dalam bahasa yang sama dengan pertanyaan.)` }], !tr);
     if (!tr && r !== "NOKEY" && !String(r).startsWith("ERR ")) { chat.push({ r: "user", t: q }, { r: "model", t: r }); aIn.value = ""; } lastAns = r === "NOKEY" || String(r).startsWith("ERR ") ? "" : r;
-    if (r !== "NOKEY" && !String(r).startsWith("ERR ")) A.aiLast().then(i => { const v = $("#aVia"); if (v && i) v.textContent = `${L("via")} ${i.prov} · ${i.model}`; }); else { const v = $("#aVia"); if (v) v.textContent = ""; }
+    if (r !== "NOKEY" && !String(r).startsWith("ERR ")) A.aiLast().then(i => { const v = $("#aVia"); if (v && i) v.textContent = `${L("via")} ${i.prov} · ${i.model}`; askLogPut({ m: tr ? "tr" : "ask", q, a: String(r), via: i ? `${i.prov} · ${i.model}` : "" }); }).catch(() => askLogPut({ m: tr ? "tr" : "ask", q, a: String(r), via: "" })); else { const v = $("#aVia"); if (v) v.textContent = ""; }
     stream(r === "NOKEY" ? L("Isi kunci AI dulu di Pengaturan: Gemini (aistudio.google.com) atau Groq (console.groq.com), keduanya gratis.") : r.startsWith("ERR ") ? L("Gagal") + ": " + r.slice(4) : r);
   });
   $("#aCopy").onclick = () => { if (lastAns) { A.clipCopy(lastAns); toast("clip", L("Tersalin")); } }; $("#aNew").onclick = () => { chat = []; lastAns = ""; aOut.textContent = ""; aIn.value = ""; aIn.focus(); };
+
+  /* ---------- riwayat Tanya-jawab (v1.5.5 bagian 4): lihat, cari, buka ulang, hapus per item / semua ---------- */
+  let askH = [], ahConfirm = 0;
+  const askLogPut = it => A.askLogAdd(it).then(l => { askH = l; if ($("#aHist").offsetParent) renderAskHist(); }).catch(() => {});
+  const fdt = t => { const d = new Date(t); return d.toLocaleDateString(lang === "en" ? "en-US" : "id-ID", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString(lang === "en" ? "en-US" : "id-ID", { hour: "2-digit", minute: "2-digit" }); };
+  function renderAskHist() {
+    const f = $("#ahQ").value.trim().toLowerCase(), l = f ? askH.filter(x => (x.q + " " + x.a).toLowerCase().includes(f)) : askH, all = $("#ahAll");
+    $("#ahCount").textContent = askH.length ? `${l.length}${f ? " / " + askH.length : ""} ${L("riwayat")}` : "";
+    all.hidden = !askH.length; all.textContent = ahConfirm ? L("Yakin hapus semua?") : L("Hapus semua"); all.classList.toggle("warn", !!ahConfirm);
+    $("#ahList").innerHTML = l.length ? l.map(x => `<div class="item" data-id="${x.id}" title="${L("Buka")}"><div><b>${x.m === "tr" ? "🌐 " : ""}${esc(x.q.replace(/\s+/g, " ").slice(0, 80))}</b><em>${esc(x.a.replace(/\s+/g, " ").slice(0, 100))}</em><small>${fdt(x.t)}</small></div><button class="b ghost sm" data-a="cp">${L("Salin")}</button><button class="x" data-a="del" title="${L("Hapus")}">${IC("trash", 14)}</button></div>`).join("") : `<div class="small">${L(askH.length ? "Tidak ada yang cocok." : "Belum ada riwayat. Pertanyaan dan jawabanmu tersimpan di sini.")}</div>`;
+  }
+  const askPane = () => $('.pane[data-t="ask"]');
+  const askHistOpen = async on => { askPane().classList.toggle("hist", on); if (on) { askH = await A.askLogGet(); $("#ahQ").value = ""; ahConfirm = 0; renderAskHist(); $("#ahQ").focus(); } };
+  $("#aHistBtn").onclick = () => askHistOpen(true); $("#ahBack").onclick = () => askHistOpen(false); $("#ahQ").oninput = renderAskHist;
+  $("#ahList").addEventListener("click", async e => {
+    const it = e.target.closest(".item"); if (!it) return; const x = askH.find(y => y.id === it.dataset.id); if (!x) return;
+    if (e.target.closest('[data-a="del"]')) { askH = await A.askLogDel(x.id); renderAskHist(); return; }
+    if (e.target.closest('[data-a="cp"]')) { A.clipCopy(x.a); toast("clip", L("Tersalin")); return; }
+    $("#aMode").value = x.m; $("#aLang").hidden = x.m !== "tr"; aIn.value = x.q; lastAns = x.a; aOut.textContent = x.a; const v = $("#aVia"); if (v) v.textContent = x.via ? `${L("via")} ${x.via}` : ""; askHistOpen(false);
+  });
+  $("#ahAll").addEventListener("click", async () => {
+    if (!ahConfirm) { ahConfirm = setTimeout(() => { ahConfirm = 0; renderAskHist(); }, 3000); renderAskHist(); return; }
+    clearTimeout(ahConfirm); ahConfirm = 0; askH = await A.askLogClear(); renderAskHist();
+  });
   A.onAsk(() => openIsl("ask")); A.onMusic(() => openIsl("music"));
 
   /* ---------- tangkap & rekam ---------- */
@@ -797,10 +821,16 @@
   $("#recBtn").closest(".capg").addEventListener("click", async e => {
     const b = e.target.closest("[data-c]"); if (!b) return; const c = b.dataset.c;
     if (c === "rec") return rec ? recorder.stop() : startRec();
+    if (c === "win") { const l = await A.capWins(); $("#cwList").innerHTML = l.length ? l.map(w => `<button data-id="${esc(w.id)}"><img src="${w.thumb}" alt=""><span>${esc(w.name)}</span></button>`).join("") : `<div class="small">${L("Tidak ada jendela yang bisa ditangkap.")}</div>`; $('.pane[data-t="cap"]').classList.add("winp"); return; }
     toPill(); await new Promise(r => setTimeout(r, 400));
     if (c === "full") { const f = await A.capFull(); notify("screen", L(f ? "Tangkapan layar tersalin" : "Gagal"), f ? "Pictures\\Lutio" : "", 4500, f ? { t: "Buka", f: () => A.openPath(f) } : null); }
     if (c === "area") { const f = await A.capArea(); if (f) notify("area", L("Tangkapan layar tersalin"), "Pictures\\Lutio", 4500, { t: "Buka", f: () => A.openPath(f) }); }
     if (c === "ocr") { const t = await A.capOcr(); if (t !== null) notify("Aa", L(t ? "Teks tersalin" : "Tidak ada teks"), (t || "").slice(0, 120), 5000); }
+  });
+  $("#cwBack").onclick = () => $('.pane[data-t="cap"]').classList.remove("winp");
+  $("#cwList").addEventListener("click", async e => {
+    const b = e.target.closest("[data-id]"); if (!b) return; $('.pane[data-t="cap"]').classList.remove("winp"); toPill(); await new Promise(r => setTimeout(r, 400));
+    const f = await A.capWin(b.dataset.id); notify("screen", L(f ? "Tangkapan layar tersalin" : "Gagal"), f ? "Pictures\\Lutio" : "", 4500, f ? { t: "Buka", f: () => A.openPath(f) } : null);
   });
   $("#pillTxt").addEventListener("click", () => { if (rec) recorder.stop(); });
 

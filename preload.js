@@ -4,7 +4,7 @@ contextBridge.exposeInMainWorld("atol", {
   rect: r => snd("isl:rect", r), openSettings: pg => snd("settings:open", pg), focus: () => snd("focus"), get: () => inv("settings:get"), set: p => inv("settings:set", p),
   mediaCmd: c => snd("media:cmd", c), seek: s => snd("media:seek", s), vol: v => snd("vol", v), micMute: m => snd("micmute", m),
   lyrics: q => inv("lyrics", q), ai: (p, o) => inv("ai", p, o), aiLast: () => inv("ai:last"), convert: (a, f, t) => inv("convert", a, f, t), weather: () => inv("weather"), holidays: y => inv("holidays", y),
-  capFull: () => inv("cap:full"), capArea: () => inv("cap:area"), capOcr: () => inv("cap:ocr"), recSave: b => inv("rec:save", b),
+  capFull: () => inv("cap:full"), capArea: () => inv("cap:area"), capOcr: () => inv("cap:ocr"), capWins: () => inv("cap:wins"), capWin: id => inv("cap:win", id), askLogGet: () => inv("asklog:get"), askLogAdd: i => inv("asklog:add", i), askLogDel: id => inv("asklog:del", id), askLogClear: () => inv("asklog:clear"), recSave: b => inv("rec:save", b),
   phoneStart: () => inv("phone:start"), phoneSend: p => inv("phone:send", p), phonePickSend: () => inv("phone:pickSend"), phoneOut: () => inv("phone:out"), phoneUnsend: id => inv("phone:unsend", id), onWhatsNew: fn => on("whatsnew", fn), phoneStop: () => snd("phone:stop"), clipCopy: t => snd("clip:copy", t), clipGet: () => inv("clip:get"),
   shelfSet: l => snd("shelf:set", l), shelfDrag: p => snd("shelf:drag", p), openPath: p => snd("open", p), quit: () => snd("quit"), pathOf: f => webUtils.getPathForFile(f),
   monitors: () => inv("monitors"), pickAdzan: () => inv("pick:adzan"), pinAdd: () => inv("pin:add"), pinRemove: i => inv("pin:remove", i), pinList: () => inv("pin:list"),

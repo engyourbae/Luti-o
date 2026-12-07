@@ -93,14 +93,16 @@
         <div class="row"><select id="aMode" class="in sm"><option value="ask">Tanya</option><option value="tr">Terjemah ke</option></select><select id="aLang" class="in sm" hidden><option>Inggris</option><option>Indonesia</option><option>Jepang</option><option>Arab</option><option>Mandarin</option><option>Korea</option><option>Rusia</option><option>Thai</option><option>Hindi</option></select><small>Enter kirim · Shift+Enter baris baru · bisa hitung &amp; kurs (mis. 100 usd ke idr)</small></div>
         <textarea id="aIn" class="in" rows="2" placeholder="Tanya Luti'o…"></textarea>
         <div class="ans" id="aOut"></div><small class="small" id="aVia"></small>
-        <div class="row end"><button class="b ghost sm" id="aCopy">Salin</button><button class="b ghost sm" id="aNew">Percakapan baru</button></div>
+        <div class="row end"><button class="b ghost sm" id="aHistBtn">Riwayat</button><button class="b ghost sm" id="aCopy">Salin</button><button class="b ghost sm" id="aNew">Percakapan baru</button></div>
+        <div id="aHist"><div class="row"><input id="ahQ" class="in" placeholder="Cari di riwayat…"><button class="b ghost sm" id="ahAll">Hapus semua</button><button class="b sm" id="ahBack">Kembali</button></div><small id="ahCount"></small><div id="ahList"></div></div>
       </section>
       <section class="pane" data-t="cap">
         <div class="caph"><b>Tangkap layar</b><span class="chip">Gambar\Lutio · Video\Lutio</span></div>
         <div class="capg">
           <button class="cb" data-c="full"><b data-ic="screen" data-s="26"></b><em>Layar penuh</em></button><button class="cb" data-c="area"><b data-ic="area" data-s="26"></b><em>Pilih area</em></button>
-          <button class="cb" data-c="ocr"><b>Aa</b><em>Salin teks</em></button><button class="cb rec" id="recBtn" data-c="rec"><b data-ic="rec" data-s="26"></b><em><span>Rekam layar</span></em></button>
+          <button class="cb" data-c="win"><b data-ic="appwin" data-s="26"></b><em>Jendela</em></button><button class="cb" data-c="ocr"><b>Aa</b><em>Salin teks</em></button><button class="cb rec" id="recBtn" data-c="rec"><b data-ic="rec" data-s="26"></b><em><span>Rekam layar</span></em></button>
         </div>
+        <div id="capW"><div class="row"><b>Pilih jendela</b><button class="b ghost sm" id="cwBack">Kembali</button></div><div id="cwList"></div></div>
       </section>
       <section class="pane" data-t="style">
         <div class="sth"><b>Tema</b><small id="stName"></small></div>

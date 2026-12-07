@@ -34,6 +34,8 @@
     eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
     mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M4.5 8l7.5 5.5L19.5 8"/>',
     screen: '<rect x="3.5" y="5" width="17" height="11.5" rx="2.5"/><path d="M9 20h6M12 16.5V20"/>',
+    appwin: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17"/>',
+    hist: '<path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 1.8"/>',
     area: '<rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3.5 3"/>',
     rec: '<circle cx="12" cy="12" r="6.5" fill="currentColor" stroke="none"/>',
     caps: '<path d="M12 4l7 8h-4v5H9v-5H5zM9 20h6"/>',

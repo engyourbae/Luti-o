@@ -338,3 +338,20 @@ select.in.native{display:none!important}
 .wrow{display:flex;align-items:center;justify-content:space-between;height:28px;font-size:13px}
 .stp{display:flex;align-items:center;gap:6px}.stp em{font-style:normal;font-weight:700;min-width:58px;text-align:center}.stp button{width:26px;height:24px;border-radius:8px;background:var(--s1);color:var(--fg);font-size:15px;line-height:1;transition:transform .25s var(--ease)}.stp button:active{transform:scale(.9)}
 #wSnd{opacity:.55}#wSnd.on{opacity:1;color:#38bdf8}
+
+/* v1.5.5 bagian 4: riwayat Tanya + pemilih jendela */
+.capg{grid-template-columns:repeat(5,1fr);gap:8px}.cb em{font-size:12px}
+#aHist,#capW{display:none;flex-direction:column;gap:8px;min-height:0;flex:1}
+.pane.hist>:not(#aHist),.pane.winp>:not(#capW){display:none!important}
+.pane.hist #aHist,.pane.winp #capW{display:flex}
+#aHist .row,#capW .row{align-items:center;gap:8px}#aHist .row .in{flex:1;height:32px}#aHist small{color:var(--mu)}
+#ahList{flex:1;min-height:0;max-height:190px;overflow:auto}
+#ahList .item{align-items:flex-start;cursor:pointer}#ahList .item div{flex:1;min-width:0}#ahList .item b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ahList .item em{display:block;font-style:normal;font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ahList .item .b,#ahList .item .x{flex:none}
+#aHist .b.warn{background:#c0392b;color:#fff}
+#capW .row{justify-content:space-between}
+#cwList{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+#cwList button{flex:none;width:130px;display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:12px;background:var(--s1);color:var(--fg);text-align:left}
+#cwList button:hover{background:var(--s2)}#cwList img{width:100%;height:68px;object-fit:cover;border-radius:8px;background:#000}
+#cwList span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
