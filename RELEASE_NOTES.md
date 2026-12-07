@@ -1,3 +1,15 @@
+## Luti'o v1.5.5 — Tampilan ala ReyLand (dalam pengerjaan) — Bagian 1 dari 4
+
+Rencana 4 bagian: (1) bar navigasi bawah + Sholat siang-malam + Tangkap layar; (2) Gaya (tema & wallpaper) + Kalender + Timer; (3) Pengingat mata + pengingat duduk + pengingat minum; (4) riwayat Tanya-jawab (lihat/hapus) + finalisasi.
+
+### Baru (Bagian 1)
+- **Bar navigasi di bawah panel, gaya ReyLand.** Panah kiri/kanan menggeser daftar tab, tab aktif menjadi pil berlabel dengan warna sendiri (Sholat hijau, Waktu oranye, dst.), tombol Setelan tetap di kanan. Isi panel kini mulai dari atas, bar ada di bawah. Mode kaca ikut (warna pil mengikuti tab). (`renderer.js` `TCOL`/`tabBtn`, `style.css`, `glass.css`)
+- **Sholat bergaya langit siang-malam.** Pemandangan langit dengan busur matahari (Terbit–Maghrib) dan busur bulan putus-putus untuk malam, penanda tiap waktu sholat, matahari/bulan bergerak sesuai jam, warna langit berganti pagi-siang-senja-malam, bintang di malam hari. Kiri atas: sholat berikutnya + jam; kanan atas: hitung mundur ("6j 6m lagi"); kiri bawah: kota + tanggal Hijriah. Di bawahnya 6 kartu waktu (Subuh, Terbit, Dzuhur, Ashar, Maghrib, Isya); yang berikutnya menyala. Pemandangan dibangun ulang tiap menit, hitung mundur tiap detik. (`renderer.js` `skySvg`, `renderPrayer`)
+- **Tangkap layar bergaya kartu besar.** Empat kartu: Layar penuh, Pilih area, Salin teks (OCR), Rekam layar (tombol merah, teks berubah jadi "Hentikan rekaman" saat merekam), plus label lokasi simpan. Fungsi tangkap tidak berubah.
+
+### Catatan
+- Versi tetap 1.5.5 sampai bagian 4 selesai. Hanya diuji sebagai tampilan statis di browser (bar navigasi, langit siang/malam, kartu tangkap); belum dijalankan di Electron/Windows. Terjemahan Inggris teks statis baru ("Tangkap layar", "Salin teks", dst.) dirapikan di bagian 4.
+
 ## Luti'o v1.5.5 — Latar Pulau Menyatu dengan Telinga Notch
 
 ### Diperbaiki

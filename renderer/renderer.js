@@ -54,8 +54,10 @@
 
   /* ---------- mode: pill / alert / open ---------- */
   const pgs = { pill: $("#pgPill"), alert: $("#pgAlert"), osd: $("#pgOsd"), chg: $("#pgChg"), open: $("#pgOpen") };
-  const TH = { music: 214, time: 232, day: 336, cal: 262, prayer: 236, shelf: 240, phone: 410, clip: 262, note: 230, ask: 300, cap: 210, ctl: 262, musicNL: 136 }; // musicNL: tab Musik tanpa area lirik (214 - 78 lirik - 10 jarak + sedikit napas)
+  const TH = { music: 214, time: 232, day: 336, cal: 262, prayer: 240, shelf: 240, phone: 410, clip: 262, note: 230, ask: 300, cap: 172, ctl: 262, musicNL: 136 }; // musicNL: tab Musik tanpa area lirik (214 - 78 lirik - 10 jarak + sedikit napas)
   const TABS = [["music", "music", "Musik"], ["time", "timer", "Waktu"], ["day", "sun", "Hari"], ["cal", "cal", "Kalender"], ["prayer", "moon", "Sholat"], ["shelf", "shelf", "Shelf"], ["phone", "phone", "HP"], ["clip", "clip", "Klip"], ["note", "note", "Catatan"], ["ask", "spark", "Tanya"], ["cap", "capture", "Tangkap"], ["ctl", "ctl", "Kontrol"], ["set", "gear", "Setelan"]];
+  // v1.5.5 bagian 1: bar navigasi bawah gaya ReyLand; tab aktif jadi pil berlabel dengan warna sendiri
+  const TCOL = { music: "#f472b6", time: "#f59e0b", day: "#ef4444", cal: "#fb7185", prayer: "#22c55e", shelf: "#38bdf8", phone: "#a78bfa", clip: "#fbbf24", note: "#facc15", ask: "#c084fc", cap: "#14b8a6", ctl: "#94a3b8" };
   let appMode = "normal", fsMode = false, ddCloseAll = () => {}, pillKind = "";
   let pillH = 36; // v1.5.3: mode kecil = aturan per aplikasi "Kecil" ATAU mode tampil global "Diperkecil" (S.vis = "mini"); ukuran dari S.miniSize (40-150%)
   const miniOn = () => appMode === "mini" || S.vis === "mini", mz = () => Math.max(40, Math.min(150, +S.miniSize || 100)) / 100;
@@ -72,7 +74,8 @@
   }
   let tabWork = 0;
   function setTab(t) {
-    tab = t; $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+    tab = t; $$(".tabs button[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+    { const bt = $(`.tabs button[data-t="${t}"]`), sc = bt && bt.parentElement; if (sc && sc.classList.contains("tscr")) sc.scrollTo({ left: Math.max(0, bt.offsetLeft - (sc.clientWidth - 110) / 2) }); }
     $$(".pane").forEach(p => p.classList.toggle("on", p.dataset.t === t));
     goto(560, 44 + (t === "music" ? musicH() : TH[t]));
     // v1.2.0: render isi tab ditunda satu frame setelah animasi ukuran dimulai; kerja DOM berat di frame pertama membuat pegas tersendat
@@ -128,8 +131,9 @@
 
   /* ---------- tab bar ---------- */
   $$(".pane").forEach(p => (p.style.height = TH[p.dataset.t] + "px"));
-  $("#tabs").innerHTML = TABS.map(([k, i, l]) => `<button data-t="${k}" title="${l}">${IC(i, 17)}</button>`).join("");
-  $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.t === "set") { A.openSettings(); return; } setTab(b.dataset.t); });
+  const tabBtn = ([k, i, l]) => `<button data-t="${k}" title="${l}" style="--tc:${TCOL[k] || "var(--acc)"}">${IC(i, 17)}<span>${l}</span></button>`;
+  $("#tabs").innerHTML = `<button class="tnav" data-d="-1" title="◀">${IC("arrowl", 13)}</button><div class="tscr">${TABS.filter(t => t[0] !== "set").map(tabBtn).join("")}</div>${tabBtn(TABS[TABS.length - 1])}<button class="tnav" data-d="1" title="▶">${IC("arrowl", 13)}</button>`;
+  $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.d) { $(".tscr").scrollBy({ left: 170 * +b.dataset.d }); return; } if (b.dataset.t === "set") { A.openSettings(); return; } setTab(b.dataset.t); });
 
   /* ---------- sistem: caps, volume, kecerahan, mic, kamera, baterai, rapat ---------- */
   let sys = {}, first = true, lastPlug = 0, fullShown = false, osdT = 0, chgT = 0, osdKey = "", meet = null, batWarn = 0, volHold = 0, vLoc = 0, mLoc = false, wheelAcc = 0; // volHold: sesaat setelah mengubah volume sendiri, nilai dari sistem yang basi tidak boleh menimpa UI
@@ -465,15 +469,36 @@
   const prayDay = () => { const c = CITIES[S.city] || CITIES.Jakarta, now = new Date(); return Object.entries(prayerTimes(now, S.lat ?? c[0], S.lng ?? c[1])).map(([n, h]) => { const d = new Date(now); d.setHours(0, 0, 0, 0); d.setTime(d.getTime() + h * 3600000); return { n, d, h }; }); };
   function nextPrayer() { const now = Date.now(), day = prayDay().filter(x => x.n !== "Terbit"), nx = day.find(x => x.d.getTime() > now); return nx || { n: day[0].n, d: new Date(day[0].d.getTime() + 864e5), h: day[0].h }; }
   const rel = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}j ${m % 60}m` : `${m} ${L("mnt")}`; };
+  // v1.5.5 bagian 1: Sholat bergaya langit siang-malam (busur matahari terbit-maghrib, busur bulan malam, penanda tiap waktu sholat)
+  let pKey = "";
+  const hexMix = (a, b, t) => { const q = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = q(a), B = q(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+  const smooth = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  function skySvg(day, nx, nowFh) {
+    const W = 528, H = 150, HZ = 112, fh = d => d.getHours() + d.getMinutes() / 60, X = t => 10 + t / 24 * 508, f = n => +n.toFixed(1);
+    const tb = day.find(x => x.n === "Terbit"), mg = day.find(x => x.n === "Maghrib"), r = tb ? fh(tb.d) : 6, m = mg ? fh(mg.d) : 18;
+    const yAt = t => { if (t >= r && t <= m) return HZ - 72 * Math.sin(Math.PI * (t - r) / (m - r)); const tt = t >= m ? t : t + 24; return HZ - 52 * Math.sin(Math.PI * (tt - m) / (r + 24 - m)); };
+    const path = (a, b) => { let d = ""; for (let t = a; t <= b + 1e-6; t += .25) d += (d ? "L" : "M") + f(X(t)) + " " + f(yAt(t)); return d; };
+    const dayF = clamp(smooth((nowFh - r + .4) / .8) - smooth((nowFh - m + .4) / .8), 0, 1), warm = 4 * dayF * (1 - dayF);
+    const top = hexMix(hexMix("#0a1450", "#3a8ee6", dayF), "#c06a9a", warm * .35), bot = hexMix(hexMix("#2845c8", "#a8dcff", dayF), "#ff9a5a", warm * .55);
+    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const stars = Array.from({ length: 18 }, () => `<circle cx="${f(rnd() * W)}" cy="${f(rnd() * 80 + 6)}" r="${f(rnd() * .9 + .5)}" fill="#fff" opacity="${f((1 - dayF) * (.4 + rnd() * .5))}"/>`).join("");
+    const dots = day.map(x => { const t = fh(x.d), isNx = x.n === nx.n; return `<circle cx="${f(X(t))}" cy="${f(yAt(t))}" r="${isNx ? 5 : x.n === "Terbit" ? 2.4 : 3.4}" fill="#fff" ${isNx ? 'stroke="#fff" stroke-opacity=".45" stroke-width="5"' : ""}/>`; }).join("");
+    const bx = X(nowFh), by = yAt(nowFh), isDay = nowFh >= r && nowFh <= m;
+    const body = isDay ? `<circle cx="${f(bx)}" cy="${f(by)}" r="20" fill="url(#psg)"/><circle cx="${f(bx)}" cy="${f(by)}" r="8.5" fill="#ffe27a"/>`
+      : `<circle cx="${f(bx)}" cy="${f(by)}" r="20" fill="url(#pmg)"/><mask id="pmk"><rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/><circle cx="${f(bx + 4.5)}" cy="${f(by - 3.5)}" r="7.8" fill="#000"/></mask><circle cx="${f(bx)}" cy="${f(by)}" r="9" fill="#f6f2dc" mask="url(#pmk)"/>`;
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="psk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient><radialGradient id="psg"><stop offset="0" stop-color="#ffd966" stop-opacity=".9"/><stop offset="1" stop-color="#ffd966" stop-opacity="0"/></radialGradient><radialGradient id="pmg"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#psk)"/>${stars}<rect y="${HZ}" width="${W}" height="${H - HZ}" fill="#000" opacity=".28"/><line x1="0" x2="${W}" y1="${HZ}" y2="${HZ}" stroke="#fff" stroke-opacity=".55"/>
+      <path d="${path(r, m)}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.6"/><path d="${path(m, 24)}${path(0, r).replace("M", "M")}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.6" stroke-dasharray="1.5 5" stroke-linecap="round"/>${dots}${body}</svg>`;
+  }
   function renderPrayer() {
-    const day = prayDay(), nx = nextPrayer(), now = Date.now(), tom = nx.d.toDateString() !== new Date().toDateString();
-    const cur = [...day].reverse().find(x => x.n !== "Terbit" && x.d.getTime() <= now), start = cur ? cur.d.getTime() : nx.d.getTime() - 7 * 36e5, diff = Math.max(0, nx.d.getTime() - now);
-    let hj = ""; try { hj = new Intl.DateTimeFormat((lang === "en" ? "en" : "id") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(new Date()); } catch {}
-    $("#pCity").textContent = `${(S.city || "Jakarta").replace("_", " ")} · ${L("Waktu sholat berikutnya")}`; $("#pNext").textContent = L(nx.n); $("#pHijri").textContent = hj;
-    const sec = Math.floor(diff / 1000); $("#pCd").textContent = `${pad(Math.floor(sec / 3600))}:${pad(Math.floor(sec % 3600 / 60))}:${pad(sec % 60)}`; $("#pAt").textContent = `${tom ? L("besok") + " " : ""}${fmtH(nx.h)}`;
-    $("#pBar").style.transform = `scaleX(${clamp((now - start) / Math.max(1, nx.d.getTime() - start), 0, 1)})`;
-    $("#pList").innerHTML = day.map(x => { const past = x.d.getTime() <= now, isNx = !tom && x.n === nx.n && x.n !== "Terbit";
-      return `<div class="pc ${past ? "past" : ""} ${cur && cur.n === x.n ? "cur" : ""} ${isNx ? "next" : ""}"><small>${L(x.n)}</small><b>${fmtH(x.h)}</b></div>`; }).join("");
+    const day = prayDay(), nx = nextPrayer(), now = Date.now(), nd = new Date(), tom = nx.d.toDateString() !== nd.toDateString();
+    const cur = [...day].reverse().find(x => x.n !== "Terbit" && x.d.getTime() <= now), sec = Math.floor(Math.max(0, nx.d.getTime() - now) / 1000), hh = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60);
+    const cd = lang === "en" ? (hh ? `${hh}h ${mm}m left` : `${mm}m ${sec % 60}s left`) : (hh ? `${hh}j ${mm}m lagi` : `${mm}m ${sec % 60}d lagi`);
+    const key = [nd.toDateString(), Math.floor(now / 6e4), S.city, lang, tom, nx.n, day.map(x => x.h).join()].join("|");
+    if (key !== pKey) { pKey = key; let hj = ""; try { hj = new Intl.DateTimeFormat((lang === "en" ? "en" : "id") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(nd); } catch {}
+      $("#pSky").innerHTML = skySvg(day, nx, nd.getHours() + nd.getMinutes() / 60) + `<div class="pt">${L(nx.n)}${tom ? " · " + L("besok") : ""} ${fmtH(nx.h)}</div><div class="pt pr" id="pCd"></div><div class="ps">${(S.city || "Jakarta").replace("_", " ")}${hj ? " · " + hj : ""}</div>`;
+      $("#pList").innerHTML = day.map(x => { const past = x.d.getTime() <= now, isNx = !tom && x.n === nx.n && x.n !== "Terbit"; return `<div class="pc ${past ? "past" : ""} ${cur && cur.n === x.n ? "cur" : ""} ${isNx ? "next" : ""}"><small>${L(x.n)}</small><b>${fmtH(x.h)}</b></div>`; }).join(""); }
+    const c = $("#pCd"); if (c) c.textContent = cd;
   }
   const adzFile = () => S.adzanFile || S.adzanDefault || "";
   function playAdzan() { if (adzFile()) { try { adz = new Audio("file:///" + adzFile().replace(/\\/g, "/")); adz.play(); return true; } catch {} } beep(); return false; }
@@ -746,7 +771,7 @@
     const walk = el => { for (const c of el.children) { if (c.children.length === 0 && c.childNodes.length && c.tagName !== "SCRIPT") { if (c._i === undefined) c._i = c.textContent; if (c._i.trim() && !c.id.startsWith("d") ) c.textContent = L(c._i); } else walk(c); } };
     $$(".pane, .row, label, .capg, .seg").forEach(walk);
     $$("[placeholder]").forEach(e => { e._p = e._p ?? e.placeholder; e.placeholder = L(e._p); });
-    $$(".tabs button").forEach((b, i) => (b.title = L(TABS[i][2]))); tPre(); tDraw(); pillKey = ""; renderPill(); renderDay(); renderPrayer(); renderClip(); renderShelf(); renderNotes(); if (tab === "cal") renderCalTab();
+    $$(".tabs button[data-t]").forEach(b => { const t = TABS.find(x => x[0] === b.dataset.t); if (t) { b.title = L(t[2]); const sp = b.querySelector("span"); if (sp) sp.textContent = L(t[2]); } }); tPre(); tDraw(); pillKey = ""; renderPill(); renderDay(); renderPrayer(); renderClip(); renderShelf(); renderNotes(); if (tab === "cal") renderCalTab();
   }
   // saat opsi lirik berubah: mati = kosongkan & batalkan; hidup = muat lirik lagu yang sedang diputar (loadLyr(lrcKey))
   function lyrToggled() {

@@ -42,10 +42,10 @@
 @media (prefers-reduced-motion:reduce){:root[data-glass="1"] #clip::before{animation:none}}
 
 /* ===== tab ===== */
-:root[data-glass="1"] .tabs{border-bottom-color:var(--gln)}
+:root[data-glass="1"] .tabs{border-top-color:var(--gln)}
 :root[data-glass="1"] .tabs button{transition:background .3s,color .3s,box-shadow .3s,transform .5s var(--gspring)}
 :root[data-glass="1"] .tabs button:hover{background:linear-gradient(180deg,var(--gh2x),var(--gh2))}
-:root[data-glass="1"] .tabs button.on{color:var(--fg);background:linear-gradient(180deg,var(--gh1x),var(--gh2)),color-mix(in srgb,var(--acc) 30%,transparent);
+:root[data-glass="1"] .tabs button.on{color:var(--tc,var(--fg));background:linear-gradient(180deg,var(--gh1x),var(--gh2)),color-mix(in srgb,var(--tc,var(--acc)) 30%,transparent);
   box-shadow:inset 0 1px 0 var(--gtop),inset 0 0 0 1px var(--gln),0 6px 16px -8px color-mix(in srgb,var(--acc) 75%,transparent)}
 
 /* ===== permukaan bening: tombol bulat, kartu, input, kontrol ===== */
@@ -117,3 +117,4 @@
 :root[data-glass="1"] body.notch #isl::after{display:none}
 :root[data-glass="1"] body.notch #clip::after,:root[data-glass="1"] body.notch #isl::before{-webkit-mask-image:linear-gradient(90deg,transparent,#000 20px,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,transparent,#000 20px,#000 calc(100% - 20px),transparent)}
 :root[data-glass="1"] body.notch #clip::before{background:radial-gradient(22% 52% at 42% 30%,color-mix(in srgb,var(--acc) 34%,transparent),transparent 72%),radial-gradient(22% 58% at 60% 74%,color-mix(in srgb,color-mix(in srgb,var(--acc) 45%,#6a8cff) 38%,transparent),transparent 72%)}
+:root[data-glass="1"] .cb:not(.rec) b{background:none;box-shadow:none;color:var(--fg)}

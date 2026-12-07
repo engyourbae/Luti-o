@@ -280,3 +280,24 @@ select.in.native{display:none!important}
 .ddb{display:inline-flex;align-items:center;gap:8px;cursor:pointer;text-align:left;white-space:nowrap}.ddb i{font-style:normal;font-size:10px;opacity:.65;transition:transform .2s}.ddb.open i{transform:rotate(180deg)}.ddb.open{border-color:var(--acc)}
 .ddl{position:absolute;left:0;top:calc(100% + 4px);min-width:100%;max-height:168px;overflow:auto;background:var(--isl);border:1px solid var(--s2);border-radius:12px;padding:4px;z-index:40;box-shadow:0 10px 28px rgba(0,0,0,.4);user-select:none}.ddl[hidden]{display:none}
 .ddl button{display:block;width:100%;text-align:left;padding:7px 12px;border-radius:8px;white-space:nowrap;color:var(--fg);font:inherit;cursor:pointer}.ddl button:hover{background:var(--s2)}.ddl button.on{color:var(--acc);font-weight:600}
+
+/* ===== v1.5.5 bagian 1: bar navigasi bawah + Sholat siang-malam + Tangkap layar (gaya ReyLand) ===== */
+#pgOpen{width:560px;height:100%}
+.pane{top:0}.pane.scroll{max-height:calc(100% - 44px)}
+.tabs{position:absolute;left:0;bottom:0;width:560px;height:44px;padding:7px 8px;gap:4px;align-items:center;border-bottom:0;border-top:1px solid var(--s1)}
+.tabs .tnav{flex:none;width:22px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--mu)}
+.tabs .tscr{flex:1;min-width:0;position:relative;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth}.tabs .tscr::-webkit-scrollbar{display:none}
+.tabs .tscr button,.tabs button[data-t="set"]{flex:none;height:30px;min-width:32px;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:15px}
+.tabs button span{display:none;font-size:12px;font-weight:700;white-space:nowrap}
+.tabs button.on{color:var(--tc,var(--on));background:color-mix(in srgb,var(--tc,var(--acc)) 22%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tc,var(--acc)) 75%,transparent)}.tabs button.on span{display:inline}
+.psky{position:relative;height:150px;flex:none;border-radius:14px;overflow:hidden;color:#fff}.psky svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.psky .pt{position:absolute;left:14px;top:10px;font-weight:700;font-size:15px;text-shadow:0 1px 6px rgba(0,0,0,.4)}.psky .pr{left:auto;right:14px;font-size:14px}
+.psky .ps{position:absolute;left:14px;bottom:7px;font-size:11px;opacity:.8;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.pcards{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pc{padding:8px 2px}.pc small{font-size:11px;opacity:.8}.pc b{font-size:14px}
+.caph{display:flex;align-items:center;justify-content:space-between}.caph b{font-size:15px}.chip{font-size:11px;padding:3px 9px;border-radius:9px;background:var(--s1);color:var(--mu)}
+.capg{grid-template-columns:repeat(4,1fr)}
+.cb{flex-direction:column;justify-content:center;gap:10px;height:104px;padding:10px;border-radius:16px;text-align:center}
+.cb b{width:auto;height:auto;background:none;color:var(--fg);font-size:22px;font-weight:700;border-radius:0}.cb em{font-style:normal;font-size:13px;font-weight:600}
+.cb.rec b{background:none;color:#ff4d4d}
+.tabs .tnav[data-d="1"] svg{transform:scaleX(-1)}
