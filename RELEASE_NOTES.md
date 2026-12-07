@@ -1,4 +1,4 @@
-## Luti'o v1.5.5 — Tampilan ala ReyLand
+## Luti'o v1.5.5 — Tampilan terbaru Luti'o
 
 Pembaruan tampilan mengikuti aplikasi referensi (pulau di notch, bar navigasi bawah dengan pil berlabel warna), fitur Luti'o yang lebih lengkap tetap dipertahankan.
 
