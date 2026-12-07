@@ -1,3 +1,9 @@
+## Luti'o v1.5.5 — Latar Pulau Menyatu dengan Telinga Notch
+
+### Diperbaiki
+- **Tepi notch tidak seragam saat Latar pulau (Aurora, Nusa, Senja, dll) aktif.** Penyebab: gambar latar (`#bgimg`) berada di dalam `#clip` yang hanya memotong bentuk badan, sehingga telinga kiri-kanan hanya berwarna dasar tema (lebih gelap) sedangkan badan bergradien. Kini `#bgimg` dipindah keluar dari `#clip` (`index.html`), kotaknya diperlebar ke area telinga, dan dipotong dengan path siluet yang sama dengan isi (`renderer.js` `notchFit`, satu generator path `sil()` untuk isi, latar, dan potongan isi). Hasilnya latar mengalir mulus dari badan ke kedua telinga. Non-notch tetap memakai radius biasa (`border-radius:inherit`).
+- **Pemeriksaan lapisan lain pada notch:** isi dasar (path), latar pulau (diperbaiki), kilau dan noda warna kaca (sudah memudar sebelum dinding), sapuan kilau (sudah dimask), bingkai/cahaya dalam (dimatikan di notch), dan bayangan (hanya di bawah, tidak menyentuh telinga). Tidak ada lapisan lain yang digambar hanya pada badan.
+
 ## Luti'o v1.5.4 — Perintah Identitas AI Diperbaiki + Lengkung Notch Lebih Jelas
 
 ### Diperbaiki
