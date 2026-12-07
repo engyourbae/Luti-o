@@ -1,4 +1,4 @@
-## Luti'o v1.5.7 — Animasi tab halus + hapus riwayat kirim HP (termasuk 1.5.6)
+## Luti'o v1.5.8 — Animasi tab dirombak, mode buka Klik, hapus riwayat kirim HP (termasuk 1.5.6–1.5.7)
 
 ### Perbaikan
 - **Mode buka Klik tidak membuka:** klik kini ditangkap di tingkat dokumen (pointerdown), bukan hanya pada elemen kapsul, sehingga tidak terhalang lapisan latar/telinga notch.
