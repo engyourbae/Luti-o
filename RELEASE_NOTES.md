@@ -1,3 +1,13 @@
+## Luti'o v1.5.5 — Tampilan ala ReyLand (dalam pengerjaan) — Bagian 3 dari 4
+
+### Baru (Bagian 3)
+- **Tab Pengingat (baru, pil ungu).** Dua kartu: *Pengingat istirahat mata* (status Mati/N menit di kanan, chip interval Mati/20/30/45/60 menit memakai setelan `eyeMin`, tombol bel \"Alarm menyala/mati\", \"Coba sekarang\") dan *Pengingat duduk terlalu lama* (fitur baru; chip Mati/30/45/60/90 menit, setelan `sitMin`, notifikasi \"Sudah lama duduk — berdiri dan jalan dulu\" dengan ikon orang berjalan). Pengingat duduk dijeda saat Fokus/Pomodoro berjalan dan saat rapat; pengingat mata tetap dijeda saat Fokus seperti sebelumnya. Kartu menampilkan jam \"Berikutnya\". Bel mematikan/menyalakan bunyi bip saja (notifikasi pulau tetap tampil). Tombol \"Coba sekarang\" menutup panel lalu menampilkan notifikasi uji di pulau. (`renderer.js` `remFire`/`remReset`/`renderRem`)
+- **Tab Minum (baru, pil biru muda).** Gelas visual yang terisi sesuai persen, \"0 L dari 2 L · 0%\", tombol satu ketukan +140 ml (ukuran gelas bisa diubah di Setelan, `waterCup`), baris Target / Mulai / Sampai / Setiap dengan tombol − dan + (menggantikan jam 08–21 yang dulu tertanam; setelan baru `waterFrom`, `waterTo`, tetap `waterGoal`, `waterMin`), baris Alarm: Tes dan Bunyi, chip Aktif/Mati, dan keterangan \"N kali sehari, sekitar X ml\". Terhubung ke ringkasan tab Hari (`#wBar`/`#wTxt` ikut terbarui) dan tombol aksi notifikasi minum kini \"+ukuran gelas\". Data harian `S.water` tidak berubah. (`renderWater`, `waterFire`)
+- **Setelan:** bagian Robot/Mata kini memuat Pengingat duduk dan tombol bunyi; bagian Dock memuat jam mulai/sampai minum, ukuran gelas, dan bunyi minum. Terjemahan Inggris teks baru sudah ada; sisanya dirapikan di Bagian 4.
+
+### Catatan
+- Versi tetap 1.5.5 sampai Bagian 4 selesai. Diuji asap di jsdom (ganti tab, chip interval, bel, tombol uji, +gelas, stepper Target/Mulai/Sampai/Setiap, Aktif/Mati, sinkron ke tab Hari; tanpa galat skrip). Belum dijalankan di Electron/Windows; tampilan visual (mode kaca, notch, mini) belum dilihat langsung.
+
 ## Luti'o v1.5.5 — Tampilan ala ReyLand (dalam pengerjaan) — Bagian 2 dari 4
 
 ### Baru (Bagian 2)

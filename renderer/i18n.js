@@ -1,5 +1,7 @@
 // Luti'o — terjemahan UI. Kunci = teks Indonesia; bila tidak ada, teks asli dipakai.
 window.EN = {
+  "Pengingat": "Reminders", "Minum": "Water", "Pengingat istirahat mata": "Eye-rest reminder", "Pengingat duduk terlalu lama": "Sitting too long reminder", "Alarm menyala": "Alarm on", "Alarm mati": "Alarm off", "Coba sekarang": "Try now", "Berikutnya": "Next",
+  "Sudah lama duduk": "You've been sitting a while", "Berdiri dan jalan dulu": "Stand up and take a walk", "Pengingat minum": "Water reminder", "Aktif": "On", "dari": "of", "Target": "Goal", "Sampai": "Until", "Setiap": "Every", "Alarm": "Alarm", "Tes": "Test", "Bunyi": "Sound", "kali sehari, sekitar": "times a day, about", "Pengingat mati": "Reminder off", "Minum dulu": "Time to drink", "Sudah": "So far",
   "Mata mengikuti kursor": "Eyes follow cursor",
   "Baterai penuh": "Battery full", "Mengisi daya": "Charging",
   "Tautan iCal (Google Calendar → Alamat rahasia format iCal)": "iCal link (Google Calendar → Secret address in iCal format)", "Sembunyikan taskbar Windows": "Hide Windows taskbar", "Uji": "Test", "Hapus": "Remove", "10 menit lagi": "in 10 minutes",

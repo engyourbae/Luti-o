@@ -64,7 +64,10 @@
       { t: "toggle", k: "robotOn", label: "Tampilkan robot", desc: "Matanya berkedip, melompat saat musik, marah saat baterai lemah, dan mengantuk larut malam." },
       { t: "select", k: "robotMusic", label: "Gaya robot saat musik", desc: "Otomatis memilih gaya berbeda untuk tiap lagu.", opts: [["auto", "Otomatis"], ["dance", "Menari"], ["eq", "Equalizer"], ["phones", "Headphone"], ["happy", "Mata senang"], ["pulse", "Berdenyut"], ["calm", "Santai"], ["off", "Tanpa gaya"]] },
       { t: "toggle", k: "eyeFollow", label: "Mata mengikuti kursor", desc: "Mata robot dan mata mode mini melirik ke arah kursor. Mati: mata kembali berekspresi acak (lihat kiri-kanan, senang, lelah, dll.)." },
-      { t: "number", k: "eyeMin", label: "Istirahat mata", desc: "Pengingat setiap sekian menit. 0 untuk mati.", min: 0, max: 180, unit: "mnt" }
+      { t: "number", k: "eyeMin", label: "Istirahat mata", desc: "Pengingat setiap sekian menit. 0 untuk mati.", min: 0, max: 180, unit: "mnt" },
+      { t: "toggle", k: "eyeSnd", label: "Bunyi pengingat mata", desc: "Bunyi bip saat pengingat istirahat mata muncul." },
+      { t: "number", k: "sitMin", label: "Pengingat duduk terlalu lama", desc: "Setiap sekian menit, pulau menyuruh berdiri dan jalan dulu. Dijeda saat Fokus/Pomodoro dan rapat. 0 untuk mati.", min: 0, max: 240, unit: "mnt" },
+      { t: "toggle", k: "sitSnd", label: "Bunyi pengingat duduk", desc: "Bunyi bip saat pengingat duduk muncul." }
     ] },
     { id: "dock", ic: "dock", name: "Dock", sub: "Dock aplikasi di tepi bawah layar.", items: [
       { t: "toggle", k: "dockOn", label: "Tampilkan dock", desc: "Ikon membesar saat didekati, titik untuk aplikasi yang terbuka, dan pratinjau jendela." },
@@ -102,7 +105,11 @@
       { t: "date", k: "cdDate", label: "Hitung mundur: tanggal", desc: "Tanggal acaranya." },
       { t: "adzan", label: "Suara adzan", desc: "Musik otomatis berhenti saat adzan. Tanpa file, hanya bunyi bip." },
       { t: "number", k: "waterGoal", label: "Target minum", desc: "Target harian.", min: 500, max: 6000, step: 250, unit: "ml" },
-      { t: "number", k: "waterMin", label: "Ingatkan minum", desc: "Setiap sekian menit antara 08.00 dan 21.00. 0 untuk mati.", min: 0, max: 240, unit: "mnt" },
+      { t: "number", k: "waterMin", label: "Ingatkan minum", desc: "Setiap sekian menit antara jam Mulai dan Sampai. 0 untuk mati.", min: 0, max: 240, unit: "mnt" },
+      { t: "number", k: "waterFrom", label: "Minum: mulai jam", desc: "Pengingat minum mulai dari jam ini.", min: 0, max: 23, unit: "jam" },
+      { t: "number", k: "waterTo", label: "Minum: sampai jam", desc: "Pengingat minum berhenti pada jam ini.", min: 1, max: 24, unit: "jam" },
+      { t: "number", k: "waterCup", label: "Ukuran gelas", desc: "Jumlah air untuk satu ketukan tombol tambah di tab Minum dan notifikasi.", min: 50, max: 1000, step: 10, unit: "ml" },
+      { t: "toggle", k: "waterSnd", label: "Bunyi pengingat minum", desc: "Bunyi bip saat pengingat minum muncul." },
       { t: "text", k: "icalUrl", label: "Tautan iCal", desc: "Google Calendar → Setelan → Alamat rahasia dalam format iCal. Agenda tampil di tab Hari.", ph: "https://calendar.google.com/…/basic.ics", stack: true }
     ] },
     { id: "tentang", ic: "info", name: "Tentang", sub: "Versi dan pemeliharaan.", items: [

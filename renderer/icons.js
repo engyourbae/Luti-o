@@ -46,6 +46,7 @@
     apps: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
     robot: '<rect x="4.5" y="7" width="15" height="11" rx="4"/><path d="M12 7V4M9 12v1.5M15 12v1.5"/>',
     dock: '<rect x="3" y="14.5" width="18" height="5.5" rx="2.8"/><rect x="6.5" y="8" width="3.2" height="3.2" rx="1"/><rect x="10.4" y="6" width="3.2" height="5.2" rx="1"/><rect x="14.3" y="8" width="3.2" height="3.2" rx="1"/>',
+    walk: '<circle cx="13.5" cy="4.5" r="1.9"/><path d="M12.5 8.5L9.5 11l-.8 3.5M12.5 8.5l3 2.8 3 .4M12.5 8.5l-.6 5 3.2 3 .4 4.5M11.9 13.5l-3.2 3.4-2.2 3.1"/>',
     bell: '<path d="M6 17.5V11a6 6 0 0 1 12 0v6.5l1.5 1.5h-15zM10 21h4"/>',
     info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
     bolt: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
