@@ -370,3 +370,32 @@ select.in.native{display:none!important}
 .rb.poke,.meyes.poke{scale:1.22;animation:pokeW .45s ease-out}
 .rb.poke i{height:12px;top:3px;animation:none}
 @keyframes pokeW{0%{rotate:0deg}25%{rotate:-9deg}55%{rotate:7deg}80%{rotate:-3deg}100%{rotate:0deg}}
+
+/* ===== v1.5.8: kontrol rapat, lensa tab cair, swatch tema, kartu Sholat ===== */
+.mtg{display:flex;gap:4px;flex:none}.mtg[hidden]{display:none}
+.mtg .mic{width:22px;height:22px}.mic.dim{background:var(--s2);color:var(--fg)}
+.meetrow{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:var(--s1);opacity:.45;transition:opacity .3s}.meetrow.on{opacity:1}.meetrow small{flex:1;font-size:11.5px;color:var(--mu)}
+.meetrow .c{width:30px;height:30px}.meetrow .c.off{background:#ff4d4d;color:#fff}
+.tabs .tscr .tlens{position:absolute;left:0;top:0;height:30px;width:40px;border-radius:15px;pointer-events:none;z-index:0;opacity:0;will-change:transform,width;transform-origin:50% 50%;
+  background:radial-gradient(120% 100% at 50% 0%,color-mix(in srgb,var(--lc,var(--acc)) 55%,rgba(255,255,255,.35)),color-mix(in srgb,var(--lc,var(--acc)) 20%,rgba(255,255,255,.04)) 60%,color-mix(in srgb,var(--lc,var(--acc)) 30%,rgba(255,255,255,.12)));
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.7),inset 0 -1.5px 1px rgba(255,255,255,.3),inset 0 0 12px rgba(255,255,255,.14),0 8px 16px -8px color-mix(in srgb,var(--lc,var(--acc)) 80%,#000)}
+.tabs .tscr .tlens.on{opacity:1;transition:opacity .2s}
+.tlens i{position:absolute;inset:0;border-radius:inherit;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.tlens .dsp{padding:3.6px 1.4px;background:linear-gradient(180deg,#ff5ea8 0,#ffc93d 8%,#5dffc8 15%,#4d9bff 22%,transparent 38%,transparent 62%,#4d9bff 78%,#b266ff 86%,#ff9a4d 93%,#ff5ea8 100%);filter:blur(.4px) saturate(1.4);mix-blend-mode:screen;opacity:.85}
+.tlens .rim{padding:1px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.1) 40%,rgba(255,255,255,.1) 60%,rgba(255,255,255,.6))}
+.tabs .tscr button{position:relative;z-index:1}
+.tabs button.on{background:none!important;box-shadow:none!important}
+:root[data-glass="1"] .tabs button.on{background:none!important;box-shadow:none!important;animation:none}
+.sw{position:relative;height:34px;border-radius:12px;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.18),0 4px 10px -6px var(--c2)}
+.sw::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 55%)}
+.sw::after{content:"";position:absolute;right:6px;bottom:6px;width:10px;height:10px;border-radius:50%;background:var(--c3);box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 0 8px var(--c3)}
+.sw.on{box-shadow:0 0 0 2px var(--isl),0 0 0 3.5px var(--acc),0 6px 14px -6px var(--c2)}
+.sw:hover{transform:translateY(-2px) scale(1.04)}
+.pc{background:color-mix(in srgb,var(--acc) 9%,var(--s1))}
+.pc.cur{box-shadow:inset 0 0 0 1.5px var(--acc),0 0 14px -4px var(--acc)}
+.psky #pBody .bob{animation:pbob 4.5s ease-in-out infinite}@keyframes pbob{50%{transform:translateY(-1.6px)}}
+.psky .pd{transform-box:fill-box;transform-origin:center;transition:transform .45s cubic-bezier(.34,2,.5,1),opacity .3s,fill .3s}
+.psky .pd.lit{animation:pdpop .55s cubic-bezier(.34,2,.5,1)}@keyframes pdpop{from{transform:scale(.2)}to{transform:scale(1)}}
+.psky .pnx{transform-box:fill-box;transform-origin:center;animation:pnx 2s ease-in-out infinite}@keyframes pnx{50%{transform:scale(1.35);opacity:.5}}
+
+.tabs button.on{color:var(--fg)}.tabs button.on svg{color:var(--tc,var(--acc));filter:drop-shadow(0 0 6px color-mix(in srgb,var(--tc,var(--acc)) 60%,transparent))}

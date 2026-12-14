@@ -1,59 +1,139 @@
-// Luti'o — dock: ikon membesar dengan pegas; berisi app dari taskbar Windows + app yang sedang terbuka (hilang saat ditutup); pencarian app.
+// Luti'o — dock v1.5.8: kaca cair 3 kolom. Kolom 1: Windows + Cari. Kolom 2: ikon aplikasi (diam, hanya memantul kecil) + titik/hitungan jendela.
+// Kolom 3: Wi-Fi, suara, baterai, indikator mic/kamera, semua jendela, pengaturan. Lensa kaca meluncur mengikuti kursor dengan pegas dan melar seperti cairan.
 (() => {
-  const D = window.dock, el = document.getElementById("dock"), pv = document.getElementById("pv"), sp = document.getElementById("sp"), q = document.getElementById("q"), rs = document.getElementById("rs"), BASE = 40;
-  class Spr { constructor(x) { this.x = this.t = x; this.v = 0; } step(dt) { const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; for (let i = 0; i < n; i++) { this.v += (-300 * (this.x - this.t) - 22 * this.v) * h; this.x += this.v * h; } return Math.abs(this.v) > .02 || Math.abs(this.x - this.t) > .02; } }
-  const MAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
-  const NOTE = '<svg class="nt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><svg viewBox="0 0 44 44"><circle class="b" cx="22" cy="22" r="20"/><circle class="f" cx="22" cy="22" r="20" stroke-dasharray="125.7" stroke-dashoffset="125.7"/></svg>';
-  let topPad = 24, ready = false, items = [], nodes = [], raf = 0, last = 0, media = { pos: 0, dur: 0 }, searchOpen = false, results = [], sel = 0;
-  const map = new Map(), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])), nrm = x => String(x || "").toLowerCase().replace(/\.exe$/, "").replace(/[^a-z0-9]/g, "");
-  const badge = (name, hue, letter) => `<div class="lt" style="background:linear-gradient(145deg,hsl(${hue} 55% 46%),hsl(${(hue + 40) % 360} 55% 32%))">${esc(letter)}</div>`;
-  function fill(n, it) { const sig = it.icon ? "i" + it.icon.length : "l" + it.letter; if (n._sig === sig) return; n._sig = sig; n.innerHTML = it.icon ? `<img src="${it.icon}" alt="">` : badge(it.name, it.hue, it.letter); }
+  const D = window.dock, dock = document.getElementById("dock"), c1 = document.getElementById("c1"), c2 = document.getElementById("c2"), c3 = document.getElementById("c3"), lens = document.getElementById("lens"),
+    pv = document.getElementById("pv"), aw = document.getElementById("aw"), sp = document.getElementById("sp"), q = document.getElementById("q"), rs = document.getElementById("rs");
+  const SVG = (p, x = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" ${x}>${p}</svg>`;
+  const ICO = {
+    win: '<svg viewBox="0 0 24 24"><defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="color-mix(in srgb,var(--acc) 55%,#5aa0ff)"/></linearGradient></defs><g fill="url(#wg)"><rect x="3" y="3" width="8.2" height="8.2" rx="2"/><rect x="12.8" y="3" width="8.2" height="8.2" rx="2"/><rect x="3" y="12.8" width="8.2" height="8.2" rx="2"/><rect x="12.8" y="12.8" width="8.2" height="8.2" rx="2"/></g></svg>',
+    mag: SVG('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
+    wifi: l => SVG(`<path d="M2.5 9a14 14 0 0 1 19 0" opacity="${l >= 3 ? 1 : .28}"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0" opacity="${l >= 2 ? 1 : .28}"/><path d="M8.6 16a5 5 0 0 1 6.8 0" opacity="${l >= 1 ? 1 : .28}"/><circle cx="12" cy="19.4" r="1.1" fill="currentColor"/>`),
+    wifiOff: SVG('<path d="M2.5 9a14 14 0 0 1 19 0" opacity=".3"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0" opacity=".3"/><path d="M8.6 16a5 5 0 0 1 6.8 0" opacity=".3"/><path d="M4 4l16 16"/>'),
+    vol: m => SVG(`<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" fill-opacity=".25"/>${m ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>' : '<path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'}`),
+    bat: (p, ac) => SVG(`<rect x="2.5" y="7" width="16" height="10" rx="2.6"/><path d="M21 10.5v3"/><rect x="4.4" y="8.9" width="${Math.max(.8, 12.2 * p / 100).toFixed(1)}" height="6.2" rx="1.2" fill="currentColor" stroke="none" ${p <= 20 && !ac ? 'style="color:#ff5d5d"' : ""}/>${ac ? '<path d="M11.4 8.2l-2.6 4h3.2l-1.2 3.6 3.4-4.6h-3.2z" fill="#fff" stroke="#10131a" stroke-width=".7"/>' : ""}`),
+    task: SVG('<rect x="3" y="7" width="13.5" height="11" rx="2.6"/><path d="M7.5 4h11A2.5 2.5 0 0 1 21 6.5V15"/>'),
+    gear: SVG('<path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="17" r="2.3"/>'),
+    note: '<svg class="nt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><svg viewBox="0 0 44 44"><circle class="b" cx="22" cy="22" r="20"/><circle class="f" cx="22" cy="22" r="20" stroke-dasharray="125.7" stroke-dashoffset="125.7"/></svg>'
+  };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])), nrm = x => String(x || "").toLowerCase().replace(/\.exe$/, "").replace(/[^a-z0-9]/g, "");
+  const hueOf = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  let topPad = 24, ready = false, items = [], nodes = [], searchOpen = false, results = [], sel = 0, st = {}, tasksN = 0;
+  const map = new Map();
+
+  /* ---------- lensa kaca cair: pegas + melar mengikuti kecepatan ---------- */
+  class Sp { constructor(x) { this.x = this.t = x; this.v = 0; } step(h) { const a = -330 * (this.x - this.t) - 17 * this.v; this.v += a * h; this.x += this.v * h; } get live() { return Math.abs(this.v) > .5 || Math.abs(this.x - this.t) > .3; } }
+  const L = { x: new Sp(0), y: new Sp(0), w: new Sp(40), h: new Sp(40), on: false, raf: 0, last: 0, tgt: null };
+  function lensGo(el) {
+    if (!el) { if (L.on) { L.on = false; lens.classList.remove("on"); } L.tgt = null; return; }
+    const r = el.getBoundingClientRect(), d = dock.getBoundingClientRect(), pad = el.classList.contains("wide") ? 3 : 5;
+    const x = r.left - d.left - pad, y = r.top - d.top - pad, w = r.width + pad * 2, h = r.height + pad * 2;
+    L.tgt = el; L.x.t = x; L.y.t = y; L.w.t = w; L.h.t = h;
+    if (!L.on) { L.x.x = x; L.y.x = y; L.w.x = w * .8; L.h.x = h * .8; L.x.v = L.y.v = L.w.v = L.h.v = 0; L.on = true; lens.classList.add("on"); }
+    if (!L.raf) { L.last = performance.now(); L.raf = requestAnimationFrame(lensTick); }
+  }
+  function lensTick(ts) {
+    const dt = Math.min(.034, (ts - L.last) / 1000); L.last = ts; const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n;
+    for (let i = 0; i < n; i++) { L.x.step(h); L.y.step(h); L.w.step(h); L.h.step(h); }
+    const vx = L.x.v, sx = 1 + Math.min(.3, Math.abs(vx) / 2300), sy = 1 - Math.min(.14, Math.abs(vx) / 5600);
+    lens.style.width = Math.max(10, L.w.x) + "px"; lens.style.height = Math.max(10, L.h.x) + "px"; lens.style.transform = `translate3d(${L.x.x.toFixed(2)}px,${L.y.x.toFixed(2)}px,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+    lens.style.setProperty("--lr", Math.min(26, Math.max(10, L.h.x / 2.2)).toFixed(1) + "px");
+    if (L.x.live || L.y.live || L.w.live || L.h.live) L.raf = requestAnimationFrame(lensTick); else L.raf = 0;
+  }
+
+  /* ---------- kolom 1 dan 3 ---------- */
+  const btn = (id, html, title, fn, cls = "") => { const b = document.createElement("div"); b.className = "bt " + cls; b.id = id; b.title = title; b.innerHTML = html; if (fn) b.onclick = fn; return b; };
+  const bStart = btn("bStart", ICO.win, "Mulai (Windows)", () => D.act("start")), bSearch = btn("bSearch", ICO.mag, "Cari (Windows) · Shift+klik: cari aplikasi Luti'o", e => (e.shiftKey ? (searchOpen ? closeSearch() : openSearch()) : D.act("search")));
+  bSearch.oncontextmenu = e => { e.preventDefault(); searchOpen ? closeSearch() : openSearch(); };
+  c1.append(bStart, bSearch);
+  const privs = document.createElement("div"); privs.className = "privs";
+  const bWifi = btn("bWifi", ICO.wifiOff, "Wi-Fi", () => D.act("wifi")), bVol = btn("bVol", ICO.vol(false), "Suara · klik: bisukan", () => D.act("vol")), bBat = btn("bBat", "", "Baterai", () => D.act("bat"), "wide"),
+    bTask = btn("bTask", ICO.task, "Semua jendela yang terbuka", () => toggleAll()), bSet = btn("bSet", ICO.gear, "Pengaturan Luti'o", () => D.act("settings"));
+  c3.append(privs, bWifi, bVol, bBat, bTask, bSet);
+  function drawStatus() {
+    const s = st || {}, lvl = s.wifi === false ? -1 : s.net || s.wifi ? 3 : 0;
+    bWifi.innerHTML = lvl < 0 || (!s.net && !s.wifi) ? ICO.wifiOff : ICO.wifi(lvl); bWifi.classList.toggle("off", lvl <= 0); bWifi.title = s.wifi === false ? "Wi-Fi mati" : s.ssid ? "Wi-Fi: " + s.ssid : s.net ? "Tersambung" : "Tidak tersambung";
+    bVol.innerHTML = ICO.vol(!!s.vmute || s.vol === 0); bVol.classList.toggle("off", !!s.vmute); bVol.title = s.vmute ? "Suara dibisukan · klik: nyalakan" : "Suara " + (s.vol ?? "") + "% · klik: bisukan";
+    bBat.hidden = s.bat === undefined; if (s.bat !== undefined) { bBat.innerHTML = ICO.bat(s.bat, !!s.ac) + `<span class="tx">${s.bat}%</span>`; bBat.title = "Baterai " + s.bat + "%" + (s.ac ? " · mengisi" : ""); }
+    privs.innerHTML = (s.mic ? '<i class="pri m" title="Mikrofon dipakai"></i>' : "") + (s.cam ? '<i class="pri c" title="Kamera dipakai"></i>' : "");
+    bTask.innerHTML = ICO.task + (tasksN > 1 ? `<span class="nb">${tasksN}</span>` : "");
+  }
+
+  /* ---------- kolom 2: ikon aplikasi ---------- */
+  function fill(n, it) { const sig = it.icon ? "i" + it.icon.length : "l" + it.letter; if (n._sig === sig) return; n._sig = sig; n.innerHTML = (it.icon ? `<img src="${it.icon}" alt="">` : `<div class="lt" style="background:linear-gradient(145deg,hsl(${it.hue} 55% 46%),hsl(${(it.hue + 40) % 360} 55% 32%))">${esc(it.letter)}</div>`) + '<div class="dots"></div>'; }
   function make(it) {
-    const d = document.createElement("div"); d.className = "ic"; d._sp = new Spr(BASE);
-    if (it.music) { d.classList.add("mus"); d.innerHTML = NOTE; d.onclick = () => D.music(); d.title = "Musik"; }
-    else if (it.search) { d.classList.add("srch"); d.innerHTML = MAG; d.onclick = () => (searchOpen ? closeSearch() : openSearch()); d.title = "Cari aplikasi"; }
-    else { d.onclick = () => D.click(it.key); d.oncontextmenu = e => { e.preventDefault(); D.ctx(it.key); }; }
+    const d = document.createElement("div"); d.className = "ic";
+    if (it.music) { d.classList.add("mus"); d.innerHTML = ICO.note; d.onclick = () => D.music(); d.title = "Musik"; }
+    else { d.onclick = () => { if (d._it.n > 1) return showPv(d, true); d.classList.remove("launch"); void d.offsetWidth; d.classList.add("launch"); D.click(d._it.key); }; d.oncontextmenu = e => { e.preventDefault(); D.ctx(d._it.key); }; }
     return d;
   }
+  function dotsOf(n, fg) { const k = Math.min(3, n); return Array.from({ length: k }, (_, i) => `<i class="${fg && i === 0 ? "f" : ""}"></i>`).join(""); }
   function render(list) {
-    items = [{ search: true, key: "search", name: "Cari" }, ...list]; const seen = new Set(), out = [];
-    items.forEach(it => { if (it.sep) { const s = document.createElement("div"); s.className = "sep"; out.push(s); return; }
-      let n = map.get(it.key); if (!n) { n = make(it); map.set(it.key, n); if (ready) n.classList.add("enter"); setTimeout(() => n.classList.remove("enter"), 700); }
-      n._it = it; n.title = it.name; if (!it.music && !it.search) { fill(n, it); n.classList.toggle("on", !!it.run); } seen.add(it.key); out.push(n); });
+    items = list; const seen = new Set(), out = []; tasksN = 0;
+    items.forEach(it => {
+      if (it.sep) { const s = document.createElement("div"); s.className = "vs thin"; s.style.margin = "0 3px"; s.style.height = "24px"; out.push(s); return; }
+      let n = map.get(it.key); if (!n) { n = make(it); map.set(it.key, n); if (ready) { n.classList.add("enter"); setTimeout(() => n.classList.remove("enter"), 700); } }
+      n._it = it; n.title = it.name + (it.n > 1 ? ` · ${it.n} jendela` : ""); seen.add(it.key); out.push(n);
+      if (!it.music) { fill(n, it); n.classList.toggle("on", !!it.run); n.classList.toggle("min", !!it.min); const dt = n.querySelector(".dots"); if (dt) { const h = it.run ? dotsOf(it.n || 1, it.fg) : ""; if (dt._h !== h) { dt._h = h; dt.innerHTML = h; } }
+        let nb = n.querySelector(".nb"); if (it.n > 1) { if (!nb) { nb = document.createElement("span"); nb.className = "nb"; n.appendChild(nb); } if (nb.textContent !== String(it.n)) nb.textContent = it.n; } else if (nb) nb.remove(); }
+      tasksN += it.n || 0;
+    });
     for (const [k, n] of map) if (!seen.has(k)) { n.remove(); map.delete(k); }
-    { const cur = [...el.children]; if (cur.length !== out.length || out.some((n, i) => n !== cur[i])) el.replaceChildren(...out); } nodes = out.filter(n => n._it); ready = true; paint(); kick();
+    const cur = [...c2.children]; if (cur.length !== out.length || out.some((n, i) => n !== cur[i])) c2.replaceChildren(...out);
+    nodes = out.filter(n => n._it); ready = true; drawStatus(); if (L.tgt && L.on) lensGo(L.tgt);
   }
-  const paint = () => nodes.forEach(n => { const v = n._sp.x; n.style.width = n.style.height = v + "px"; n.style.setProperty("--sz", v + "px"); });
-  const tick = ts => { const dt = Math.min(.04, (ts - last) / 1000); last = ts; const a = nodes.map(n => n._sp.step(dt)).some(Boolean); paint(); raf = a ? requestAnimationFrame(tick) : 0; };
-  const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
-  const inRect = (e, r, m = 6) => e.clientX >= r.left - m && e.clientX <= r.right + m && e.clientY >= r.top - m && e.clientY <= r.bottom + m;
+
+  /* ---------- gerak kursor: zona sentuh, lensa, pratinjau ---------- */
+  const inRect = (e, r, m = 6) => r && e.clientX >= r.left - m && e.clientX <= r.right + m && e.clientY >= r.top - m && e.clientY <= r.bottom + m;
+  const shown = el => el.style.display === "flex";
+  let pvTimer = 0, pvFor = "", awOpen = false;
   document.addEventListener("mousemove", e => {
-    const r = el.getBoundingClientRect(), pr = pv.style.display === "flex" ? pv.getBoundingClientRect() : null, sr = searchOpen ? sp.getBoundingClientRect() : null;
-    const inPv = !!pr && e.clientX >= pr.left - 6 && e.clientX <= pr.right + 6 && e.clientY >= pr.top - 6 && e.clientY <= r.top, inSp = !!sr && inRect(e, sr, 4);
-    const over = inPv || inSp || (e.clientX >= r.left - 6 && e.clientX <= r.right + 6 && e.clientY >= r.top - topPad && e.clientY <= r.bottom + 6);
-    hoverIcon(e, inPv); D.ignore(!over);
-    nodes.forEach(n => { const b = n.getBoundingClientRect(), c = b.left + b.width / 2; n._sp.t = over && !inSp ? BASE * (1 + .8 * Math.exp(-(((e.clientX - c) / 70) ** 2))) : BASE; }); kick();
+    const r = dock.getBoundingClientRect(), pr = shown(pv) ? pv.getBoundingClientRect() : null, ar = awOpen ? aw.getBoundingClientRect() : null, sr = searchOpen ? sp.getBoundingClientRect() : null;
+    const inDock = e.clientX >= r.left - 6 && e.clientX <= r.right + 6 && e.clientY >= r.top - topPad && e.clientY <= r.bottom + 6;
+    const inPv = !!pr && e.clientX >= pr.left - 6 && e.clientX <= pr.right + 6 && e.clientY >= pr.top - 6 && e.clientY <= r.top, inAw = !!ar && inRect(e, ar, 4), inSp = !!sr && inRect(e, sr, 4);
+    D.ignore(!(inDock || inPv || inAw || inSp));
+    const t = inDock ? [...dock.querySelectorAll(".ic,.bt")].find(x => { if (x.hidden) return false; const b = x.getBoundingClientRect(); return e.clientX >= b.left - 3 && e.clientX <= b.right + 3 && e.clientY >= b.top - 8 && e.clientY <= b.bottom + 8; }) : null;
+    if (inPv || inAw) { clearTimeout(pvTimer); return; }
+    lensGo(t || null); hoverPv(t);
   });
-  document.addEventListener("mouseleave", () => { nodes.forEach(n => (n._sp.t = BASE)); kick(); if (!searchOpen) D.ignore(true); clearTimeout(pvTimer); pvTimer = setTimeout(hidePv, 300); });
-  /* pratinjau jendela */
-  let pvTimer = 0, pvFor = "";
+  document.addEventListener("mouseleave", () => { lensGo(null); if (!searchOpen && !awOpen) D.ignore(true); clearTimeout(pvTimer); pvTimer = setTimeout(hidePv, 350); });
   const hidePv = () => { pv.style.display = "none"; pvFor = ""; };
-  function hoverIcon(e, inPv) {
-    if (inPv) { clearTimeout(pvTimer); return; }
-    const n = nodes.find(x => { const b = x.getBoundingClientRect(); return e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top - 6 && e.clientY <= b.bottom + 6; });
-    if (!n || !n._it.run || n._it.music || n._it.search) { clearTimeout(pvTimer); if (pv.style.display === "flex" && !n) pvTimer = setTimeout(hidePv, 350); else hidePv(); return; }
+  function hoverPv(n) {
+    if (!n || !n._it || !n._it.run || n._it.music) { clearTimeout(pvTimer); if (shown(pv)) pvTimer = setTimeout(hidePv, 380); return; }
     if (n._it.key === pvFor) { clearTimeout(pvTimer); return; }
-    clearTimeout(pvTimer); pvTimer = setTimeout(async () => {
-      const list = await D.preview(n._it.exe); if (!list.length) return hidePv();
-      pv.innerHTML = list.map(w => `<div class="pc" data-id="${w.id}">${w.thumb ? `<img src="${w.thumb}" alt="">` : "<i></i>"}<span>${esc(w.title)}</span></div>`).join("");
-      pv.style.display = "flex"; pvFor = n._it.key; const b = n.getBoundingClientRect(), w = pv.getBoundingClientRect().width;
-      pv.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + "px";
-    }, 450);
+    clearTimeout(pvTimer); pvTimer = setTimeout(() => showPv(n, false), 420);
   }
-  pv.addEventListener("click", e => { const c = e.target.closest(".pc"); if (c) { D.focus(c.dataset.id); hidePv(); } });
-  /* pencarian aplikasi */
-  const hueOf = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-  function openSearch() { searchOpen = true; sp.classList.add("open"); D.focusable(true); D.ignore(false); q.value = ""; results = []; drawRes(); setTimeout(() => q.focus(), 60); }
+  async function showPv(n, fromClick) {
+    const it = n._it; if (!it) return; const list = await D.wins(it.key); if (!list.length) return hidePv(); closeAll();
+    pv.innerHTML = `<div class="ph"><span>${esc(it.name)} · ${list.length} jendela</span></div><div class="row">${list.map(w => `<div class="pc" data-id="${w.h}">${w.thumb ? `<img src="${w.thumb}" alt="">` : `<i class="th">${w.min ? "Diminimalkan" : "Tanpa pratinjau"}</i>`}<span>${esc(w.title)}</span><button class="x" data-x="${w.h}" title="Tutup jendela">✕</button></div>`).join("")}</div><div class="pf"><button class="pb" data-new="${esc(it.key)}">Jendela baru</button><button class="pb dg" data-all="${esc(it.key)}">Tutup ${list.length > 1 ? "semua" : "jendela"}</button></div>`;
+    pv.style.display = "flex"; pvFor = it.key; pv._key = it.key; placePop(pv, n);
+  }
+  function placePop(p, n) { const d = dock.getBoundingClientRect(), b = n.getBoundingClientRect(), w = p.getBoundingClientRect().width; p.style.bottom = Math.round(innerHeight - d.top + 12) + "px"; p.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + "px"; p.style.right = "auto"; }
+  pv.addEventListener("click", e => {
+    const x = e.target.closest("[data-x]"); if (x) { e.stopPropagation(); const card = x.closest(".pc"); D.closeWin(x.dataset.x); if (card) { card.style.transition = "transform .3s,opacity .3s"; card.style.opacity = "0"; card.style.transform = "scale(.8)"; setTimeout(() => card.remove(), 280); } setTimeout(() => { if (!pv.querySelector(".pc")) hidePv(); else refreshPv(); }, 900); return; }
+    const a = e.target.closest("[data-all]"); if (a) { D.closeAll(a.dataset.all); hidePv(); return; }
+    const nw = e.target.closest("[data-new]"); if (nw) { D.newWin(nw.dataset.new); hidePv(); return; }
+    const c = e.target.closest(".pc"); if (c) { D.focus(c.dataset.id); hidePv(); }
+  });
+  async function refreshPv() { if (!pv._key || !shown(pv)) return; const n = nodes.find(x => x._it.key === pv._key); if (n) showPv(n); }
+
+  /* semua jendela (kolom 3): dikelompokkan per aplikasi, tutup satu atau semua */
+  async function toggleAll() { if (awOpen) return closeAll(); hidePv(); closeSearch(); awOpen = true; D.ignore(false); await drawAll(); aw.style.display = "flex"; const d = dock.getBoundingClientRect(), b = bTask.getBoundingClientRect(), w = aw.getBoundingClientRect().width; aw.style.bottom = Math.round(innerHeight - d.top + 12) + "px"; aw.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + "px"; }
+  async function drawAll() {
+    const g = await D.allWins(); let total = 0; g.forEach(x => (total += x.wins.length));
+    aw.innerHTML = `<div class="gt"><span>Semua jendela terbuka · ${total}</span><button class="pb dg" data-closeeach="1">Tutup semuanya</button></div><div id="aws">${g.length ? g.map(x => `<div style="margin-bottom:10px"><div class="gt"><div class="ri" style="background:${x.icon ? "none" : `hsl(${x.hue} 50% 40%)`}">${x.icon ? `<img src="${x.icon}" alt="">` : esc(x.letter)}</div><span>${esc(x.name)} · ${x.wins.length}</span><button class="pb dg" data-all="${esc(x.key)}">Tutup semua</button></div><div class="row">${x.wins.map(w => `<div class="pc" data-id="${w.h}">${w.thumb ? `<img src="${w.thumb}" alt="">` : `<i class="th">${w.min ? "Diminimalkan" : "Tanpa pratinjau"}</i>`}<span>${esc(w.title)}</span><button class="x" data-x="${w.h}" title="Tutup jendela">✕</button></div>`).join("")}</div></div>`).join("") : '<div class="empty">Tidak ada jendela yang terbuka.</div>'}</div>`;
+    aw._all = g;
+  }
+  function closeAll() { if (!awOpen) return; awOpen = false; aw.style.display = "none"; }
+  aw.addEventListener("click", e => {
+    const x = e.target.closest("[data-x]"); if (x) { e.stopPropagation(); const card = x.closest(".pc"); D.closeWin(x.dataset.x); if (card) { card.style.transition = "transform .3s,opacity .3s"; card.style.opacity = "0"; card.style.transform = "scale(.8)"; setTimeout(() => card.remove(), 280); } setTimeout(() => awOpen && drawAll(), 1000); return; }
+    const a = e.target.closest("[data-all]"); if (a) { D.closeAll(a.dataset.all); setTimeout(() => awOpen && drawAll(), 1100); return; }
+    if (e.target.closest("[data-closeeach]")) { (aw._all || []).forEach(g => D.closeAll(g.key)); setTimeout(() => awOpen && drawAll(), 1200); return; }
+    const c = e.target.closest(".pc"); if (c) { D.focus(c.dataset.id); closeAll(); }
+  });
+  document.addEventListener("mousedown", e => { if (awOpen && !aw.contains(e.target) && !bTask.contains(e.target)) closeAll(); if (shown(pv) && !pv.contains(e.target)) hidePv(); });
+
+  /* ---------- pencarian aplikasi Luti'o ---------- */
+  function openSearch() { closeAll(); hidePv(); searchOpen = true; sp.classList.add("open"); D.focusable(true); D.ignore(false); q.value = ""; results = []; drawRes(); setTimeout(() => q.focus(), 60); }
   function closeSearch() { if (!searchOpen) return; searchOpen = false; sp.classList.remove("open"); q.blur(); D.focusable(false); D.ignore(true); }
   function drawRes() {
     if (!q.value.trim()) { rs.innerHTML = '<div class="hint">Ketik nama aplikasi, tekan Enter untuk membuka. Klik "Sematkan" untuk menaruhnya di dock.</div>'; return; }
@@ -70,15 +150,16 @@
   });
   rs.addEventListener("click", e => { const p = e.target.closest("button[data-p]"); if (p) { const r = results[+p.dataset.p]; D.pinApp({ id: r.id, name: r.name }); p.textContent = "Tersemat ✓"; return; } const r = e.target.closest(".r"); if (r) { D.launchApp(results[+r.dataset.i].id); closeSearch(); } });
   addEventListener("blur", () => { if (searchOpen) setTimeout(() => { if (!document.hasFocus()) closeSearch(); }, 120); });
-  /* data */
+
+  /* ---------- data ---------- */
   D.onItems(render);
-  D.onBounce(key => { const k = String(key || "").toLowerCase(); nodes.forEach(n => { const it = n._it, nm = nrm(it.exe || it.name); if (!it.music && !it.search && nm.length >= 3 && k.replace(/[^a-z0-9]/g, "").includes(nm)) { n.classList.remove("bounce"); void n.offsetWidth; n.classList.add("bounce"); } }); });
-  D.onMedia(m => { const f = nodes[1] && nodes[1].querySelector(".f"); if (f) f.style.strokeDashoffset = 125.7 * (1 - (m.dur ? Math.min(1, m.pos / m.dur) : 0)); });
-  // dock menempel di tepi bawah layar bila taskbar disembunyikan (--db 0), selain itu 6px di atas taskbar.
-  // topPad = tinggi zona sambutan di atas dock: dibatasi pada celah antara dock dan batas ruang kerja (reservePx), supaya zona ini tidak menangkap klik di konten aplikasi
-  const theme = s => { if (window.LTHEMES) LTHEMES.apply(s, document.documentElement); if (!s) return;
-    const db = s.hideTaskbar ? 0 : 6, res = Math.max(72, Math.min(240, +s.reservePx || 84)); document.documentElement.style.setProperty("--db", db + "px"); document.documentElement.style.setProperty("--rs", res + "px"); document.body.classList.toggle("rsv", s.dockReserve !== false);
-    topPad = s.dockReserve !== false ? Math.max(6, Math.min(40, res - 60 - db)) : 24; };
+  D.onFail(key => { const n = map.get(key); if (n) { n.classList.remove("fail"); void n.offsetWidth; n.classList.add("fail"); } });
+  D.onBounce(key => { const k = String(key || "").toLowerCase().replace(/[^a-z0-9]/g, ""); nodes.forEach(n => { const it = n._it, nm = nrm(it.exe || it.name); if (!it.music && nm.length >= 3 && k.includes(nm)) { n.classList.remove("bounce"); void n.offsetWidth; n.classList.add("bounce"); } }); });
+  D.onMedia(m => { const f = nodes[0] && nodes[0].querySelector(".f"); if (f) f.style.strokeDashoffset = 125.7 * (1 - (m.dur ? Math.min(1, m.pos / m.dur) : 0)); });
+  D.onStatus(s => { st = s || {}; drawStatus(); }); D.status().then(s => { st = s || {}; drawStatus(); }).catch(() => {});
+  const theme = s => { if (window.LTHEMES) LTHEMES.apply(s, document.documentElement); if (!s) return; document.documentElement.dataset.dglass = "1";
+    const db = s.hideTaskbar ? 0 : 6, res = Math.max(78, Math.min(240, +s.reservePx || 84)); document.documentElement.style.setProperty("--db", db + "px"); document.documentElement.style.setProperty("--rs", res + "px"); document.body.classList.toggle("rsv", s.dockReserve !== false);
+    topPad = s.dockReserve !== false ? Math.max(6, Math.min(40, res - 66 - db)) : 24; };
   D.onSettings(theme); D.get().then(theme).catch(() => {}); D.onList(() => D.list().then(render));
-  D.ignore(true); D.list().then(render);
+  document.documentElement.dataset.dglass = "1"; drawStatus(); D.ignore(true); D.list().then(render);
 })();

@@ -7,7 +7,7 @@
   <div id="bgimg"></div>
   <div id="clip">
     <div class="pg" id="pgPill">
-      <div class="pill"><span class="rb" id="rb"><i></i><i></i><b></b></span><span id="pillTxt"></span><button id="pillMic" class="mic" hidden title="Mic" data-ic="mic" data-s="12"></button><span id="dots"></span></div>
+      <div class="pill"><span class="rb" id="rb"><i></i><i></i><b></b></span><span id="pillTxt"></span><span class="mtg" id="mtgBtns" hidden><button id="pillMic" class="mic" title="Mikrofon rapat" data-ic="mic" data-s="12"></button><button id="pillCam" class="mic" title="Video rapat" data-ic="cam" data-s="12"></button><button id="pillSpk" class="mic" title="Audio (speaker)" data-ic="volume" data-s="12"></button></span><span id="dots"></span></div>
       <div class="meyes" id="miniEyes"><i></i><i></i></div>
     </div>
     <div class="pg" id="pgAlert"><div class="al"><div class="ico" id="alIco"></div><div class="g"><b id="alT"></b><small id="alS"></small></div><button id="alBtn" class="b" hidden></button></div></div>
@@ -120,6 +120,7 @@
             <div class="srow"><b class="si" data-ic="moon" data-s="15"></b><div class="g"><small>Night light (hangat)</small><input id="cWarm" type="range" min="0" max="100" class="rg"></div><output id="cWarmT">0</output></div>
           </div>
           <div class="ctlR">
+            <div class="meetrow" id="meetRow"><small id="meetLbl">Rapat</small><button class="c sm" id="mMic" title="Mikrofon rapat"></button><button class="c sm" id="mCam" title="Video rapat"></button><button class="c sm" id="mSpk" title="Audio (speaker)"></button></div>
             <button class="tg" id="tWifi"><b data-ic="wifi" data-s="18"></b><span><em>Wi-Fi</em><small id="tWifiS">…</small></span></button>
             <button class="tg" id="tBt"><b data-ic="bluetooth" data-s="18"></b><span><em>Bluetooth</em><small id="tBtS">…</small></span></button>
             <button class="tg" id="tDark"><b data-ic="moon" data-s="18"></b><span><em>Mode gelap</em><small id="tDarkS">Windows</small></span></button>

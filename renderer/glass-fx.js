@@ -6,13 +6,15 @@
   if (!el) return;
   let raf = 0, px = 0, py = 0, eco = "auto", fs = false, low = false;
   // aktif hanya bila kaca menyala dan mode hemat tidak sedang berlaku
-  const on = () => R.dataset.glass === "1" && R.dataset.geco !== "1" && R.dataset.gauto !== "1";
+  const on = () => (R.dataset.glass === "1" || R.dataset.dglass === "1") && R.dataset.geco !== "1" && R.dataset.gauto !== "1";
   const paint = () => {
     raf = 0; const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
     const inside = on() && px >= r.left && px <= r.right && py >= r.top && py <= r.bottom;
     el.style.setProperty("--mx", ((px - r.left) / r.width * 100).toFixed(1) + "%");
     el.style.setProperty("--my", ((py - r.top) / r.height * 100).toFixed(1) + "%");
     el.style.setProperty("--mo", inside ? "1" : "0");
+    // v1.5.8: arah kilau pelangi = sudut dari pusat elemen ke kursor (conic-gradient berputar mengikuti cahaya)
+    el.style.setProperty("--ang", (Math.atan2(py - (r.top + r.height / 2), px - (r.left + r.width / 2)) * 180 / Math.PI + 90).toFixed(0) + "deg");
   };
   addEventListener("pointermove", e => { px = e.clientX; py = e.clientY; if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });
   R.addEventListener("pointerleave", () => { el.style.setProperty("--mo", "0"); });

@@ -24,6 +24,8 @@
     boxon: '<rect x="4.5" y="4.5" width="15" height="15" rx="4.5" fill="currentColor" fill-opacity=".18"/><path d="M8.5 12.3l2.5 2.5 4.6-5"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
     volume: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+    micoff: '<path d="M9 5.5V6a3 3 0 0 1 6 0v5M15 12.5A3 3 0 0 1 9 11M5.5 11.5a6.5 6.5 0 0 0 10.2 5.3M18.5 11.5a6.4 6.4 0 0 1-.5 2.5M12 18v3M4 4l16 16"/>',
+    camoff: '<path d="M15.5 12.5v-2l5-3v9l-3-1.8M9.5 6.5h3a3 3 0 0 1 3 3M3.5 9.5v5a3 3 0 0 0 3 3h6a3 3 0 0 0 2.6-1.5M4 4l16 16"/>',
     mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
     battery: '<rect x="3" y="7.5" width="16" height="9" rx="2.5"/><path d="M21.5 10.5v3M6.5 11v2"/>',
     headphones: '<path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3.5" y="13.5" width="4" height="6" rx="1.8"/><rect x="16.5" y="13.5" width="4" height="6" rx="1.8"/>',

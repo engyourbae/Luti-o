@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<style>
+@property --ang{syntax:"<angle>";inherits:true;initial-value:0deg}
+:root{--isl:#0c0b0a;--acc:#f5e9d7;--fg:#fff;--cs:1}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;font-family:"Segoe UI Variable Display","Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:#fff}
+#wrap{position:absolute;left:0;top:0;padding:22px;box-sizing:border-box;transform-origin:0 0;transform:scale(var(--cs))}
+#card{position:relative;display:inline-block;border-radius:38px;padding:22px 30px;color:#fff;cursor:grab;
+  background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.04) 45%,rgba(255,255,255,.1)),rgba(18,22,34,.2);
+  box-shadow:0 26px 50px -22px rgba(0,0,0,.55),inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 -1.5px 0 rgba(255,255,255,.15),inset 0 0 36px -12px rgba(255,255,255,.3);
+  transition:transform .6s cubic-bezier(.34,1.9,.5,1);animation:cin .9s cubic-bezier(.3,1.5,.5,1)}
+@keyframes cin{from{opacity:0;transform:scale(.8) translateY(16px)}to{opacity:1;transform:none}}
+#card:hover{transform:scale(1.025)}#card.drag{cursor:grabbing;transform:scale(1.04)}
+#card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.8px;pointer-events:none;background:conic-gradient(from var(--ang),#ff5ea8,#ffb23d,#e8ff4d,#4dffc4,#4d9bff,#b266ff,#ff5ea8);opacity:.5;mix-blend-mode:screen;transition:opacity .4s;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+#card:hover::after{opacity:.95}
+#card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(112deg,rgba(255,255,255,.28),rgba(255,255,255,.04) 30%,transparent 50%,transparent 76%,rgba(255,255,255,.12)),radial-gradient(90% 55% at 50% -15%,rgba(255,255,255,.35),transparent 62%)}
+#body{position:relative;z-index:1;text-shadow:0 2px 14px rgba(0,0,0,.35);min-width:120px}
+.glt{background:linear-gradient(180deg,#fff 0,rgba(255,255,255,.78) 55%,rgba(255,255,255,.5));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px rgba(0,0,0,.35))}
+.dt{font-size:15px;font-weight:500;letter-spacing:.3px;opacity:.92}
+.s0 .tm{font-size:92px;font-weight:200;line-height:1;letter-spacing:-3px;font-variant-numeric:tabular-nums}.s0 .sc{font-size:30px;font-weight:300;opacity:.7;margin-left:8px;letter-spacing:0}.s0 .dt{margin-top:8px;text-align:center}
+.s1 .an{width:200px;height:200px;display:block}
+.s2{text-align:center}.s2 .hh,.s2 .mm{font-size:112px;font-weight:700;line-height:.86;letter-spacing:-4px;font-variant-numeric:tabular-nums}.s2 .mm{font-weight:200;margin-top:2px}.s2 .dt{margin-top:12px}
+.s3{display:flex;align-items:center;gap:16px;padding:0 4px}.s3 .tm{font-size:44px;font-weight:600;letter-spacing:-1px;font-variant-numeric:tabular-nums}.s3 .pr{width:4px;height:44px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden;position:relative}.s3 .pr i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,#ff5ea8,#ffc93d);border-radius:2px}.s3 .dt{font-size:13px;line-height:1.3;opacity:.85}
+.s4{display:flex;gap:22px;align-items:center}.s4 .cal{text-align:center;padding-right:22px;border-right:1px solid rgba(255,255,255,.25)}.s4 .dd{font-size:76px;font-weight:300;line-height:1;letter-spacing:-2px}.s4 .mo{font-size:13px;letter-spacing:3px;text-transform:uppercase;opacity:.85;margin-top:2px}.s4 .tm{font-size:58px;font-weight:200;letter-spacing:-2px;font-variant-numeric:tabular-nums}.s4 .wk{font-size:14px;opacity:.9;margin-top:2px}
+.s5{position:relative;width:200px;height:200px;display:grid;place-items:center}.s5 svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.s5 .tm{font-size:50px;font-weight:300;letter-spacing:-1px;font-variant-numeric:tabular-nums;text-align:center;line-height:1}.s5 .dt{font-size:12px;text-align:center;margin-top:6px;letter-spacing:1px;text-transform:uppercase}
+#bar{position:absolute;left:50%;top:-18px;transform:translate(-50%,8px) scale(.9);display:flex;gap:4px;padding:4px;border-radius:16px;z-index:3;opacity:0;pointer-events:none;transition:opacity .25s,transform .5s cubic-bezier(.34,2,.5,1);background:rgba(20,24,36,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 18px -8px rgba(0,0,0,.6)}
+#card:hover #bar,#bar.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+#bar b{width:28px;height:26px;border-radius:11px;display:grid;place-items:center;cursor:pointer;font:600 12px "Segoe UI",sans-serif;color:#fff;background:rgba(255,255,255,.12);transition:transform .45s cubic-bezier(.34,2,.5,1),background .2s}
+#bar b:hover{background:rgba(255,255,255,.3);transform:translateY(-1px) scale(1.08)}#bar b:active{transform:scale(.88)}#bar b.x:hover{background:#e5484d}
+</style></head><body><div id="wrap"><div id="card"><div id="bar"><b id="bp" title="Gaya sebelumnya">‹</b><b id="bn" title="Gaya berikutnya">›</b><b id="bh" title="24 jam / 12 jam">24</b><b id="bs" title="Tampilkan detik">s</b><b id="bm" title="Lebih kecil">−</b><b id="bg" title="Lebih besar">+</b><b class="x" id="bx" title="Sembunyikan widget">✕</b></div><div id="body"></div></div></div><script src="widget.js"></script></body></html>

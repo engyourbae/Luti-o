@@ -13,5 +13,6 @@ contextBridge.exposeInMainWorld("atol", {
   onMedia: fn => on("media", fn), onSys: fn => on("sys", fn), onBt: fn => on("bt", fn), onNotif: fn => on("notif", fn), onDl: fn => on("dl", fn),
   clipDel: t => inv("clip:del", t), clipClear: () => inv("clip:clear"), onClip: fn => on("clip", fn), onPhone: fn => on("phone", fn), onAsk: fn => on("open-ask", fn), onMusic: fn => on("open-music", fn),
   updDownload: () => snd("update:download"), updInstall: () => snd("update:install"), onUpdate: fn => on("update:state", fn),
+  alertLive: b => snd("alert:live", !!b), onAlertStop: fn => on("alert-stop", fn), meetCtl: o => inv("meet:ctl", o), vmuteSet: m => snd("sys:vmute", !!m),
   onHover: fn => on("hover", fn), onSettings: fn => on("settings:changed", fn), onAppMode: fn => on("appmode", fn), onFs: fn => on("fsmode", fn), onAdzanTest: fn => on("adzan-test", fn), onCursor: fn => on("cursor", fn)
 });

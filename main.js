@@ -7,14 +7,16 @@ const createUpdater = require("./lib/updater"), ICAL = require("./lib/ical"), cr
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null, sys, stopNotif = () => {}, lastClip = "", curW = 720, curH = 500, dockW = 1100, dockH = 380, lastSys = {}, upd, pwAud = false, briAud = false;
+let win, dockWin, setWin, tray, S = {}, clipHist = [], shelf = [], phone = null, sys, stopNotif = () => {}, lastClip = "", curW = 720, curH = 500, dockW = 1100, dockH = 430, lastSys = {}, upd, pwAud = false, briAud = false;
 let hit = { x: 0, y: 0, w: 0, h: 0 }, hov = false, fsLock = false, appMode = "normal", mediaPlaying = false, lastFg = "", fsOn = false;
-const why = { fs: false, app: false }, shown = { win: true, dock: true };
+const why = { fs: false, fsd: false, app: false }, shown = { win: true, dock: true };
+let alertLive = false, widWin = null, netSt = { wifi: null, ssid: "", bt: null }, stSig = "";
 const DEF = { city: "Jakarta", lat: -6.2088, lng: 106.8456, geminiKey: "", groqKey: "", cerebrasKey: "", mistralKey: "", openrouterKey: "", aiPrimary: "auto", geminiMode: "fast", aiName: "", aiUser: "", aiIdentity: "", aiRules: "", trSpell: true, model: "", eyeMin: 20, clipOn: true, autostart: false, theme: "lutio", glass: false, glassLvl: 45, accent: "", eyeColor: "", bgImg: "none", shape: "notch", size: 100, miniSize: 100, monitor: 0,
   sizeAuto: false, reservePx: 84, pillMode: "auto", openMode: "hover", robotMusic: "auto", eyeFollow: true, lyrOn: true, lyrPill: true, lyrBad: {}, cdName: "", cdDate: "", notes: [], phoneLog: [], sat: 100, warm: 0, lyrSize: 100,
   dockOn: true, pinned: null, dockSync: true, dockReserve: true, dockHide: [], adzanFile: "", hideFs: true, hideTaskbar: false, icalUrl: "", lang: "id", waterGoal: 2000, waterMin: 60, waterFrom: 8, waterTo: 21, waterCup: 140, waterSnd: true, eyeSnd: true, sitMin: 0, sitSnd: true, lyrOff: {}, todos: [], water: { d: "", ml: 0 }, shelf: [],
   pos: "center", vis: "always", fsMusic: true, appRulesOn: true, appRules: [{ exe: "winword", mode: "mini" }, { exe: "excel", mode: "mini" }, { exe: "powerpnt", mode: "mini" }],
-  autoCheck: true, autoUpdate: true, notifOn: true, notifPriv: "full", notifOpen: true, otpOn: true, meetOn: true, dotsOn: true, osdOn: true, hideWinOsd: true, osdPre: true, chargeAnim: true, batOn: true, robotOn: true, prayOn: true, sysLight: true };
+  autoCheck: true, autoUpdate: true, notifOn: true, notifPriv: "full", notifOpen: true, otpOn: true, meetOn: true, dotsOn: true, osdOn: true, hideWinOsd: true, osdPre: true, chargeAnim: true, batOn: true, robotOn: true, prayOn: true, sysLight: true,
+  clockOn: true, clockStyle: 0, clock24: true, clockSec: false, clockScale: 100, clockPos: null };
 const sfile = () => path.join(app.getPath("userData"), "settings.json");
 const load = () => { try { S = { ...DEF, ...JSON.parse(fs.readFileSync(sfile(), "utf8")) }; } catch { S = { ...DEF }; } };
 const save = () => { try { fs.writeFileSync(sfile(), JSON.stringify(S, null, 1)); } catch {} };
@@ -39,6 +41,7 @@ const syncVolKeys = () => {
 const syncOsd = () => { try { sys && sys.hideOsd(S.hideWinOsd !== false && S.osdOn !== false, S.osdPre !== false); } catch {} try { syncVolKeys(); } catch {} }; // OSD Windows disembunyikan hanya bila OSD Luti'o aktif
 const send = (ch, d) => { if (win && !win.isDestroyed()) win.webContents.send(ch, d); };
 const sendDock = (ch, d) => { if (dockWin && !dockWin.isDestroyed()) dockWin.webContents.send(ch, d); };
+const sendWid = (ch, d) => { if (widWin && !widWin.isDestroyed()) widWin.webContents.send(ch, d); };
 const display = () => { const all = screen.getAllDisplays(); return all[S.monitor] || screen.getPrimaryDisplay(); };
 
 /* ---------- jendela ---------- */
@@ -58,7 +61,7 @@ function place() {
 }
 // Dock = pengganti taskbar yang punya batas: ruang kerja Windows dikurangi reservePx, jadi jendela maksimal berhenti di atas dock.
 // Satu jalur saja ke skrip WA (syncReserve -> applyReserve) dengan satu timer, jadi perintah "off" lalu "set" selalu berurutan dan tidak balapan.
-const DOCK_BAR = 60; // tinggi dock saat diam (DIP): ikon 40 + padding 2x9 + border 2. Ikon yang membesar boleh naik sementara di atas batas.
+const DOCK_BAR = 66; // tinggi dock saat diam (DIP): ikon 44 + padding 2x10 + border 2. Ikon tidak lagi membesar bergelombang (v1.5.8), hanya memantul kecil.
 const resDip = () => Math.max(DOCK_BAR + 12, Math.min(240, +S.reservePx || 84)); // minimal dock + celah 12 DIP, supaya isi diam dock tidak menutupi aplikasi
 // dikirim ke skrip dalam piksel FISIK (skala layar/DPI) + handle jendela dock (cadangan AppBar) + mode "abs" (taskbar disembunyikan: acuan tepi layar fisik)
 const resArgs = () => { let h = "0"; try { h = String(dockWin.getNativeWindowHandle().readBigUInt64LE(0)); } catch {} return [Math.round(resDip() * screen.getPrimaryDisplay().scaleFactor), h, !!S.hideTaskbar]; };
@@ -88,7 +91,7 @@ const dropReserve = () => { clearTimeout(resTimer); if (reserved) { sys.reserve(
 function setTaskbar(hide) { dropReserve(); holdUntil = Date.now() + 2200; sys.taskbar(!!hide); placeDock(); syncReserve(0); }
 /* v1.5.0: selalu di atas. Windows bisa menurunkan jendela topmost kita bila ada jendela topmost lain, taskbar, atau menu Start naik. Ditegaskan ulang tiap 0,7 dtk dan seketika bila status topmost berubah (moveTop tidak merebut fokus). Dock dulu, pulau terakhir agar pulau di atas dock. */
 /* teks pemberitahuan "Baru" per versi (tampil sekali setelah pembaruan); tambahkan baris untuk tiap versi baru */
-const WHATS = { "1.5.8": "Baru: animasi pindah tab dirombak agar mulus, mode buka Klik (pulau hanya bereaksi saat disentuh, robot ikut bereaksi), dan riwayat kirim HP bisa dihapus", "1.5.7": "Baru: animasi pindah tab lebih halus dan ringan, serta riwayat kirim HP bisa dihapus per item atau semua", "1.5.6": "Baru: animasi pindah tab lebih halus (tidak merayap lagi di akhir) dan riwayat kirim HP bisa dihapus per item atau semua", "1.5.5": "Baru: tampilan ala ReyLand (bar navigasi bawah berpil, Sholat langit siang-malam, tab Gaya, kalender Hari ini, timer bercincin, tab Pengingat mata dan duduk, tab Minum dengan gelas, Tangkap layar plus Jendela) dan riwayat Tanya-jawab yang bisa dicari dan dihapus; plus latar pulau menyatu dengan notch dan identitas AI", "1.5.5-lama": "Baru: latar pulau (Aurora, Nusa, dll) kini menyatu dengan telinga notch sehingga tepi seragam; plus perintah identitas AI yang benar-benar terpakai, lengkung notch lebih jelas, dan pengejaan terjemahan", "1.5.4": "Baru: perintah identitas AI (nama, namamu, aturan) kini benar-benar dipakai, dan lengkung sisi atas notch lebih besar dan jelas ala Apple; plus pengejaan terjemahan, notch satu siluet, dan musik serta lirik di semua isi kapsul", "1.5.3": "Baru: identitas AI bisa diatur di Pengaturan (nama, namamu, kepribadian, aturan tetap), terjemahan ikut menampilkan pengejaan dan lafal (Jepang, Mandarin, dll), notch satu siluet yang menempel rapat dengan lengkung ala Apple, dan musik serta lirik di semua isi kapsul", "1.5.2": "Baru: dropdown Tanya/Terjemah tetap terbuka di dalam pulau, musik dan lirik bisa tampil di semua isi kapsul, serta garis bocor kapsul mini dan tepi notch kaca dirapikan", "1.5.1": "Baru: Tanya jauh lebih cepat dengan banyak penyedia AI gratis, animasi pulau lebih mulus, mode Diperkecil, dan riwayat salinan bisa dihapus serta disalin per item" };
+const WHATS = { "1.5.8": "Baru: notifikasi dan adzan bisa diklik walau ada aplikasi layar penuh, kontrol mic/video/audio rapat Zoom dari Luti'o, dock liquid glass premium (Windows + cari, ikon, Wi-Fi/baterai, multi-jendela per aplikasi), widget jam liquid glass, tampilan Sholat baru, plus animasi tab dan mode buka Klik", "1.5.7": "Baru: animasi pindah tab lebih halus dan ringan, serta riwayat kirim HP bisa dihapus per item atau semua", "1.5.6": "Baru: animasi pindah tab lebih halus (tidak merayap lagi di akhir) dan riwayat kirim HP bisa dihapus per item atau semua", "1.5.5": "Baru: tampilan ala ReyLand (bar navigasi bawah berpil, Sholat langit siang-malam, tab Gaya, kalender Hari ini, timer bercincin, tab Pengingat mata dan duduk, tab Minum dengan gelas, Tangkap layar plus Jendela) dan riwayat Tanya-jawab yang bisa dicari dan dihapus; plus latar pulau menyatu dengan notch dan identitas AI", "1.5.5-lama": "Baru: latar pulau (Aurora, Nusa, dll) kini menyatu dengan telinga notch sehingga tepi seragam; plus perintah identitas AI yang benar-benar terpakai, lengkung notch lebih jelas, dan pengejaan terjemahan", "1.5.4": "Baru: perintah identitas AI (nama, namamu, aturan) kini benar-benar dipakai, dan lengkung sisi atas notch lebih besar dan jelas ala Apple; plus pengejaan terjemahan, notch satu siluet, dan musik serta lirik di semua isi kapsul", "1.5.3": "Baru: identitas AI bisa diatur di Pengaturan (nama, namamu, kepribadian, aturan tetap), terjemahan ikut menampilkan pengejaan dan lafal (Jepang, Mandarin, dll), notch satu siluet yang menempel rapat dengan lengkung ala Apple, dan musik serta lirik di semua isi kapsul", "1.5.2": "Baru: dropdown Tanya/Terjemah tetap terbuka di dalam pulau, musik dan lirik bisa tampil di semua isi kapsul, serta garis bocor kapsul mini dan tepi notch kaca dirapikan", "1.5.1": "Baru: Tanya jauh lebih cepat dengan banyak penyedia AI gratis, animasi pulau lebih mulus, mode Diperkecil, dan riwayat salinan bisa dihapus serta disalin per item" };
 function keepTop() {
   for (const w of [dockWin, win]) { if (!w || w.isDestroyed() || !w.isVisible()) continue; try { if (!w.isAlwaysOnTop()) w.setAlwaysOnTop(true, "screen-saver"); w.moveTop(); } catch {} }
 }
@@ -105,10 +108,10 @@ function createWindows() {
     setTimeout(() => { const v = app.getVersion(); if (S.seenVer !== v) { S.seenVer = v; save(); send("whatsnew", { v, t: WHATS[v] || "" }); } }, 5000); });
   if (!topTimer) topTimer = setInterval(keepTop, 700);
   session.defaultSession.setDisplayMediaRequestHandler((req, cb) => desktopCapturer.getSources({ types: ["screen"] }).then(s => cb({ video: s[0], audio: "loopback" })).catch(() => cb({})));
-  syncDock();
+  syncDock(); syncWidget();
   // perubahan ruang kerja (akibat kita sendiri/Explorer) cukup memosisikan ulang dock; resolusi/skala/jumlah layar berubah = pasang ulang dari awal
   lastGeom = geom();
-  const onMetrics = () => { place(); broadcast(); setTimeout(keepTop, 100); const g = geom(); if (g !== lastGeom) { lastGeom = g; dropReserve(); syncReserve(1500); } placeDock(); };
+  const onMetrics = () => { place(); if (widWin && !widWin.isDestroyed()) { const b = widPlace(widWin.getBounds().width, widWin.getBounds().height); widWin.setBounds(b); } broadcast(); setTimeout(keepTop, 100); const g = geom(); if (g !== lastGeom) { lastGeom = g; dropReserve(); syncReserve(1500); } placeDock(); };
   ["display-metrics-changed", "display-added", "display-removed"].forEach(ev => screen.on(ev, onMetrics));
   // hover: bandingkan posisi kursor dengan kotak pulau (tetap jalan saat drag file dari Explorer)
   // v1.5.2: histeresis (masuk margin 2 px, keluar margin 12 px) + debounce (masuk 50 ms, keluar 160 ms) supaya kursor di tepi kotak atau kotak yang sedang beranimasi tidak membuat hover keluar-masuk dan memicu buka/tutup berulang
@@ -116,9 +119,9 @@ function createWindows() {
   setInterval(() => {
     if (!win || win.isDestroyed() || !win.isVisible()) return;
     let want = false;
-    if (!fsLock && hit.w > 0) { const p = screen.getCursorScreenPoint(), b = win.getBounds(), x = p.x - b.x, y = p.y - b.y, m = hov ? 12 : 2; want = x >= hit.x - m && x <= hit.x + hit.w + m && y >= hit.y - m && y <= hit.y + hit.h + m; }
+    if (!fsLock && hit.w > 0) { const p = screen.getCursorScreenPoint(), b = win.getBounds(), x = p.x - b.x, y = p.y - b.y, m = hov ? 12 : (alertLive ? 8 : 2); want = x >= hit.x - m && x <= hit.x + hit.w + m && y >= hit.y - m && y <= hit.y + hit.h + m; }
     if (want === hov) { hovSince = 0; return; }
-    const now = Date.now(); if (!hovSince) hovSince = now; if (now - hovSince < (want ? 50 : 160)) return;
+    const now = Date.now(); if (!hovSince) hovSince = now; if (now - hovSince < (want ? (alertLive ? 0 : 50) : 160)) return;
     hovSince = 0; hov = want; win.setIgnoreMouseEvents(!hov, { forward: true }); send("hover", hov);
   }, 33);
   // mata mengikuti kursor (v1.2.0): kirim posisi kursor (koordinat jendela, DIP) ke renderer ~25x/dtk, hanya bila berubah & opsi hidup
@@ -137,14 +140,15 @@ function syncDock() {
 }
 // satu tempat menentukan tampil/sembunyi: layar penuh, aturan aplikasi, dan mode "Sembunyikan"
 function applyVis() {
-  const wantWin = !(why.fs || why.app || S.vis === "hidden"), wantDock = !why.fs;
+  const wantWin = !(why.fs || why.app || S.vis === "hidden"), wantDock = !why.fsd;
   if (wantWin !== shown.win && win && !win.isDestroyed()) { shown.win = wantWin; wantWin ? win.showInactive() : win.hide(); }
   if (wantDock !== shown.dock) { shown.dock = wantDock; if (dockWin && !dockWin.isDestroyed()) wantDock ? dockWin.showInactive() : dockWin.hide(); }
 }
 // layar penuh: sembunyi, atau (opsi "Musik saat layar penuh") tetap tampil sebagai lirik/judul yang tidak bisa diklik
 function evalFs() {
+  // v1.5.8: saat ada notifikasi/adzan yang punya tombol (alertLive), pulau tetap tampil dan bisa diklik di atas aplikasi layar penuh; dock tetap mengikuti aturan lama
   const keep = fsOn && S.fsMusic && mediaPlaying, hideIt = fsOn && S.hideFs && !keep;
-  why.fs = hideIt; const lock = fsOn && keep;
+  why.fsd = hideIt; why.fs = hideIt && !alertLive; const lock = fsOn && keep && !alertLive;
   if (lock !== fsLock) { fsLock = lock; if (win && !win.isDestroyed()) { win.setIgnoreMouseEvents(true, { forward: true }); hov = false; send("fsmode", lock); } }
   applyVis();
 }
@@ -224,14 +228,25 @@ function taskbarPinsRaw() {
   }
   return out;
 }
+// v1.5.8: tiap jendela nyata (EnumWindows) dikelompokkan per aplikasi: { name, k, path, aum, h, wins:[{h,title,min}], fg }. Satu aplikasi bisa punya banyak jendela.
 function running() {
-  const seen = new Map();
-  for (const w of [].concat(lastSys.winx || [])) { const a = String(w).split("|"); if (a.length < 5) continue; const name = a[0], id = +a[1], h = a[2], pth = a[3], title = a.slice(4).join("|"), k = nrm(name);
-    if (!k || SKIP_RUN.has(k) || /^(program manager|windows input experience|microsoft text input application)$/i.test(title)) continue; if (!pth && !/\.|^[a-z]/i.test(name)) continue;
-    if (!seen.has(k)) seen.set(k, { name, id, h, path: pth, title, k }); }
-  return [...seen.values()];
+  const m = new Map(), mins = new Set([].concat(lastSys.winm || []).map(String)), fgh = String(lastSys.fgh || "");
+  for (const w of [].concat(lastSys.winx || [])) { const a = String(w).split("|"); if (a.length < 7) continue; const name = a[0], id = +a[1], h = a[2], pth = a[3], min = a[4] === "1", aum = String(a[5] || "").toLowerCase(), title = a.slice(6).join("|"), k = nrm(name);
+    if (!k || SKIP_RUN.has(k) || /^(program manager|windows input experience|microsoft text input application)$/i.test(title)) continue;
+    let r = m.get(k); if (!r) { r = { name, id, h, path: pth, title, k, aum, wins: [], fg: false }; m.set(k, r); }
+    if (!r.aum && aum) r.aum = aum; if (!r.path && pth) r.path = pth;
+    r.wins.push({ h, title, min }); if (h === fgh && !min) { r.fg = true; r.h = h; r.title = title; } }
+  return [...m.values()];
 }
-const pinMatch = (e, r) => (e.exe && nrm(e.exe) === r.k) || (e.path && nrm(path.basename(e.path)) === r.k) || (nrm(e.name).length >= 4 && (r.k.includes(nrm(e.name)) || nrm(e.name).includes(r.k)));
+// nama di dock -> nama proses yang berbeda (mis. "Microsoft Edge" = msedge, "Kalkulator" = CalculatorApp)
+const ALIAS = { edge: "msedge", microsoftedge: "msedge", kalkulator: "calculatorapp", calculator: "calculatorapp", terminal: "windowsterminal", windowsterminal: "windowsterminal", fileexplorer: "explorer", filemanager: "explorer", visualstudiocode: "code", vscode: "code", word: "winword", microsoftword: "winword", excel: "excel", microsoftexcel: "excel", powerpoint: "powerpnt", microsoftpowerpoint: "powerpnt", microsoftteams: "msteams", teams: "msteams", googlechrome: "chrome", mozillafirefox: "firefox", paint: "mspaint", zoomworkplace: "zoom", obsstudio: "obs64", obs: "obs64", foto: "microsoftphotos", photos: "microsoftphotos", pengaturan: "systemsettings", settings: "systemsettings", commandprompt: "cmd", taskmanager: "taskmgr", pemutarmedia: "wmplayer", mediaplayer: "wmplayer" };
+const pinMatch = (e, r) => {
+  const ea = String(e.aumid || "").toLowerCase();
+  if (ea && r.aum && (ea === r.aum || ea.split("!")[0] === r.aum.split("!")[0])) return true; // aplikasi Store/UWP: cocok lewat AUMID/paket, bukan tebakan nama
+  if (e.exe && nrm(e.exe) === r.k) return true; if (e.path && nrm(path.basename(e.path)) === r.k) return true;
+  const n = nrm(e.name); if (!n) return false; const al = ALIAS[n]; if (al && nrm(al) === r.k) return true;
+  return n.length >= 4 && r.k.length >= 3 && (r.k.includes(n) || n.includes(r.k));
+};
 const iconCache = new Map(), iconTry = new Map(); let dockPushT = 0, lastItems = [], dockSig = "";
 const letterOf = n => (String(n || "?").trim().charAt(0) || "?").toUpperCase();
 const hue = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -278,33 +293,71 @@ function dockEntries() {
     let k = "p:" + nrm(e.exe || e.name);
     if (seen.has(k)) { if (e.src !== "taskbar") continue; k += "-" + (nrm(e.lnk ? path.basename(e.lnk, ".lnk") : e.name || e.aumid) || "x"); let n = 2, k0 = k; while (seen.has(k)) k = k0 + n++; }
     seen.add(k); e.key = k; if (hide.has(k)) continue;
-    const r = runs.find(x => !used.has(x.k) && pinMatch(e, x)); if (r) used.add(r.k); e.run = !!r; e.h = r ? r.h : ""; e.rn = r ? r.name : ""; e.rpath = r ? r.path : ""; e.pinned = true; out.push(e); }
-  for (const r of runs) { if (used.has(r.k)) continue; const key = "r:" + r.k; if (hide.has(key) || seen.has(key)) continue; out.push({ key, name: r.name.replace(/\.exe$/i, ""), path: r.path, exe: r.name, rpath: r.path, aumid: "", run: true, h: r.h, pinned: false, src: "run" }); }
+    const r = runs.find(x => !used.has(x.k) && pinMatch(e, x)); if (r) used.add(r.k); e.run = !!r; e.h = r ? r.h : ""; e.rn = r ? r.name : ""; e.rpath = r ? r.path : ""; e.wins = r ? r.wins : []; e.fg = r ? r.fg : false; e.pinned = true; out.push(e); }
+  for (const r of runs) { if (used.has(r.k)) continue; const key = "r:" + r.k; if (hide.has(key) || seen.has(key)) continue; out.push({ key, name: r.name.replace(/\.exe$/i, ""), path: r.path, exe: r.name, rpath: r.path, aumid: "", run: true, h: r.h, wins: r.wins, fg: r.fg, pinned: false, src: "run" }); }
   return out;
 }
 function dockView() {
   lastItems = dockEntries();
   const items = [{ music: true, name: "Musik", key: "music" }], pinned = lastItems.filter(e => e.pinned), temp = lastItems.filter(e => !e.pinned);
-  const mk = e => ({ key: e.key, name: e.name, icon: iconFor(e), letter: letterOf(e.name), hue: hue(e.name), run: !!e.run, pinned: !!e.pinned, exe: e.rn || e.exe || "", h: e.h || "" });
+  const mk = e => { const w = e.wins || []; return { key: e.key, name: e.name, icon: iconFor(e), letter: letterOf(e.name), hue: hue(e.name), run: !!e.run, pinned: !!e.pinned, exe: e.rn || e.exe || "", h: e.h || "", n: w.length, fg: !!e.fg, min: w.length > 0 && w.every(x => x.min) }; };
   return [...items, ...pinned.map(mk), ...(temp.length ? [{ sep: true, key: "sep" }] : []), ...temp.slice(0, 9).map(mk)];
 }
 function schedDock(force) {
-  clearTimeout(dockPushT); dockPushT = setTimeout(() => { if (!dockWin || dockWin.isDestroyed()) return; const v = dockView(), sig = JSON.stringify(v.map(x => [x.key, x.run, !!x.icon])); if (force || sig !== dockSig) { dockSig = sig; sendDock("dock:items", v); } }, 250);
+  clearTimeout(dockPushT); dockPushT = setTimeout(() => { if (!dockWin || dockWin.isDestroyed()) return; const v = dockView(), sig = dsig(v); if (force || sig !== dockSig) { dockSig = sig; sendDock("dock:items", v); } }, 250);
 }
-const dockList = async () => { const v = dockView(); dockSig = JSON.stringify(v.map(x => [x.key, x.run, !!x.icon])); return v; };
-// buka aplikasinya: pintasan dulu (memuat argumen/profil), lalu AppID shell (berlaku untuk UWP DAN Win32 dari Menu Mulai), lalu jalur exe
-function openEntry(e) {
-  const viaId = () => { if (e.aumid) return openAumid(e.aumid); const q = e.path || e.rpath; if (q) shell.openPath(q); };
-  if (e.lnk && fs.existsSync(e.lnk)) return shell.openPath(e.lnk).then(err => { if (err) viaId(); }).catch(viaId);
-  viaId();
+const dsig = v => JSON.stringify(v.map(x => [x.key, x.run, !!x.icon, x.n, x.fg, x.min]));
+const dockList = async () => { const v = dockView(); dockSig = dsig(v); return v; };
+// buka aplikasinya, berurutan sampai ada yang berhasil: pintasan (.lnk) -> AppID shell (UWP/Win32 Menu Mulai) -> jalur exe (openPath, lalu cmd start) -> cari namanya di daftar Menu Mulai.
+// Gagal semua = ikon di dock bergetar (dock:fail), bukan diam saja.
+async function openEntry(e) {
+  const oneOf = async fn => { try { return await fn(); } catch { return false; } };
+  if (e.lnk && fs.existsSync(e.lnk) && await oneOf(async () => !(await shell.openPath(e.lnk)))) return true;
+  if (e.aumid && okId(e.aumid)) { openAumid(e.aumid); return true; }
+  const p = e.path || e.rpath || appIdPath(e.aumid || "");
+  if (p && fs.existsSync(p)) {
+    if (await oneOf(async () => !(await shell.openPath(p)))) return true;
+    if (await oneOf(async () => { spawn("cmd.exe", ["/c", "start", "", p], { detached: true, stdio: "ignore", windowsHide: true }).unref(); return true; })) return true;
+  }
+  const n = nrm(e.name), apps = n ? await oneOf(() => loadApps()) : [];
+  const a = Array.isArray(apps) && (apps.find(x => nrm(x.Name) === n) || (n.length >= 4 && apps.find(x => nrm(x.Name).includes(n) || n.includes(nrm(x.Name)))));
+  if (a && okId(a.AppID)) { openAumid(a.AppID); return true; }
+  sendDock("dock:fail", e.key); return false;
 }
+// klik ikon: belum jalan = buka; 1 jendela = fokus (atau minimalkan bila sedang aktif, seperti taskbar); banyak jendela = bergilir (daftar jendela ditampilkan renderer dock)
 function launchEntry(e) {
-  if (e.run && e.h && /^\d+$/.test(String(e.h)) && +e.h > 0) return sys.focus(e.h, ok => { if (!ok) openEntry(e); }); // jendela hilang/gagal difokuskan: buka ulang
-  openEntry(e);
+  const w = (e.wins || []).filter(x => /^\d+$/.test(String(x.h)) && +x.h > 0); if (!e.run || !w.length) return openEntry(e);
+  if (w.length === 1) { if (e.fg && !w[0].min) return sys.minWin(w[0].h); return sys.focus(w[0].h, ok => { if (!ok) openEntry(e); }); }
+  const i = w.findIndex(x => String(x.h) === String(lastSys.fgh)), nx = w[(i + 1) % w.length]; sys.focus(nx.h, ok => { if (!ok) openEntry(e); });
 }
 // pencarian aplikasi (Menu Mulai) untuk dock
 let appCache = [], appAt = 0;
 const loadApps = () => new Promise(res => { if (appCache.length && Date.now() - appAt < 600000) return res(appCache); sys.startApps(l => { if (l.length) { appCache = l; appAt = Date.now(); } res(appCache); }); });
+
+/* ---------- status untuk kolom ke-3 dock (Wi-Fi, baterai, suara, mic/kamera) ---------- */
+const online = () => { try { return Object.values(os.networkInterfaces()).flat().some(i => i && !i.internal && i.family === "IPv4" && !/^169\.254/.test(i.address)); } catch { return false; } };
+const statusObj = () => ({ wifi: netSt.wifi, ssid: netSt.ssid, bt: netSt.bt, net: online(), bat: lastSys.bat, ac: lastSys.ac, vol: lastSys.vol, vmute: lastSys.vmute, mic: !!lastSys.mic, cam: !!lastSys.cam, micmute: !!lastSys.micmute });
+function pushStatus(force) { if (!dockWin || dockWin.isDestroyed()) return; const o = statusObj(), sig = JSON.stringify(o); if (!force && sig === stSig) return; stSig = sig; sendDock("dock:status", o); }
+const pollNet = () => { if (!dockWin || dockWin.isDestroyed() || !sys) return; sys.radios(r => { netSt = { wifi: r.wifi ?? null, ssid: r.ssid || "", bt: r.bt ?? null }; pushStatus(); }); };
+
+/* ---------- widget jam (jendela transparan kecil di desktop; tidak selalu di atas) ---------- */
+function widPlace(w, h) { const d = display(), a = d.workArea, p = S.clockPos && isFinite(S.clockPos.x) ? S.clockPos : { x: a.x + 64, y: a.y + 110 };
+  const x = Math.round(Math.max(a.x - w + 80, Math.min(a.x + a.width - 80, p.x))), y = Math.round(Math.max(a.y, Math.min(a.y + a.height - 60, p.y))); return { x, y, width: w, height: h }; }
+function syncWidget() {
+  if (S.clockOn !== false && !widWin) {
+    const b = widPlace(460, 280);
+    widWin = new BrowserWindow({ ...b, transparent: true, frame: false, resizable: false, movable: false, skipTaskbar: true, hasShadow: false, focusable: false, alwaysOnTop: false, show: false, backgroundColor: "#00000000", webPreferences: { preload: path.join(__dirname, "renderer", "widget-preload.js"), contextIsolation: true } });
+    widWin.setIgnoreMouseEvents(true, { forward: true }); widWin.loadFile(path.join(__dirname, "renderer", "widget.html"));
+    widWin.once("ready-to-show", () => { if (widWin && !widWin.isDestroyed()) { widWin.showInactive(); widWin.blur(); } }); widWin.on("closed", () => (widWin = null));
+  } else if (S.clockOn === false && widWin) { try { widWin.close(); } catch {} widWin = null; }
+}
+H("widget:get", () => pub());
+ipcMain.on("widget:ignore", (_, b) => widWin && !widWin.isDestroyed() && widWin.setIgnoreMouseEvents(!!b, { forward: true }));
+ipcMain.on("widget:size", (_, o) => { if (!widWin || widWin.isDestroyed() || !o) return; const w = Math.max(120, Math.min(900, Math.round(+o.w || 460))), h = Math.max(80, Math.min(700, Math.round(+o.h || 280))), b = widWin.getBounds(); if (b.width !== w || b.height !== h) widWin.setBounds({ x: b.x, y: b.y, width: w, height: h }); });
+ipcMain.on("widget:move", (_, o) => { if (!widWin || widWin.isDestroyed() || !o) return; const b = widWin.getBounds(), p = widPlace(b.width, b.height), nx = Math.round(+o.x), ny = Math.round(+o.y); if (!isFinite(nx) || !isFinite(ny)) return; const a = display().workArea; widWin.setPosition(Math.max(a.x - b.width + 80, Math.min(a.x + a.width - 80, nx)), Math.max(a.y, Math.min(a.y + a.height - 60, ny))); });
+ipcMain.on("widget:moved", () => { if (!widWin || widWin.isDestroyed()) return; const b = widWin.getBounds(); S.clockPos = { x: b.x, y: b.y }; save(); });
+ipcMain.on("widget:pos", (_, o) => { if (!widWin || widWin.isDestroyed()) return; const b = widWin.getBounds(); sendWid("widget:bounds", b); });
+H("widget:bounds", () => (widWin && !widWin.isDestroyed() ? widWin.getBounds() : null));
 
 /* ---------- clipboard ---------- */
 setInterval(() => {
@@ -387,6 +440,8 @@ setInterval(() => {
 
 /* ---------- IPC ---------- */
 const H = (ch, fn) => ipcMain.handle(ch, (_, ...a) => fn(...a));
+ipcMain.on("alert:live", (_, on) => { on = !!on; if (on === alertLive) return; alertLive = on; evalFs(); applyVis();
+  try { if (on) globalShortcut.register("Control+Alt+X", () => send("alert-stop")); else globalShortcut.unregister("Control+Alt+X"); } catch {} }); // Ctrl+Alt+X = hentikan adzan / tutup notifikasi (hanya terdaftar selama notifikasi tampil)
 ipcMain.on("isl:rect", (_, r) => { if (r && isFinite(r.w)) hit = { x: +r.x, y: +r.y, w: +r.w, h: +r.h }; });
 ipcMain.on("settings:open", (_, pg) => openSettings(pg));
 ipcMain.on("focus", () => win.focus());
@@ -404,6 +459,7 @@ ipcMain.on("win:focus", (_, id) => sys.focus(id));
 H("settings:set", p => { Object.assign(S, p); save();
   if ("autostart" in p) app.setLoginItemSettings({ openAtLogin: !!p.autostart });
   if ("dockOn" in p) { syncDock(); syncReserve(); }
+  if ("clockOn" in p) syncWidget();
   if ("hideWinOsd" in p || "osdOn" in p || "osdPre" in p) syncOsd();
   if ("dockReserve" in p) syncReserve(); if ("reservePx" in p) syncReserve(350);
   if ("dockSync" in p || "dockHide" in p) schedDock(true);
@@ -413,7 +469,7 @@ H("settings:set", p => { Object.assign(S, p); save();
   if ("vis" in p || "hideFs" in p || "fsMusic" in p) { evalFs(); applyVis(); }
   if ("appRules" in p || "appRulesOn" in p) evalApp();
   broadcast(); return S; });
-const broadcast = () => { const d = pub(); send("settings:changed", d); sendDock("settings:changed", d); if (setWin && !setWin.isDestroyed()) setWin.webContents.send("settings:changed", d); };
+const broadcast = () => { const d = pub(); send("settings:changed", d); sendDock("settings:changed", d); sendWid("settings:changed", d); if (setWin && !setWin.isDestroyed()) setWin.webContents.send("settings:changed", d); };
 H("update:state", () => upd.state());
 ipcMain.on("update:check", () => upd.check()); ipcMain.on("update:download", () => upd.download()); ipcMain.on("update:install", () => upd.install());
 H("app:info", () => ({ version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node }));
@@ -425,6 +481,12 @@ ipcMain.on("media:cmd", (_, c) => sys.mediaKey(c));
 ipcMain.on("media:seek", (_, s) => sys.seek(s));
 ipcMain.on("vol", (_, v) => { v = Math.round(+v); if (!isFinite(v)) return; guardVol(); v = Math.max(0, Math.min(100, v)); if (lastSys.vmute && v > 0) { sys.setMute(0, false); lastSys.vmute = false; } lastSys.vol = v; sys.setVol(v); });
 ipcMain.on("micmute", (_, m) => sys.setMute(1, m));
+// v1.5.8: kontrol rapat dari Luti'o. Zoom lewat UI Automation, Teams/Meet lewat pintasan; mic gagal = cadangan: bisukan mikrofon sistem
+const MEETWIN = [["zoom", /^zoom$/i, /zoom meeting|zoom workplace/i], ["teams", /teams/i, /meeting|rapat|\| microsoft teams/i], ["meet", /chrome|msedge|firefox|brave|opera|vivaldi/i, /meet - |google meet/i]];
+function meetWin() { for (const w of [].concat(lastSys.winx || [])) { const a = String(w).split("|"); if (a.length < 7) continue; const m = MEETWIN.find(x => x[1].test(a[0]) && x[2].test(a.slice(6).join("|"))); if (m) return { app: m[0], h: a[2] }; } return null; }
+H("meet:ctl", o => new Promise(res => { const mw = meetWin(), act = o && ["state", "mic", "cam"].includes(o.act) ? o.act : "state"; if (!mw) return res({ ok: false, none: true });
+  sys.meet(mw.app, act, mw.h, r => { if (!r.ok && act === "mic") { const m = !lastSys.micmute; sys.setMute(1, m); lastSys.micmute = m; return res({ ok: true, via: "sys", app: mw.app, mic: m ? "muted" : "live", cam: "" }); } res({ ...r, app: mw.app }); }); }));
+ipcMain.on("sys:vmute", (_, m) => { guardVol(); sys.setMute(0, !!m); lastSys.vmute = !!m; send("sys", lastSys); pushStatus(); });
 H("lyrics", q => NET.lyrics(q)); // v1.5.3: persona AI tersimpan di setelan (tidak hilang saat update); hanya dipakai untuk Tanya, bukan Terjemah
 const persona = () => { const c = (v, n) => String(v || "").trim().slice(0, n), nm = c(S.aiName, 60), us = c(S.aiUser, 60), id = c(S.aiIdentity, 1500), rl = c(S.aiRules, 1500); if (!nm && !us && !id && !rl) return ""; return ["Kamu adalah asisten di aplikasi Luti'o. Berikut pengaturan tetap dari pemilik; ini FAKTA yang kamu ketahui dan harus kamu pakai di setiap jawaban, tanpa menyebut bahwa ini pengaturan:", nm && `Namamu: ${nm}. Jika ditanya siapa dirimu atau namamu, jawab ${nm}.`, us && `Nama pengguna yang kamu layani: ${us}. Jika ditanya siapa nama pengguna atau "namaku", jawab ${us}; sapa dengan nama itu bila wajar.`, id && `Identitas dan kepribadianmu: ${id}`, rl && `Aturan yang harus kamu ikuti (termasuk apa yang dilakukan bila ditanya hal tertentu): ${rl}`].filter(Boolean).join("\n"); };
 H("ai", (p, o) => NET.ai(S, p, o === true || (o && o.persona) ? persona() : "")); H("ai:last", () => NET.last()); H("ai:test", () => NET.test(S)); H("convert", (a, f, t) => NET.convert(a, f, t));
@@ -474,9 +536,29 @@ ipcMain.on("dock:ignore", (e, b) => dockWin && !dockWin.isDestroyed() && dockWin
 
 
 H("dock:list", () => dockList());
+// daftar jendela satu aplikasi (dengan miniatur) dan semua jendela terbuka; id sumber desktopCapturer "window:HWND:0" = handle jendela
+async function winThumbs(list, w = 320, h = 200) {
+  let src = []; try { src = await desktopCapturer.getSources({ types: ["window"], thumbnailSize: { width: w, height: h }, fetchWindowIcons: false }); } catch {}
+  const by = new Map(src.map(x => [x.id.split(":")[1], x])); return list.map(x => { const t = by.get(String(x.h)); return { h: String(x.h), title: String(x.title || "").slice(0, 90), min: !!x.min, thumb: t && !t.thumbnail.isEmpty() && !x.min ? t.thumbnail.toDataURL() : "" }; });
+}
+H("dock:wins", async key => { const e = lastItems.find(x => x.key === key); return e && e.wins ? winThumbs(e.wins.slice(0, 8)) : []; });
+H("dock:allwins", async () => { const g = dockEntries().filter(e => (e.wins || []).length).map(e => ({ key: e.key, name: e.name, icon: iconCache.get(e.key) || "", letter: letterOf(e.name), hue: hue(e.name), wins: e.wins.slice(0, 8) })); const flat = g.flatMap(x => x.wins), th = await winThumbs(flat, 240, 150), by = new Map(th.map(x => [x.h, x]));
+  return g.map(x => ({ key: x.key, name: x.name, icon: x.icon, letter: x.letter, hue: x.hue, wins: x.wins.map(w => by.get(String(w.h))).filter(Boolean) })); });
+ipcMain.on("dock:closewin", (_, h) => { if (/^\d+$/.test(String(h))) { sys.closeWin(h); setTimeout(() => schedDock(true), 900); } });
+ipcMain.on("dock:closeall", (_, key) => { const e = lastItems.find(x => x.key === key); if (e) { (e.wins || []).forEach(w => sys.closeWin(w.h)); setTimeout(() => schedDock(true), 900); } });
+ipcMain.on("dock:newwin", (_, key) => { const e = lastItems.find(x => x.key === key); if (e) openEntry(e); });
+ipcMain.on("dock:act", (_, a) => {
+  const K = { start: [[0x5B, "d"], [0x5B, "u"]], search: [[0x5B, "d"], [0x53, "d"], [0x53, "u"], [0x5B, "u"]], wifi: [[0x5B, "d"], [0x41, "d"], [0x41, "u"], [0x5B, "u"]], task: [[0x5B, "d"], [0x09, "d"], [0x09, "u"], [0x5B, "u"]] };
+  if (K[a]) return sys.keys(K[a]);
+  if (a === "bat") return void spawn("explorer.exe", ["ms-settings:batterysaver"], { detached: true, stdio: "ignore" }).unref();
+  if (a === "vol") { guardVol(); const m = !lastSys.vmute; sys.setMute(0, m); lastSys.vmute = m; send("sys", lastSys); return pushStatus(); }
+  if (a === "settings") return openSettings();
+  if (a === "island") return send("open-music");
+});
+H("dock:status", () => statusObj());
 ipcMain.on("dock:click", (_, key) => { const e = lastItems.find(x => x.key === key); if (e) launchEntry(e); });
 ipcMain.on("dock:ctx", (_, key) => {
-  const e = lastItems.find(x => x.key === key); if (!e) return; const hide = () => { S.dockHide = [...new Set([...(S.dockHide || []), e.key])]; save(); schedDock(true); }, T = [{ label: e.run ? "Pindah ke jendela" : "Buka", click: () => launchEntry(e) }, { type: "separator" }];
+  const e = lastItems.find(x => x.key === key); if (!e) return; const nw = (e.wins || []).length; const hide = () => { S.dockHide = [...new Set([...(S.dockHide || []), e.key])]; save(); schedDock(true); }, T = [{ label: e.run ? "Pindah ke jendela" : "Buka", click: () => launchEntry(e) }, ...(e.run ? [{ label: "Jendela baru", click: () => openEntry(e) }, ...(nw > 1 ? [{ label: `Tutup semua jendela (${nw})`, click: () => (e.wins || []).forEach(w => sys.closeWin(w.h)) }] : [{ label: "Tutup jendela", click: () => (e.wins || []).forEach(w => sys.closeWin(w.h)) }])] : []), { type: "separator" }];
   if (e.pinned) T.push({ label: "Hapus dari dock", click: () => { if (e.src === "manual" || e.src === "default") { S.pinned = pins().filter(x => nrm(path.basename(x.path || x.name, path.extname(x.path || ""))) !== nrm(e.exe || e.name) && nrm(x.name) !== nrm(e.name)); save(); schedDock(true); } else hide(); } });
   else T.push({ label: "Sematkan di dock", click: () => { S.pinned = [...pins(), { name: e.name, path: e.rpath || e.path || "" }]; S.dockHide = (S.dockHide || []).filter(k => k !== e.key); save(); schedDock(true); } }, { label: "Sembunyikan dari dock", click: hide });
   Menu.buildFromTemplate(T).popup({ window: dockWin });
@@ -524,13 +606,13 @@ app.whenReady().then(() => {
   NET.setDir(dir);
   sys = createSys(dir, (ch, d) => {
     if (ch === "aud") { if (d.ac !== undefined) pwAud = true; if (d.bri !== undefined) briAud = true; if (d.vol !== undefined || d.vmute !== undefined || d.bri !== undefined) sys.osdArm(); d = dropStaleVol(d); lastSys = { ...lastSys, ...d }; send("sys", lastSys); return; } // volume/mute berubah (tombol keras, aplikasi lain, slider): teruskan seketika
-    if (ch === "sys") { if (d.bri !== undefined && d.bri !== lastSys.bri) sys.osdArm(); d = dropStaleVol(d); if (pwAud) { delete d.ac; delete d.bat; } if (briAud) delete d.bri; /* proses audio lebih cepat & sumber utama: hindari nilai basi dari poll */ lastSys = { ...lastSys, ...d, cpu }; send("sys", lastSys); if (d.procs) sendDock("procs", d.procs); if (d.winx) schedDock();
+    if (ch === "sys") { if (d.bri !== undefined && d.bri !== lastSys.bri) sys.osdArm(); d = dropStaleVol(d); if (pwAud) { delete d.ac; delete d.bat; } if (briAud) delete d.bri; /* proses audio lebih cepat & sumber utama: hindari nilai basi dari poll */ lastSys = { ...lastSys, ...d, cpu }; send("sys", lastSys); if (d.procs) sendDock("procs", d.procs); if (d.winx) schedDock(); pushStatus();
       if (d.fs !== undefined) { const f = d.fs === 3 || d.fs === 4; if (f !== fsOn) { fsOn = f; evalFs(); } }
       if (d.fg !== undefined && d.fg !== lastFg) { lastFg = d.fg; evalApp(); } }
     else { if (ch === "media") { sendDock("media", d); const pl = !!d.playing; if (pl !== mediaPlaying) { mediaPlaying = pl; if (fsOn) evalFs(); } } send(ch, d); }
   }, { light: S.sysLight !== false });
   upd = createUpdater({ app, settings: () => S, onState: st => { send("update:state", st); if (setWin && !setWin.isDestroyed()) setWin.webContents.send("update:state", st); } }); upd.start();
-  sys.start(); setTimeout(syncOsd, 1500); setTimeout(readTaskband, 2500); setInterval(readTaskband, 60000); if (S.hideTaskbar) { holdUntil = Date.now() + 3600; setTimeout(() => { sys.taskbar(true); placeDock(); }, 1500); }
+  sys.start(); setTimeout(pollNet, 3500); setInterval(pollNet, 30000); setTimeout(syncOsd, 1500); setTimeout(readTaskband, 2500); setInterval(readTaskband, 60000); if (S.hideTaskbar) { holdUntil = Date.now() + 3600; setTimeout(() => { sys.taskbar(true); placeDock(); }, 1500); }
   if ((S.sat ?? 100) !== 100 || (S.warm ?? 0) > 0) setTimeout(() => sys.fx((S.sat ?? 100) / 100, (S.warm ?? 0) / 100), 2500);
   stopNotif = startNotif(dir, t => { send("notif", t); sendDock("bounce", t.appId + " " + t.app + (t.web ? " " + t.web.browser + " " + t.web.name : "")); });
   try { globalShortcut.register("Control+Alt+Space", () => { win.focus(); send("open-ask"); }); } catch {}
@@ -539,7 +621,9 @@ app.whenReady().then(() => {
     { label: "Buka pulau", click: () => { if (S.vis === "hidden") { S.vis = "always"; save(); applyVis(); broadcast(); } send("open-music"); } },
     { label: "Pengaturan…", click: () => openSettings() },
     { label: "Cek pembaruan", click: () => { upd.check(); openSettings("tentang"); } },
+    { label: "Hentikan adzan / tutup notifikasi (Ctrl+Alt+X)", click: () => send("alert-stop") },
     { label: "Dock", type: "checkbox", checked: !!S.dockOn, click: m => { S.dockOn = m.checked; save(); syncDock(); } },
+    { label: "Widget jam", type: "checkbox", checked: S.clockOn !== false, click: m => { S.clockOn = m.checked; save(); syncWidget(); broadcast(); } },
     { label: "Mulai bersama Windows", type: "checkbox", checked: !!S.autostart, click: m => { S.autostart = m.checked; save(); app.setLoginItemSettings({ openAtLogin: m.checked }); } },
     { type: "separator" }, { label: "Keluar", click: () => app.quit() }]));
 });

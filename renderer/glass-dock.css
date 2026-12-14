@@ -1,41 +1,48 @@
-/* Luti'o — Liquid Glass, bagian 2 (dock). Aktif bila :root[data-glass="1"] (diatur LTHEMES.apply di dock.js). Variabel kaca didefinisikan ulang di sini
-   karena jendela dock tidak memuat glass.css. Jendela transparan tidak bisa blur desktop: kaca = tembus pandang + kilau tepi. */
+/* Luti'o — Liquid Glass v1.5.8 (dock). Selalu aktif di dock. Jendela transparan tidak bisa mengaburkan desktop, jadi kaca dibentuk dari: tint tembus pandang,
+   tepi pelangi (dispersi cahaya) yang berputar mengikuti arah kursor, kilau permukaan, dan lensa pegas yang melar saat bergeser. Hanya transform/opacity yang dianimasikan. */
 @property --mo{syntax:"<number>";inherits:true;initial-value:0}
-:root{--gspring:cubic-bezier(.34,1.56,.64,1);--islg:var(--isl)}
-:root[data-glass="1"]{--gh1:rgba(255,255,255,.20);--gh2:rgba(255,255,255,.06);--gh1x:rgba(255,255,255,.32);--gh2x:rgba(255,255,255,.12);--gln:rgba(255,255,255,.16);--gtop:rgba(255,255,255,.55);--gbot:rgba(255,255,255,.12);--ggl:.18}
-:root[data-glass="1"][data-lt="1"]{--gh1:rgba(255,255,255,.78);--gh2:rgba(255,255,255,.30);--gh1x:rgba(255,255,255,.95);--gh2x:rgba(255,255,255,.55);--gln:rgba(255,255,255,.7);--gtop:rgba(255,255,255,.95);--gbot:rgba(20,30,70,.12);--ggl:.45}
-
-/* dock: badan kaca + bingkai bias cahaya + kilau; saat ruang disisihkan (body.rsv) tetap kaca di atas alas tema */
-:root[data-glass="1"] #dock,:root[data-glass="1"] body.rsv #dock{background:var(--islg);border-color:transparent;backdrop-filter:blur(18px) saturate(1.5);
-  box-shadow:0 14px 34px -12px rgba(0,0,0,.6),inset 0 1px 0 var(--gtop),inset 0 -1px 0 var(--gbot),inset 0 0 24px -8px var(--gh1)}
-:root[data-glass="1"][data-lt="1"] #dock{box-shadow:0 14px 34px -14px rgba(20,30,60,.4),inset 0 1px 0 var(--gtop),inset 0 -1px 0 var(--gbot),inset 0 0 24px -8px var(--gh1)}
-:root[data-glass="1"] #dock::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(150px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,calc(var(--mo,0) * var(--ggl) * 1.3)),transparent 70%),
-    linear-gradient(115deg,rgba(255,255,255,var(--ggl)) 0%,rgba(255,255,255,.04) 30%,rgba(255,255,255,0) 50%,rgba(255,255,255,0) 72%,rgba(255,255,255,.07) 100%),radial-gradient(110% 80% at 50% -30%,rgba(255,255,255,calc(var(--ggl) * .9)),transparent 60%)}
-:root[data-glass="1"] #dock::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
-  background:radial-gradient(120px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,calc(var(--mo,0) * .95)),transparent 70%),linear-gradient(165deg,var(--gtop),rgba(255,255,255,0) 30%,rgba(255,255,255,0) 66%,var(--gbot));
+@property --ang{syntax:"<angle>";inherits:true;initial-value:0deg}
+:root{--dg:color-mix(in srgb,var(--isl) 48%,transparent);--dgh:rgba(255,255,255,.2);--dgl:rgba(255,255,255,.55);--dgd:rgba(255,255,255,.1)}
+:root[data-lt="1"]{--dg:color-mix(in srgb,var(--isl) 62%,transparent);--dgh:rgba(255,255,255,.65);--dgl:rgba(255,255,255,.95);--dgd:rgba(30,40,80,.14)}
+#base{background:linear-gradient(180deg,color-mix(in srgb,var(--isl) 92%,var(--acc) 8%),var(--isl))}
+#dock{background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.03) 46%,rgba(255,255,255,.08)),var(--dg);
+  box-shadow:0 22px 44px -16px rgba(0,0,0,.65),0 4px 14px -6px rgba(0,0,0,.4),inset 0 1.5px 0 var(--dgl),inset 0 -1.5px 0 var(--dgd),inset 0 0 30px -10px var(--dgh);
+  transition:background .4s,--mo .35s ease}
+body.rsv #dock{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.04) 50%,rgba(255,255,255,.1)),color-mix(in srgb,var(--isl) 70%,var(--acc) 6%)}
+/* tepi pelangi: cincin 1.6px, warna berputar mengikuti kursor (--ang dihitung glass-fx.js), makin terang saat disentuh */
+#dock::after,:is(#pv,#aw,#sp)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.6px;pointer-events:none;z-index:3;
+  background:linear-gradient(165deg,rgba(255,255,255,.85),rgba(255,255,255,0) 28%,rgba(255,255,255,0) 64%,rgba(255,255,255,.35)),conic-gradient(from var(--ang,0deg),#ff5ea8,#ffb23d,#e8ff4d,#4dffc4,#4d9bff,#b266ff,#ff5ea8);background-blend-mode:normal,normal;opacity:calc(.5 + var(--mo,0) * .5);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-:root[data-glass="1"] #dock{transition:background .4s,--mo .35s ease}
+#dock::after{background:conic-gradient(from var(--ang,0deg),#ff5ea8,#ffb23d,#e8ff4d,#4dffc4,#4d9bff,#b266ff,#ff5ea8);opacity:calc(.32 + var(--mo,0) * .6);mix-blend-mode:screen}
+:root[data-lt="1"] #dock::after{mix-blend-mode:normal;opacity:calc(.5 + var(--mo,0) * .45)}
+/* kilau permukaan + pantulan lembut */
+#dock::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:radial-gradient(170px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,calc(var(--mo,0) * .3)),transparent 70%),linear-gradient(112deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,.04) 26%,transparent 46%,transparent 74%,rgba(255,255,255,.1) 100%),radial-gradient(90% 60% at 50% -20%,rgba(255,255,255,.3),transparent 62%)}
 :root[data-geco="1"] #dock{--mo:0!important}
-@media (prefers-reduced-motion:reduce){:root[data-glass="1"] #dock{--mo:0!important}}
-:root[data-glass="1"] .sep{background:var(--gln)}
-/* ikon: kilau kaca di atas gambar, titik aktif menyala, bayangan lembut */
-:root[data-glass="1"] .ic.on::after{box-shadow:0 0 8px var(--acc)}
-:root[data-glass="1"] .lt{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.22),0 6px 12px -6px rgba(0,0,0,.5)}
-:root[data-glass="1"] .mus{background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0) 58%),linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 40%,#ff4d79));box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 6px 14px -7px color-mix(in srgb,var(--acc) 80%,transparent)}
-:root[data-glass="1"] .srch{background:linear-gradient(180deg,var(--gh1x),var(--gh2x));box-shadow:inset 0 1px 0 var(--gtop),inset 0 0 0 1px var(--gln)}
-
-/* pratinjau jendela & kotak cari: panel kaca */
-:root[data-glass="1"] :is(#pv,#sp){background:var(--islg);border-color:transparent;
-  box-shadow:0 18px 40px -14px rgba(0,0,0,.65),inset 0 1px 0 var(--gtop),inset 0 -1px 0 var(--gbot),inset 0 0 24px -8px var(--gh1)}
-:root[data-glass="1"] :is(#pv,#sp)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
-  background:linear-gradient(165deg,var(--gtop),rgba(255,255,255,0) 30%,rgba(255,255,255,0) 66%,var(--gbot));
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-:root[data-glass="1"] #sp{transition:opacity .2s,transform .5s var(--gspring)}
-:root[data-glass="1"] #q{background:linear-gradient(180deg,var(--gh1),var(--gh2));border-color:transparent;box-shadow:inset 0 1px 0 var(--gtop),inset 0 0 0 1px var(--gln)}
-:root[data-glass="1"] #q:focus{box-shadow:inset 0 1px 0 var(--gtop),0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
-:root[data-glass="1"] .r{transition:background .2s}
-:root[data-glass="1"] :is(.r.sel,.r:hover){background:linear-gradient(180deg,var(--gh1x),var(--gh2x));box-shadow:inset 0 1px 0 var(--gtop),inset 0 0 0 1px var(--gln)}
-:root[data-glass="1"] .r button{background:linear-gradient(180deg,var(--gh1),var(--gh2));box-shadow:inset 0 1px 0 var(--gtop),inset 0 0 0 1px var(--gln)}
-:root[data-glass="1"] .pc img,:root[data-glass="1"] .pc i{box-shadow:0 0 0 1px var(--gln),0 6px 14px -8px rgba(0,0,0,.5)}
-:root[data-glass="1"] ::-webkit-scrollbar-thumb{background:var(--gh1x)}
+@media (prefers-reduced-motion:reduce){#dock{--mo:0!important}}
+/* lensa: badan bening + tepi atas/bawah berpelangi tebal (dispersi), sisi tipis */
+.lens{position:absolute;left:0;top:0;z-index:0;border-radius:var(--lr,22px);pointer-events:none;opacity:0;transform-origin:50% 50%;will-change:transform,width,height;transition:opacity .25s;
+  background:radial-gradient(120% 100% at 50% 0%,rgba(255,255,255,.4),rgba(255,255,255,.08) 52%,rgba(255,255,255,.2) 100%);
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.8),inset 0 -1.5px 1px rgba(255,255,255,.4),inset 0 0 16px rgba(255,255,255,.2),0 10px 20px -8px rgba(0,0,0,.6);
+  backdrop-filter:blur(2px) saturate(1.9) brightness(1.14)}
+.lens.on{opacity:1}
+.lens i{position:absolute;inset:0;border-radius:inherit;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.lens .dsp{padding:4.5px 1.6px;background:linear-gradient(180deg,#ff5ea8 0,#ffc93d 7%,#5dffc8 13%,#4d9bff 19%,transparent 33%,transparent 67%,#4d9bff 81%,#b266ff 88%,#ff9a4d 94%,#ff5ea8 100%);filter:blur(.45px) saturate(1.5);mix-blend-mode:screen;opacity:.95}
+.lens .rim{padding:1px;background:conic-gradient(from var(--ang,0deg),rgba(255,255,255,.95),rgba(255,255,255,.12) 26%,rgba(255,255,255,.8) 50%,rgba(255,255,255,.12) 76%,rgba(255,255,255,.95))}
+:root[data-lt="1"] .lens{background:radial-gradient(120% 100% at 50% 0%,rgba(255,255,255,.95),rgba(255,255,255,.4) 55%,rgba(255,255,255,.65));box-shadow:inset 0 1.5px 1px #fff,inset 0 -1.5px 1px rgba(255,255,255,.7),0 10px 20px -8px rgba(30,50,100,.4)}
+/* panel pratinjau, semua jendela, pencarian */
+:is(#pv,#aw,#sp){background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.04)),color-mix(in srgb,var(--isl) 66%,transparent);backdrop-filter:blur(14px) saturate(1.6);
+  box-shadow:0 26px 50px -18px rgba(0,0,0,.7),inset 0 1.5px 0 var(--dgl),inset 0 -1.5px 0 var(--dgd),inset 0 0 28px -10px var(--dgh)}
+:is(#pv,#aw){animation:pvIn .55s cubic-bezier(.34,1.7,.5,1)}@keyframes pvIn{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+:is(#pv,#aw,#sp)::after{background:conic-gradient(from var(--ang,0deg),#ff5ea8,#ffb23d,#e8ff4d,#4dffc4,#4d9bff,#b266ff,#ff5ea8);opacity:.55;mix-blend-mode:screen}
+#sp{transition:opacity .2s,transform .55s cubic-bezier(.34,1.7,.5,1)}
+.pc:hover{background:linear-gradient(180deg,var(--dgh),transparent);box-shadow:inset 0 1px 0 var(--dgl),inset 0 0 0 1px var(--dgd)}
+.pc img,.pc i.th{box-shadow:0 0 0 1px var(--dgd),0 8px 16px -10px rgba(0,0,0,.6)}
+#q{background:linear-gradient(180deg,var(--dgh),transparent);border-color:transparent;box-shadow:inset 0 1px 0 var(--dgl),inset 0 0 0 1px var(--dgd)}
+#q:focus{box-shadow:inset 0 1px 0 var(--dgl),0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+:is(.r.sel,.r:hover){background:linear-gradient(180deg,var(--dgh),transparent);box-shadow:inset 0 1px 0 var(--dgl)}
+.pb{background:linear-gradient(180deg,var(--dgh),transparent);box-shadow:inset 0 1px 0 var(--dgl),inset 0 0 0 1px var(--dgd)}
+.lt{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.22),0 6px 12px -6px rgba(0,0,0,.5)}
+.mus{background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0) 58%),linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 40%,#ff4d79));box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 6px 14px -7px color-mix(in srgb,var(--acc) 80%,transparent)}
+.ic.on .dots i{box-shadow:0 0 6px var(--acc)}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--dgh);border-radius:4px}
