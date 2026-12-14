@@ -37,9 +37,8 @@
       { t: "cards", k: "theme", label: "Tema", desc: "Warna pulau, tombol, dan dock ikut berubah. Ada gaya Luti'O, Matcha, Arc Reactor, J.A.R.V.I.S, putih, biru, hijau, dan lainnya.", cols: 4, opts: THEMES.map(([v, n, a, b]) => [v, n, `<span class="sw2"><i style="background:${a}"></i><i style="background:${b}"></i></span>`]) },
       { t: "toggle", k: "glass", label: "Efek kaca (Liquid Glass)", desc: "Tampilan kaca ala Apple di pulau: isi tembus pandang, kilau di tepi, permukaan bening di tombol dan kartu. Otomatis aktif pada tema Kaca; di sini bisa dinyalakan untuk tema apa pun." },
       { t: "range", k: "glassLvl", label: "Kebeningan kaca", desc: "Makin tinggi makin tembus pandang. Isi pulau tidak pernah kurang dari 55% pekat agar teks tetap terbaca.", min: 20, max: 90, step: 5, unit: "%" },
-      { t: "range", k: "glassFrost", label: "Buram kaca (frosted)", desc: "Seberapa susu/berkabut permukaan kaca. Makin tinggi makin buram dan pekat seperti kaca es atau gel; 0 = bening biasa.", min: 0, max: 100, step: 5, unit: "%" },
-      { t: "range", k: "glassBlur", label: "Kelembutan cahaya", desc: "Mengaburkan noda warna di dalam pulau dan latar pulau (Aurora, Nusa, dll) supaya menyatu lembut seperti gel.", min: 0, max: 100, step: 5, unit: "%" },
-      { t: "range", k: "glassGel", label: "Kekentalan gel", desc: "Ketebalan kilau di tepi dan bagian dalam kaca: rendah = tipis dan rata, tinggi = tebal, membulat, dan mengilap seperti gel.", min: 0, max: 100, step: 5, unit: "%" },
+      { t: "range", k: "glassFrost", label: "Keburaman kaca (gel)", desc: "Makin tinggi makin buram dan susu seperti kaca gel: warna lebih pekat, kabut putih di dalam, pendar lembut di tepi. Berlaku di pulau, dock, panel, dan jam layar.", min: 0, max: 100, step: 5, unit: "%" },
+      { t: "range", k: "glassGel", label: "Kekentalan gel", desc: "Kuat-lemahnya pendar dalam di tepi atas dan bawah yang membuat kaca terasa kenyal seperti gel.", min: 0, max: 100, step: 5, unit: "%" },
       { t: "select", k: "glassEco", label: "Hemat performa kaca", desc: "Mematikan cahaya bergerak, kilau kursor, dan sapuan kilau. Otomatis: aktif saat layar penuh, baterai 20% ke bawah tanpa charger, atau mode mini. Selalu: tanpa efek bergerak. Efek bergerak juga mati bila Windows meminta animasi dikurangi.", opts: [["auto", "Otomatis"], ["always", "Selalu hemat"], ["never", "Jangan hemat"]] },
       { t: "cards", k: "accent", label: "Warna aksen", desc: "Menimpa warna tombol dan mata robot dari tema.", cols: 5, opts: accCards },
       { t: "color", k: "accent", label: "Warna aksen kustom", desc: "Pilih warna sendiri.", def: "#f5e9d7" },
@@ -116,6 +115,13 @@
       { t: "toggle", k: "waterSnd", label: "Bunyi pengingat minum", desc: "Bunyi bip saat pengingat minum muncul." },
       { t: "text", k: "icalUrl", label: "Tautan iCal", desc: "Google Calendar → Setelan → Alamat rahasia dalam format iCal. Agenda tampil di tab Hari.", ph: "https://calendar.google.com/…/basic.ics", stack: true }
     ] },
+    { id: "jam", ic: "timer", name: "Jam layar", sub: "Widget jam liquid glass di layar laptop.", items: [
+      { t: "toggle", k: "clockOn", label: "Tampilkan jam di layar", desc: "Jam tembus pandang di atas wallpaper. Seret jamnya untuk memindahkan; tombol kecil di widget mengganti gaya, 12/24 jam, dan detik." },
+      { t: "select", k: "clockStyle", label: "Gaya jam", desc: "Enam gaya: digital besar, analog, jam & menit bertumpuk, digital dengan bar hari, kartu kalender, dan cincin.", opts: [["0", "Digital besar"], ["1", "Analog"], ["2", "Jam & menit bertumpuk"], ["3", "Digital + bar hari"], ["4", "Kartu kalender"], ["5", "Cincin"]] },
+      { t: "toggle", k: "clock24", label: "Format 24 jam", desc: "Matikan untuk format 12 jam (AM/PM)." },
+      { t: "toggle", k: "clockSec", label: "Tampilkan detik", desc: "Menambah detik pada jam; jam analog dan cincin bergerak halus." },
+      { t: "range", k: "clockScale", label: "Ukuran jam", desc: "Besar widget jam di layar.", min: 60, max: 180, step: 5, unit: "%" }
+    ] },
     { id: "tentang", ic: "info", name: "Tentang", sub: "Versi dan pemeliharaan.", items: [
       { t: "about" },
       { t: "update" },
@@ -131,7 +137,7 @@
   const tint = () => { const t = LTHEMES.apply(S, document.createElement("i")); document.documentElement.dataset.glass = S.glass || t.g ? "1" : "0"; const  acc = /^#[\da-f]{6}$/i.test(S.accent || "") ? S.accent : t.acc, dark = LTHEMES.lum(acc) < .2; const r = document.documentElement.style; r.setProperty("--acc", dark || LTHEMES.lum(acc) > .72 ? (t.lt ? t.acc : (LTHEMES.lum(t.rb) < .5 ? t.rb : "#ff7a59")) : acc); r.setProperty("--acc2", `color-mix(in srgb, ${getComputedStyle(document.documentElement).getPropertyValue("--acc") || acc} 16%, #fff)`); };
   const val = k => S[k];
   const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 1300); };
-  const put = (k, v, quiet) => { S[k] = v; if (k === "theme" || k === "accent" || k === "glass" || k === "glassLvl" || k === "glassFrost" || k === "glassBlur" || k === "glassGel") tint(); window.lset.set({ [k]: v }); if (!quiet) toast("Tersimpan"); };
+  const put = (k, v, quiet) => { S[k] = v; if (k === "theme" || k === "accent" || k === "glass" || k === "glassLvl" || k === "glassFrost" || k === "glassGel") tint(); window.lset.set({ [k]: v }); if (!quiet) toast("Tersimpan"); };
   const putSoon = (k, v) => { S[k] = v; clearTimeout(saveT[k]); saveT[k] = setTimeout(() => { window.lset.set({ [k]: v }); toast("Tersimpan"); }, 450); };
 
   const lab = (it, key) => `<div class="lab"><b>${esc(it.label)}</b>${it.desc ? `<small>${esc(it.desc + (it.k === "sizeAuto" && S.sizeEff ? " Sekarang: " + S.sizeEff + "%." : ""))}</small>` : ""}</div>`;
@@ -141,7 +147,7 @@
     const k = it.k, v = val(k);
     switch (it.t) {
       case "toggle": return row(it, `<label class="sw"><input type="checkbox" data-k="${k}" ${v ? "checked" : ""}><i></i></label>`);
-      case "select": return row(it, `<select class="in" data-k="${k}">${it.opts.map(([a, b]) => `<option value="${a}" ${a === v ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`);
+      case "select": return row(it, `<select class="in" data-k="${k}">${it.opts.map(([a, b]) => `<option value="${a}" ${String(a) === String(v) ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`);
       case "city": return row(it, `<select class="in" data-k="city">${Object.keys(CITY).map(c => `<option value="${c}" ${c === v ? "selected" : ""}>${c.replace("_", " ")}</option>`).join("")}</select>`);
       case "monitor": return row(it, `<select class="in" data-k="monitor" id="mon"></select>`);
       case "range": return row(it, `<div class="rg"><input type="range" data-k="${k}" min="${it.min}" max="${it.max}" step="${it.step}" value="${v}"><output>${v}${it.unit}</output></div>`);
@@ -214,7 +220,7 @@
     if (t.type === "checkbox") return put(k, t.checked);
     if (t.type === "range") return put(k, +t.value);
     if (t.type === "number") { const n = Math.min(+t.max, Math.max(+t.min, +t.value || 0)); t.value = n; return put(k, n); }
-    if (k === "monitor") return put(k, +t.value);
+    if (k === "monitor" || k === "clockStyle") return put(k, +t.value);
     if (k === "city") { const c = CITY[t.value]; S.city = t.value; S.lat = c[0]; S.lng = c[1]; window.lset.set({ city: t.value, lat: c[0], lng: c[1] }); return toast("Tersimpan"); }
     put(k, t.value);
   });

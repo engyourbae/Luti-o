@@ -399,3 +399,25 @@ select.in.native{display:none!important}
 .psky .pnx{transform-box:fill-box;transform-origin:center;animation:pnx 2s ease-in-out infinite}@keyframes pnx{50%{transform:scale(1.35);opacity:.5}}
 
 .tabs button.on{color:var(--fg)}.tabs button.on svg{color:var(--tc,var(--acc));filter:drop-shadow(0 0 6px color-mix(in srgb,var(--tc,var(--acc)) 60%,transparent))}
+
+/* ===== v1.6.2 ===== */
+/* lensa tab: ditahan = gel besar yang pendar */
+.tabs .tscr .tlens.hold{box-shadow:inset 0 2px 2px rgba(255,255,255,.9),inset 0 -2px 2px rgba(255,255,255,.5),inset 0 0 18px rgba(255,255,255,.35),0 12px 22px -8px color-mix(in srgb,var(--lc,var(--acc)) 85%,#000),0 0 22px -4px color-mix(in srgb,var(--lc,var(--acc)) 70%,transparent);
+  background:radial-gradient(120% 100% at 50% 0%,color-mix(in srgb,var(--lc,var(--acc)) 62%,rgba(255,255,255,.5)),color-mix(in srgb,var(--lc,var(--acc)) 24%,rgba(255,255,255,.1)) 60%,color-mix(in srgb,var(--lc,var(--acc)) 38%,rgba(255,255,255,.2)))}
+.tabs .tscr{touch-action:none;user-select:none;cursor:grab}.tabs .tscr:active{cursor:grabbing}
+.tabs .tscr .tlens.hold .dsp{opacity:1;filter:blur(.5px) saturate(1.7)}
+/* matahari terbit (tab Hari) dan bulan terbit (tab Sholat) dari sisi timur-bawah ke posisinya */
+.tabs button.rise[data-t="day"] svg{animation:sunUp .95s cubic-bezier(.2,.9,.3,1.15)}
+.tabs button.rise[data-t="prayer"] svg{animation:moonUp 1.05s cubic-bezier(.2,.9,.3,1.12)}
+@keyframes sunUp{0%{transform:translate(-13px,13px) scale(.35) rotate(-110deg);opacity:0}40%{opacity:1}75%{transform:translate(1px,-2px) scale(1.18) rotate(8deg)}100%{transform:none}}
+@keyframes moonUp{0%{transform:translate(-13px,12px) scale(.35) rotate(-50deg);opacity:0}40%{opacity:1}75%{transform:translate(1px,-2px) scale(1.15) rotate(6deg)}100%{transform:none}}
+/* mata Lutio: lebih besar, bulat, berkilau; pose pejam titik (dot) selain lengkung ^ */
+.rb i,.meyes i{background-image:radial-gradient(circle at 34% 22%,rgba(255,255,255,.9) 0 17%,transparent 21%)}
+[data-ex=dot] i{--esx:1.12;--esy:.42;background-image:none;box-shadow:0 0 5px var(--eye)}
+.rb.big{width:42px;height:29px;border-radius:15px}
+.rb.big i{top:7px;width:8px;height:15px;border-radius:4px;background-image:radial-gradient(circle at 32% 22%,rgba(255,255,255,.96) 0 16%,transparent 20%),radial-gradient(circle at 68% 80%,rgba(255,255,255,.32) 0 10%,transparent 13%)}
+.rb.big i:nth-child(1){left:11px}.rb.big i:nth-child(2){right:11px}
+.rb.big i::before{top:5px;width:10px;height:10px;margin-left:-5px}
+.rb.big[data-ex=dot] i{--esx:1;--esy:.52;background-image:none}
+.rb.big[data-ex=happy] i,.rb.big[data-ex=angry] i{background-image:none}
+.rb.big.poke i{height:17px;top:6px}
