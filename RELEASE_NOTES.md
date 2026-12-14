@@ -1,21 +1,24 @@
-## Luti'o v1.6.0 — Perbaikan galat buka aplikasi + dock liquid glass, kontrol rapat, notifikasi bisa diklik, widget jam (termasuk 1.5.6–1.5.9)
+## Luti'o v1.6.1 — Lensa kaca cair, kaca buram gel, adzan & notifikasi diperbaiki
 
-### Perbaikan 1.6.0
-- **Aplikasi gagal dibuka di 1.5.9** dengan pesan "ReferenceError: Cannot access 'H' before initialization" (main.js): dua pendaftaran IPC widget memakai `H` sebelum `H` didefinisikan. Kini memakai `ipcMain.handle` langsung. Seluruh `main.js` sudah diuji dimuat dari awal sampai siap tanpa galat.
+### Baru
+- **Lensa kaca cair di bar tab:** manik kaca lembut mengikuti kursor, lensa duduk di tab aktif dan sedikit condong ke kursor. **Klik 1x** = lensa meluncur ke tab itu. **Tahan lalu geser** = lensa terlepas, membesar dan melar seperti gel mengikuti kursor (bar ikut bergulir di tepi), lalu mendarat di tab di bawahnya dan kembali normal dengan pantulan kecil. (`lens.js`, `lens.css`)
+- **Animasi Sholat:** saat tab dibuka, matahari naik dari titik terbit (atau bulan dari titik maghrib) mengikuti busur sampai posisinya sekarang.
+- **Kaca lebih buram ala gel dan bisa diatur** (Setelan > Tampilan): *Buram kaca*, *Kelembutan cahaya*, *Kekentalan gel*. Berlaku di pulau, dock, dan pemilih jendela. Catatan teknis: jendela Electron transparan tidak bisa mengaburkan desktop di belakangnya, jadi buramnya dibuat di dalam pulau.
+- **Seret file ke ikon dock** = buka file itu dengan aplikasi tersebut (Explorer: menampilkan file/folder). Aplikasi Microsoft Store (UWP) hanya dibuka/difokuskan.
+- **Pemilih jendela di tengah layar** (Tangkap > Jendela): panel "Semua jendela terbuka", grid membungkus, tidak terpotong di sisi layar. Esc atau klik di luar = batal.
 
-### Baru di 1.5.9 (ikut dalam 1.6.0)
-- **Notifikasi dan adzan bisa diklik di atas aplikasi layar penuh:** sebelumnya pulau disembunyikan/dikunci saat ada aplikasi layar penuh (Zoom, video, game), sehingga tombol Hentikan tidak terjangkau. Kini notifikasi bertombol memaksa pulau tampil dan interaktif selama muncul. Cadangan: menu tray "Hentikan adzan / tutup notifikasi" dan pintasan **Ctrl+Alt+X** (aktif hanya selama notifikasi tampil). Adzan yang selesai memutar menutup notifikasinya sendiri.
-- **Kontrol rapat dari Luti'o:** tombol mikrofon, video, dan audio (speaker) di pil saat rapat dan di tab Kontrol. Zoom dikendalikan lewat UI Automation tanpa merebut fokus (cadangan: pintasan Alt+A / Alt+V); Teams dan Google Meet lewat pintasan ke jendela rapat, fokus dikembalikan. Audio = bisukan suara sistem. Bila kontrol aplikasi gagal, mic jatuh ke bisu mikrofon sistem.
-- **Dock dirombak (liquid glass, 3 kolom):** (1) Windows + Cari asli Windows (Shift/klik kanan Cari = pencarian aplikasi Luti'o); (2) ikon aplikasi diam (tanpa gelombang), hanya memantul kecil seperti cairan, lensa kaca meluncur dan melar mengikuti kursor; (3) Wi-Fi, suara, baterai, indikator mic/kamera, semua jendela, dan pengaturan.
-- **Dock diperbaiki:** daftar jendela kini dari EnumWindows (per jendela, bukan per proses) tiap 2 dtk, jadi titik aktif muncul saat aplikasi dibuka dan hilang saat ditutup; aplikasi Store/UWP dicocokkan lewat AUMID (bukan tebakan nama); pembukaan aplikasi berantai (pintasan, AppID, jalur, cari di Menu Mulai) dan ikon bergetar bila semua gagal.
-- **Multi-jendela per aplikasi:** hitungan jendela, pratinjau saat disorot, klik ikon berjendela banyak membuka daftar, tutup satu atau semua, jendela baru; klik ikon aktif memperkecil seperti taskbar. Tombol "semua jendela" menampilkan seluruh jendela terbuka per aplikasi.
-- **Widget jam liquid glass** di layar (6 gaya, seret untuk memindahkan, 12/24 jam, detik, ukuran), tembus pandang sehingga wallpaper tetap terlihat. Hidup/mati dari tray atau tombol ✕ di widget.
-- **Semua kaca diganti liquid glass:** tepi prisma pelangi yang berputar mengikuti kursor, sheen iridesen, lensa tab yang membal dan melar saat bergeser, kontrol memantul seperti cairan.
-- **Tampilan Sholat baru:** matahari garis solid di atas horizon (terbit sampai maghrib), bulan garis putus-putus di bawah (maghrib sampai terbit), hanya satu benda tampil sesuai waktu (tidak lagi bertumpuk), titik di tiap waktu sholat, animasi benda langit meluncur dari titik awal ke posisi sekarang saat tab dibuka.
-- **Latar dock (pembatas desktop) kini kaca cair** tembus pandang dengan tepi atas pelangi dan kilau bergeser, bukan lagi warna gelap polos.
-- **Warna tema:** swatch tema kini berwarna (gradien + titik aksen) dan palet tema gelap diberi rona sehingga tidak hitam semua.
+### Perbaikan
+- **Notifikasi tidak bisa diklik/dibuka:** tombol dan kartu kini aktif pada tekan pertama (`pointerdown`) selain `click`, kotak sentuh notifikasi sedikit lebih longgar, dan "Buka" kini tetap membuka aplikasi lewat AppID/Menu Mulai bila jendelanya tidak bisa difokuskan (mis. aplikasi di tray seperti ASUS PC Assistant).
+- **Adzan tidak bisa dihentikan:** kartu adzan tidak lagi hilang sendiri selama audio berbunyi, tetap muncul walau pulau sedang terbuka, dan bisa dihentikan dengan: tombol Hentikan, ketuk kartu, tombol di tab Sholat, Esc, menu tray, atau Ctrl+Alt+S. Audio berhenti otomatis saat selesai.
+- **Dock:** tekan ikon lain menutup pratinjau jendela dan kotak cari saat itu juga, tidak bertimpa, dan aksi ikon berjalan pada klik pertama (termasuk dari kotak cari).
+- **Galat "Cannot access 'H' before initialization"** di proses utama: pembantu IPC `H` dipindah ke atas berkas.
 
-### Perbaikan 1.5.6–1.5.8
+### Catatan
+- Diuji dengan `node --check`, uji muat `main.js` memakai stub Electron, dan uji browser headless; belum dijalankan di Electron/Windows asli, jadi gerak lensa, seret file, dan klik notifikasi perlu dicoba langsung.
+
+## Luti'o v1.5.8 — Animasi tab dirombak, mode buka Klik, hapus riwayat kirim HP (termasuk 1.5.6–1.5.7)
+
+### Perbaikan
 - **Mode buka Klik tidak membuka:** klik kini ditangkap di tingkat dokumen (pointerdown), bukan hanya pada elemen kapsul, sehingga tidak terhalang lapisan latar/telinga notch.
 - **Animasi pindah tab dirombak:** (1) isi tab dirender sebelum ditampilkan, bukan 24 ms sesudahnya, jadi tidak ada isi yang muncul/bergeser setelah pulau berhenti; (2) bar tab bergeser lewat tween 180 ms sendiri, bukan `scroll-behavior: smooth` yang masih bergerak setelah pulau berhenti; (3) pegas ukuran sedikit lebih kencang dan berhenti pada sisa < 1 px; (4) fade halaman dan transisi tombol dipersingkat agar selesai bersama pulau.
 - **Robot bereaksi** (membesar dan menggoyang) saat kursor menyentuh kapsul pada mode Klik, juga pada mata mode mini.
