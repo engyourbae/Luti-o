@@ -1,3 +1,9 @@
+## Luti'o v1.6.3 — Perbaikan pulau kosong dan tidak bisa diklik
+
+### Perbaikan
+- **Pulau tampil kosong dan tidak bisa dibuka:** `renderer/index.html` tidak memuat tombol rapat yang dicari `renderer.js`, sehingga skrip berhenti saat awal dijalankan.
+- **`preload.js` dilengkapi** dengan `alertLive`, `onAlertStop`, `meetCtl`, dan `vmuteSet`.
+
 ## Luti'o v1.6.2 — Lensa gel yang bisa ditahan, notifikasi bisa diklik lagi, seret file ke dock, dock ngebut
 
 ### Baru
