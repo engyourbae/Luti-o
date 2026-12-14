@@ -53,11 +53,11 @@
   const zoom = () => (S.sizeEff || S.size || 100) / 100;
   /* laporkan kotak pulau ke proses utama: jendela transparan tembus klik, hanya kotak ini yang menangkap mouse */
   let lastR = "";
-  const report = () => { const r0 = isl.getBoundingClientRect(), z = zoom(), f = r0.width / Math.max(sw.x, 8), k = z !== 1 && Math.abs(f - 1) < Math.abs(f - z) ? z : 1, r = { left: r0.left * k, top: r0.top * k, width: r0.width * k, height: r0.height * k }, gone = document.body.classList.contains("gone"), gx = Math.max(1, sw.t / Math.max(sw.x, 8)), gy = Math.max(1, sh.t / Math.max(sh.x, 8)), bc = document.body.classList, dw = r.width * (gx - 1); /* v1.5.2: saat membesar, kotak sentuh langsung seukuran tujuan (bukan ukuran sementara) agar hover tidak lepas di tengah animasi */ r.width += dw; r.left -= bc.contains("pos-left") ? 0 : bc.contains("pos-right") ? dw : dw / 2; r.height *= gy; const kk = gone ? "0" : [r.left, r.top, r.width, r.height].map(Math.round).join(","); if (kk === lastR) return; lastR = kk; A.rect(gone ? { x: 0, y: 0, w: 0, h: 0 } : { x: r.left, y: r.top, w: r.width, h: r.height }); };
+  const report = () => { const r0 = isl.getBoundingClientRect(), z = zoom(), f = r0.width / Math.max(sw.x, 8), k = z !== 1 && Math.abs(f - 1) < Math.abs(f - z) ? z : 1, r = { left: r0.left * k, top: r0.top * k, width: r0.width * k, height: r0.height * k }, gone = document.body.classList.contains("gone"), gx = Math.max(1, sw.t / Math.max(sw.x, 8)), gy = Math.max(1, sh.t / Math.max(sh.x, 8)), bc = document.body.classList, dw = r.width * (gx - 1); /* v1.5.2: saat membesar, kotak sentuh langsung seukuran tujuan (bukan ukuran sementara) agar hover tidak lepas di tengah animasi */ r.width += dw; r.left -= bc.contains("pos-left") ? 0 : bc.contains("pos-right") ? dw : dw / 2; r.height *= gy; if (mode === "alert") { r.left -= 8; r.width += 16; r.height += 10; } const kk = gone ? "0" : [r.left, r.top, r.width, r.height].map(Math.round).join(","); if (kk === lastR) return; lastR = kk; A.rect(gone ? { x: 0, y: 0, w: 0, h: 0 } : { x: r.left, y: r.top, w: r.width, h: r.height }); };
 
   /* ---------- mode: pill / alert / open ---------- */
   const pgs = { pill: $("#pgPill"), alert: $("#pgAlert"), osd: $("#pgOsd"), chg: $("#pgChg"), open: $("#pgOpen") };
-  const TH = { music: 214, time: 214, rem: 252, water: 204, day: 336, cal: 262, prayer: 240, shelf: 240, phone: 410, clip: 262, note: 230, ask: 300, cap: 172, style: 300, ctl: 304, musicNL: 136 }; // musicNL: tab Musik tanpa area lirik (214 - 78 lirik - 10 jarak + sedikit napas)
+  const TH = { music: 214, time: 214, rem: 252, water: 204, day: 336, cal: 262, prayer: 240, shelf: 240, phone: 410, clip: 262, note: 230, ask: 300, cap: 172, style: 300, ctl: 262, musicNL: 136 }; // musicNL: tab Musik tanpa area lirik (214 - 78 lirik - 10 jarak + sedikit napas)
   const TABS = [["music", "music", "Musik"], ["time", "timer", "Waktu"], ["rem", "eye", "Pengingat"], ["water", "drop", "Minum"], ["day", "sun", "Hari"], ["cal", "cal", "Kalender"], ["prayer", "moon", "Sholat"], ["shelf", "shelf", "Shelf"], ["phone", "phone", "HP"], ["clip", "clip", "Klip"], ["note", "note", "Catatan"], ["ask", "spark", "Tanya"], ["cap", "capture", "Tangkap"], ["style", "palette", "Gaya"], ["ctl", "ctl", "Kontrol"], ["set", "gear", "Setelan"]];
   // v1.5.5 bagian 1: bar navigasi bawah gaya ReyLand; tab aktif jadi pil berlabel dengan warna sendiri
   const TCOL = { music: "#f472b6", time: "#f59e0b", rem: "#a855f7", water: "#22d3ee", day: "#ef4444", cal: "#fb7185", prayer: "#22c55e", shelf: "#38bdf8", phone: "#a78bfa", clip: "#fbbf24", note: "#facc15", ask: "#c084fc", cap: "#14b8a6", style: "#e879f9", ctl: "#94a3b8" };
@@ -65,11 +65,9 @@
   let pillH = 36; // v1.5.3: mode kecil = aturan per aplikasi "Kecil" ATAU mode tampil global "Diperkecil" (S.vis = "mini"); ukuran dari S.miniSize (40-150%)
   const miniOn = () => appMode === "mini" || S.vis === "mini", mz = () => Math.max(40, Math.min(150, +S.miniSize || 100)) / 100;
   const pw = () => (miniOn() ? Math.max(24, Math.round(58 * mz())) : pillW), ph = () => (miniOn() ? Math.max(10, Math.round(20 * mz())) : pillH);
-  let mode = "pill", tab = "music", alertTimer = 0, closeTimer = 0, shrinkTimer = 0, pillW = 170, dragging = false, alertLiveFlag = false, lastLive = false;
+  let mode = "pill", tab = "music", alertTimer = 0, closeTimer = 0, shrinkTimer = 0, pillW = 170, dragging = false;
   const winSize = () => {}; // jendela berukuran tetap: hanya CSS yang beranimasi
-  const show = m => { mode = m; document.body.classList.toggle("on-pill", m === "pill"); Object.entries(pgs).forEach(([k, p]) => p.classList.toggle("on", k === m));
-    // v1.6.0: notifikasi bertombol (adzan, aplikasi, pembaruan) memberi tahu proses utama agar tetap tampil dan bisa diklik walau ada aplikasi layar penuh
-    const lv = m === "alert" && alertLiveFlag; if (lv !== lastLive) { lastLive = lv; try { A.alertLive(lv); } catch {} } };
+  const show = m => { mode = m; document.body.classList.toggle("on-pill", m === "pill"); Object.entries(pgs).forEach(([k, p]) => p.classList.toggle("on", k === m)); };
   let closedAt = 0;
   function toPill() { peek = false; robotPoke(); ddCloseAll(); if (mode === "open") closedAt = Date.now(); show("pill"); pillGo(); clearTimeout(shrinkTimer); }
   function openIsl(t) {
@@ -86,25 +84,15 @@
   }
   function renderTab(t) {
     if (t === "cal") { cSel = new Date(); cView = new Date(cSel.getFullYear(), cSel.getMonth(), 1); renderCalTab(); } if (t === "ctl") loadCtl(); if (t === "note") renderNotes(); if (t === "phone") loadGal();
-    document.querySelectorAll(".pane.hist,.pane.winp").forEach(p => p.classList.remove("hist", "winp")); if (t === "clip") renderClip(); if (t === "shelf") renderShelf(); if (t === "prayer") { pKey = ""; pAnim = true; renderPrayer(); } if (t === "day") renderDay(); if (t === "style") renderStyle(); if (t === "rem") renderRem(); if (t === "water") renderWater();
-  }
-  // v1.6.0: lensa kaca cair di bawah tab aktif: pegas kurang teredam (membal) dan melar mengikuti kecepatan, tepinya berpelangi
-  class JS_ { constructor(x) { this.x = this.t = x; this.v = 0; } step(dt) { const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; for (let i = 0; i < n; i++) { this.v += (-320 * (this.x - this.t) - 17 * this.v) * h; this.x += this.v * h; } } get live() { return Math.abs(this.v) > .4 || Math.abs(this.x - this.t) > .25; } }
-  const TL = { x: new JS_(0), w: new JS_(40), raf: 0, last: 0, ready: false };
-  function paintLens() { const ln = $(".tlens"); if (!ln) return; const sx = 1 + Math.min(.22, Math.abs(TL.x.v) / 3200), sy = 1 - Math.min(.1, Math.abs(TL.x.v) / 7500); ln.style.width = Math.max(16, TL.w.x) + "px"; ln.style.transform = `translate3d(${TL.x.x.toFixed(2)}px,0,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`; }
-  function lensTick(ts) { const dt = Math.min(.034, (ts - TL.last) / 1000); TL.last = ts; TL.x.step(dt); TL.w.step(dt); paintLens(); TL.raf = TL.x.live || TL.w.live ? requestAnimationFrame(lensTick) : 0; }
-  function lensTab(jump) {
-    const bt = $(".tabs .tscr button.on"), ln = $(".tlens"); if (!ln) return; if (!bt) { ln.classList.remove("on"); return; }
-    ln.style.setProperty("--lc", bt.style.getPropertyValue("--tc") || "var(--acc)"); TL.x.t = bt.offsetLeft; TL.w.t = bt.offsetWidth;
-    if (jump || !TL.ready) { TL.x.x = TL.x.t; TL.w.x = TL.w.t; TL.x.v = TL.w.v = 0; TL.ready = true; paintLens(); ln.classList.add("on"); return; }
-    ln.classList.add("on"); if (!TL.raf) { TL.last = performance.now(); TL.raf = requestAnimationFrame(lensTick); }
+    document.querySelectorAll(".pane.hist,.pane.winp").forEach(p => p.classList.remove("hist", "winp")); if (t === "clip") renderClip(); if (t === "shelf") renderShelf(); if (t === "prayer") renderPrayer(); if (t === "day") renderDay(); if (t === "style") renderStyle(); if (t === "rem") renderRem(); if (t === "water") renderWater();
   }
   function setTab(t) {
-    tab = t; $$(".tabs button[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t)); lensTab();
+    tab = t; $$(".tabs button[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
     scrollTab(t); renderTab(t);
     $$(".pane").forEach(p => p.classList.toggle("on", p.dataset.t === t));
     goto(560, 44 + (t === "music" ? musicH() : TH[t]));
     if (t === "ask") setTimeout(() => { A.focus(); $("#aIn").focus(); }, 350);
+    if (t === "prayer") setTimeout(animSky, 140); else cancelAnimationFrame(skyRaf);
   }
   const pinned = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "") && isl.contains(document.activeElement);
   const scheduleClose = () => { clearTimeout(closeTimer); closeTimer = setTimeout(() => { if (pinned() || dragging) return scheduleClose(); if (mode === "open") toPill(); }, 650); };
@@ -117,7 +105,7 @@
   window.addEventListener("blur", () => { const a = document.activeElement; if (a && a !== document.body) a.blur(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && mode !== "pill") { if (document.activeElement) document.activeElement.blur(); toPill(); } });
 
-  let adz = null;
+  let adz = null, adzAlert = false;
   function beep() { try { const ac = new AudioContext(); [660, 880].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .0001; o.connect(g); g.connect(ac.destination);
     const t0 = ac.currentTime + i * .18; g.gain.exponentialRampToValueAtTime(.12, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .3); o.start(t0); o.stop(t0 + .32); }); setTimeout(() => { try { ac.close(); } catch {} }, 900); } catch {} }
   const alEl = $(".al");
@@ -125,14 +113,18 @@
   let alertGo = null;
   /* notify(ico, judul, isi, ms, {tombol}, opsi {quiet, expand}) */
   function notify(ico, title, sub, ms = 6000, btn, o = {}) {
-    clearTimeout(alertTimer); setIco(ico); alertGo = o.go || null; alertLiveFlag = !!(btn || o.go); alEl.classList.toggle("go", !!alertGo); $("#alT").textContent = title; $("#alS").textContent = sub || ""; alEl.classList.remove("ex");
-    const b = $("#alBtn"); b.hidden = !btn; if (btn) { b.textContent = L(btn.t); b.onclick = () => { btn.f(); }; }
+    if (adzAlert && !o.adzan) return; // selama adzan berbunyi, kartu Hentikan tidak boleh tertimpa notifikasi lain
+    clearTimeout(alertTimer); setIco(ico); alertGo = o.go || null; alEl.classList.toggle("go", !!alertGo); $("#alT").textContent = title; $("#alS").textContent = sub || ""; alEl.classList.remove("ex");
+    // v1.6.1: tombol & kartu diaktifkan pada pointerdown ATAU click, mana yang lebih dulu (yang kedua diabaikan 600 ms). Dulu hanya "click": bila hover berganti/animasi pulau berjalan di antara tekan dan lepas, klik hilang dan notifikasi tidak bisa dibuka.
+    const b = $("#alBtn"); b.hidden = !btn; if (btn) { b.textContent = L(btn.t); b.onpointerdown = e => { if (e.button === 0) { e.preventDefault(); e.stopPropagation(); fireOnce(btn.f); } }; b.onclick = e => { e.stopPropagation(); fireOnce(btn.f); }; }
     if (mode !== "open") { show("alert"); goto(400, 72); alertTimer = setTimeout(() => { if (mode === "alert") toPill(); }, ms); }
     if (!o.quiet) beep();
   }
+  let fireAt = 0; const fireOnce = f => { if (Date.now() - fireAt < 600) return; fireAt = Date.now(); try { f(); } catch {} };
   pgs.alert.addEventListener("pointerenter", () => { clearTimeout(alertTimer); if (!alEl.classList.contains("ex") && $("#alS").textContent.length > 70) { alEl.classList.add("ex"); goto(400, 132); } });
-  pgs.alert.addEventListener("pointerleave", () => { alertTimer = setTimeout(() => mode === "alert" && toPill(), 2500); });
-  pgs.alert.addEventListener("click", e => { if (e.target.closest("button")) return; if (alertGo) { const f = alertGo; alertGo = null; f(); toPill(); } else openIsl(); });
+  pgs.alert.addEventListener("pointerleave", () => { if (adzAlert) return; alertTimer = setTimeout(() => mode === "alert" && toPill(), 2500); });
+  const alertTap = e => { if (e.button > 0 || e.target.closest("button")) return; fireOnce(() => { if (alertGo) { const f = alertGo; alertGo = null; f(); if (!adzAlert) toPill(); } else openIsl(); }); };
+  pgs.alert.addEventListener("pointerdown", alertTap, true); pgs.alert.addEventListener("click", alertTap);
   const toast = (ico, t, sub) => notify(ico, t, sub || "", 1800, null, { quiet: true });
   /* OSD volume/kecerahan di pulau: ikon + bar persen (transform saja). Tidak tampil saat pulau terbuka (slider di tab sudah menunjukkan nilainya). */
   function osd(kind, pct, muted) {
@@ -157,12 +149,11 @@
   /* ---------- tab bar ---------- */
   $$(".pane").forEach(p => (p.style.height = TH[p.dataset.t] + "px"));
   const tabBtn = ([k, i, l]) => `<button data-t="${k}" title="${l}" style="--tc:${TCOL[k] || "var(--acc)"}">${IC(i, 17)}<span>${l}</span></button>`;
-  $("#tabs").innerHTML = `<button class="tnav" data-d="-1" title="◀">${IC("arrowl", 13)}</button><div class="tscr"><i class="tlens"><i class="dsp"></i><i class="rim"></i></i>${TABS.filter(t => t[0] !== "set").map(tabBtn).join("")}</div>${tabBtn(TABS[TABS.length - 1])}<button class="tnav" data-d="1" title="▶">${IC("arrowl", 13)}</button>`;
+  $("#tabs").innerHTML = `<button class="tnav" data-d="-1" title="◀">${IC("arrowl", 13)}</button><div class="tscr">${TABS.filter(t => t[0] !== "set").map(tabBtn).join("")}</div>${tabBtn(TABS[TABS.length - 1])}<button class="tnav" data-d="1" title="▶">${IC("arrowl", 13)}</button>`;
   $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.d) { $(".tscr").scrollBy({ left: 170 * +b.dataset.d }); return; } if (b.dataset.t === "set") { A.openSettings(); return; } setTab(b.dataset.t); });
 
   /* ---------- sistem: caps, volume, kecerahan, mic, kamera, baterai, rapat ---------- */
   let sys = {}, first = true, lastPlug = 0, fullShown = false, osdT = 0, chgT = 0, osdKey = "", meet = null, batWarn = 0, volHold = 0, vLoc = 0, mLoc = false, wheelAcc = 0; // volHold: sesaat setelah mengubah volume sendiri, nilai dari sistem yang basi tidak boleh menimpa UI
-  let meetPrev = null, mtg = { mic: "", cam: "" }, mtgBusy = 0;
   const MEETS = [[/^zoom$/i, /zoom meeting|zoom workplace/i, "Zoom"], [/teams/i, /meeting|rapat|\| microsoft teams/i, "Teams"], [/chrome|msedge|firefox|brave|opera/i, /meet - |google meet/i, "Meet"]];
   A.onSys(d => {
     const p = sys; if (d.key) volHold = 0; else if (performance.now() < volHold) d = { ...d, vol: vLoc, vmute: mLoc }; /* d.key = dari tombol fisik volume: jangan ditahan, OSD harus tampil */ sys = d; syncVol(); if (tab === "ctl" && mode === "open") drawCtl();
@@ -182,7 +173,6 @@
     if (first) fullShown = !!d.ac && d.bat >= 100;
     first = false;
     meet = null; for (const w of d.win ? [].concat(d.win) : []) { const [n, t] = [w.split("|")[0], w.slice(w.indexOf("|") + 1)]; const m = MEETS.find(x => x[0].test(n) && x[1].test(t)); if (m) { meet = m[2]; break; } }
-    if (meet !== meetPrev) { meetPrev = meet; mtg = { mic: "", cam: "" }; if (meet) setTimeout(meetSync, 1200); }
     pillKey = ""; renderPill(); robot();
   });
   /* ---------- mata hidup (v1.2.0 bagian 2) ----------
@@ -335,11 +325,11 @@
     else if (media.playing && media.title) mus();
     else { const n = nextPrayer(), ms = n.d.getTime() - Date.now(); if (ms < 3600000 && S.prayOn !== false) { kind = "pray"; ic = "moon"; txt = `${L(n.n)} ${rel(ms)}`; } else { kind = "clk"; txt = clk; } }
     const showMic = !!meet && S.meetOn !== false && pm === "auto", dm = S.dotsOn !== false && sys.mic, dc = S.dotsOn !== false && sys.cam, robotOn = S.robotOn !== false && pm !== "clock";
-    drawMeet(showMic);
+    const mic = $("#pillMic"); mic.hidden = !showMic; mic.classList.toggle("off", !!sys.micmute); setHtml(mic, IC(sys.micmute ? "mute" : "mic", 12));
     setHtml($("#dots"), (dm ? '<i class="m" title="Mikrofon"></i>' : "") + (dc ? '<i class="c" title="Kamera"></i>' : ""));
     $("#rb").hidden = !robotOn; pillKind = kind; $("#rb").classList.toggle("big", S.pillMode === "robot" && kind === "robot");
     // st = "kerangka" kapsul (ikon, mode, mic, titik, robot); berubah -> bangun ulang + fade. Hanya teks berubah (jam, timer) -> cukup ganti teks, ikon tidak disentuh.
-    const st = [kind, ic, wrap, showMic, !!dm, !!dc, robotOn, !!sys.micmute, pm, mtg.mic, mtg.cam, !!sys.vmute].join("|"), k = st + "|" + txt; if (k === pillSig) return; pillSig = k; pillKey = k;
+    const st = [kind, ic, wrap, showMic, !!dm, !!dc, robotOn, !!sys.micmute, pm].join("|"), k = st + "|" + txt; if (k === pillSig) return; pillSig = k; pillKey = k;
     const el = $("#pillTxt"); el.classList.toggle("wrap", wrap); let fade = false;
     if (st !== pillSt || !el._t) { fade = pillSt !== null; el.innerHTML = ic ? `<span class="pi${ic === "rec" ? " red" : ""}">${IC(ic, 14)}</span>` : ""; el._t = document.createTextNode(txt); el.appendChild(el._t); }
     else { el._t.nodeValue = txt; fade = kind === "lyr" && txt !== lastTxt; }
@@ -347,27 +337,10 @@
     if (fade) { el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap"); }
     measure.style.whiteSpace = wrap ? "normal" : "nowrap"; measure.style.maxWidth = wrap ? "330px" : "none"; measure.style.textAlign = "center"; measure.textContent = txt;
     const tw = txt ? Math.ceil(measure.getBoundingClientRect().width) : 0, th = txt ? Math.ceil(measure.getBoundingClientRect().height) : 0;
-    pillW = Math.round(clamp(tw + 40 + (robotOn ? (kind === "robot" ? 44 : 34) : 0) + (ic ? 22 : 0) + (showMic ? 84 : 0) + (dm ? 12 : 0) + (dc ? 12 : 0), 64, 440) / 2) * 2;
+    pillW = Math.round(clamp(tw + 40 + (robotOn ? (kind === "robot" ? 44 : 34) : 0) + (ic ? 22 : 0) + (showMic ? 30 : 0) + (dm ? 12 : 0) + (dc ? 12 : 0), 64, 440) / 2) * 2;
     pillH = wrap ? clamp(th + 18, 36, 68) : 36; if (mode === "pill") pillGo();
   }
-  // v1.6.0: kontrol rapat (mic, video, audio) langsung dari pulau
-  function drawMeet(show) {
-    const micOff = mtg.mic ? mtg.mic === "muted" : !!sys.micmute, camOff = mtg.cam === "off", spkOff = !!sys.vmute; $("#mtgBtns").hidden = !show;
-    const set = (id, off, a, b, sz) => { const e = $(id); e.classList.toggle("off", off); setHtml(e, IC(off ? b : a, sz)); };
-    set("#pillMic", micOff, "mic", "micoff", 12); set("#pillCam", camOff, "cam", "camoff", 12); set("#pillSpk", spkOff, "volume", "mute", 12);
-    set("#mMic", micOff, "mic", "micoff", 15); set("#mCam", camOff, "cam", "camoff", 15); set("#mSpk", spkOff, "volume", "mute", 15);
-    $("#meetRow").classList.toggle("on", !!meet); $("#meetLbl").textContent = meet ? `${L("Rapat")} · ${meet}` : L("Rapat (tidak ada rapat aktif)");
-  }
-  async function meetSync() { if (!meet || Date.now() < mtgBusy) return; try { const r = await A.meetCtl({ act: "state" }); if (r && r.ok && Date.now() >= mtgBusy) { mtg = { mic: r.mic || mtg.mic, cam: r.cam || mtg.cam }; renderPill(); } } catch {} }
-  setInterval(() => { if (meet === "Zoom") meetSync(); }, 6000);
-  async function meetAct(act) {
-    if (!meet) return; mtgBusy = Date.now() + 2500; let r = null; try { r = await A.meetCtl({ act }); } catch {}
-    if (r && r.ok) { if (r.via === "uia") mtg = { mic: r.mic || mtg.mic, cam: r.cam || mtg.cam }; else if (act === "mic") mtg.mic = r.mic || (mtg.mic === "muted" ? "live" : "muted"); else mtg.cam = mtg.cam === "off" ? "on" : "off";
-      if (act === "mic") toast(mtg.mic === "muted" ? "micoff" : "mic", L(mtg.mic === "muted" ? "Mic bisu" : "Mic menyala")); else toast(mtg.cam === "off" ? "camoff" : "cam", L(mtg.cam === "off" ? "Video mati" : "Video menyala")); }
-    else toast("mic", L("Kontrol rapat gagal")); pillKey = ""; renderPill();
-  }
-  const spkToggle = () => { const m = !sys.vmute; sys.vmute = m; A.vmuteSet(m); pillKey = ""; renderPill(); };
-  [["#pillMic", () => meetAct("mic")], ["#pillCam", () => meetAct("cam")], ["#pillSpk", spkToggle], ["#mMic", () => meetAct("mic")], ["#mCam", () => meetAct("cam")], ["#mSpk", spkToggle]].forEach(([id, fn]) => { $(id).onclick = e => { e.stopPropagation(); fn(); }; });
+  $("#pillMic").onclick = e => { e.stopPropagation(); sys.micmute = !sys.micmute; A.micMute(sys.micmute); renderPill(); };
   setInterval(() => { if (rec || T.run) renderPill(); }, 1000);
   // gestur: scroll = volume, klik dua kali = putar/jeda
   pgs.pill.addEventListener("wheel", e => {
@@ -521,71 +494,69 @@
   let pKey = "";
   const hexMix = (a, b, t) => { const q = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = q(a), B = q(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
   const smooth = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-  let pAnim = false, skyRaf = 0, skyInfo = null;
-  const f1 = n => +n.toFixed(1);
-  // v1.6.0: matahari = garis solid DI ATAS garis horizon (terbit sampai maghrib), bulan = garis putus-putus DI BAWAH horizon (maghrib sampai terbit); satu benda saja tampil sesuai waktu, titik di tiap waktu sholat
+  let skyI = null, skyRaf = 0;
+  // v1.6.1: saat tab Sholat dibuka, matahari naik dari titik terbit (atau bulan dari titik maghrib) mengikuti busur sampai posisinya sekarang
+  function animSky() {
+    const g = document.getElementById("pBody"); cancelAnimationFrame(skyRaf); if (!g || !skyI || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const { X, yAt, r, m, nowFh, isDay, bx, by } = skyI, a = isDay ? r : m, b = isDay ? nowFh : (nowFh >= m ? nowFh : nowFh + 24); if (b - a < .05) return;
+    const dur = Math.min(2200, 1100 + (b - a) * 70), t0 = performance.now();
+    const st = ts => { const k = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - k, 3), t = a + (b - a) * e, x = X(t >= 24 ? t - 24 : t), y = yAt(t), wrap = Math.abs(t - 24);
+      g.setAttribute("transform", `translate(${(x - bx).toFixed(1)} ${(y - by).toFixed(1)})`); g.style.opacity = String(Math.min(1, k * 5) * (wrap < .3 ? wrap / .3 : 1));
+      if (k < 1) skyRaf = requestAnimationFrame(st); else { g.removeAttribute("transform"); g.style.opacity = ""; } };
+    g.setAttribute("transform", `translate(${(X(a) - bx).toFixed(1)} ${(yAt(a) - by).toFixed(1)})`); g.style.opacity = "0"; skyRaf = requestAnimationFrame(st);
+  }
   function skySvg(day, nx, nowFh) {
-    const W = 528, H = 150, HZ = 82, AS = 60, AM = 40, fh = d => d.getHours() + d.getMinutes() / 60, X = t => 10 + t / 24 * 508;
+    const W = 528, H = 150, HZ = 112, fh = d => d.getHours() + d.getMinutes() / 60, X = t => 10 + t / 24 * 508, f = n => +n.toFixed(1);
     const tb = day.find(x => x.n === "Terbit"), mg = day.find(x => x.n === "Maghrib"), r = tb ? fh(tb.d) : 6, m = mg ? fh(mg.d) : 18;
-    const sunY = t => HZ - AS * Math.sin(Math.PI * (t - r) / (m - r)), moonY = t => { const u = t >= m ? t : t + 24; return HZ + AM * Math.sin(Math.PI * (u - m) / (r + 24 - m)); };
-    const yAt = t => (t >= r && t <= m ? sunY(t) : moonY(t)), isDay = nowFh >= r && nowFh <= m;
-    const pts = (a, b, fn) => { const o = []; for (let t = a; t < b - 1e-6; t += .25) o.push({ t, x: X(t), y: fn(t) }); o.push({ t: b, x: X(b), y: fn(b) }); return o; };
-    const dp = p => p.map((q, i) => (i ? "L" : "M") + f1(q.x) + " " + f1(q.y)).join("");
-    const act = isDay ? pts(r, Math.max(r + .01, nowFh), sunY) : nowFh >= m ? pts(m, Math.max(m + .01, nowFh), moonY) : pts(0, Math.max(.01, nowFh), moonY);
-    skyInfo = { act, isDay };
+    const yAt = t => { if (t >= r && t <= m) return HZ - 72 * Math.sin(Math.PI * (t - r) / (m - r)); const tt = t >= m ? t : t + 24; return HZ - 52 * Math.sin(Math.PI * (tt - m) / (r + 24 - m)); };
+    const path = (a, b) => { let d = ""; for (let t = a; t <= b + 1e-6; t += .25) d += (d ? "L" : "M") + f(X(t)) + " " + f(yAt(t)); return d; };
     const dayF = clamp(smooth((nowFh - r + .4) / .8) - smooth((nowFh - m + .4) / .8), 0, 1), warm = 4 * dayF * (1 - dayF);
-    let acc = (getComputedStyle(document.documentElement).getPropertyValue("--acc") || "").trim(); if (!/^#[\da-f]{6}$/i.test(acc)) acc = "#7aa2ff";
-    const top = hexMix(hexMix(hexMix("#0a1450", "#3a8ee6", dayF), "#c06a9a", warm * .35), acc, .1), bot = hexMix(hexMix(hexMix("#2845c8", "#a8dcff", dayF), "#ff9a5a", warm * .55), acc, .12);
+    const top = hexMix(hexMix("#0a1450", "#3a8ee6", dayF), "#c06a9a", warm * .35), bot = hexMix(hexMix("#2845c8", "#a8dcff", dayF), "#ff9a5a", warm * .55);
     let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-    const stars = Array.from({ length: 22 }, () => `<circle cx="${f1(rnd() * W)}" cy="${f1(rnd() * 70 + 6)}" r="${f1(rnd() * .9 + .5)}" fill="#fff" opacity="${f1((1 - dayF) * (.4 + rnd() * .5))}"/>`).join("");
-    const dots = day.map(x => { const t = fh(x.d), isNx = x.n === nx.n && x.n !== "Terbit", fut = t > nowFh, rad = x.n === "Terbit" ? 3 : 3.8;
-      return `${isNx ? `<circle class="pnx" cx="${f1(X(t))}" cy="${f1(yAt(t))}" r="8" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6"/>` : ""}<circle class="pd" data-t="${f1(t)}" cx="${f1(X(t))}" cy="${f1(yAt(t))}" r="${rad}" fill="#fff" opacity="${fut ? .55 : 1}"/>`; }).join("");
-    const bx = X(nowFh), by = yAt(nowFh);
-    const body = isDay ? `<circle r="22" fill="url(#psg)"/><circle r="9" fill="#ffe27a"/>`
-      : `<circle r="22" fill="url(#pmg)"/><mask id="pmk"><rect x="-20" y="-20" width="40" height="40" fill="#fff"/><circle cx="4.6" cy="-3.6" r="7.8" fill="#000"/></mask><circle r="9.2" fill="#f6f2dc" mask="url(#pmk)"/>`;
+    const stars = Array.from({ length: 18 }, () => `<circle cx="${f(rnd() * W)}" cy="${f(rnd() * 80 + 6)}" r="${f(rnd() * .9 + .5)}" fill="#fff" opacity="${f((1 - dayF) * (.4 + rnd() * .5))}"/>`).join("");
+    const dots = day.map(x => { const t = fh(x.d), isNx = x.n === nx.n; return `<circle cx="${f(X(t))}" cy="${f(yAt(t))}" r="${isNx ? 5 : x.n === "Terbit" ? 2.4 : 3.4}" fill="#fff" ${isNx ? 'stroke="#fff" stroke-opacity=".45" stroke-width="5"' : ""}/>`; }).join("");
+    const bx = X(nowFh), by = yAt(nowFh), isDay = nowFh >= r && nowFh <= m; skyI = { X, yAt, r, m, nowFh, isDay, bx, by };
+    const body = isDay ? `<circle cx="${f(bx)}" cy="${f(by)}" r="20" fill="url(#psg)"/><circle cx="${f(bx)}" cy="${f(by)}" r="8.5" fill="#ffe27a"/>`
+      : `<circle cx="${f(bx)}" cy="${f(by)}" r="20" fill="url(#pmg)"/><mask id="pmk"><rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/><circle cx="${f(bx + 4.5)}" cy="${f(by - 3.5)}" r="7.8" fill="#000"/></mask><circle cx="${f(bx)}" cy="${f(by)}" r="9" fill="#f6f2dc" mask="url(#pmk)"/>`;
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="psk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient><radialGradient id="psg"><stop offset="0" stop-color="#ffd966" stop-opacity=".9"/><stop offset="1" stop-color="#ffd966" stop-opacity="0"/></radialGradient><radialGradient id="pmg"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-      <rect width="${W}" height="${H}" fill="url(#psk)"/>${stars}<rect y="${HZ}" width="${W}" height="${H - HZ}" fill="#000" opacity=".3"/><line x1="0" x2="${W}" y1="${HZ}" y2="${HZ}" stroke="#fff" stroke-opacity=".5"/>
-      <path d="${dp(pts(r, m, sunY))}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>
-      <path d="${dp(pts(m, 24, moonY))}${dp(pts(0, r, moonY))}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.8" stroke-dasharray="1.5 5.5" stroke-linecap="round"/>
-      <path id="pTrav" d="${dp(act)}" fill="none" stroke="${isDay ? "#ffe27a" : "#cdd8ff"}" stroke-width="3" stroke-linecap="round" stroke-opacity=".95"/>${dots}
-      <g id="pBody" transform="translate(${f1(bx)} ${f1(by)})"><g class="bob">${body}</g></g></svg>`;
+      <rect width="${W}" height="${H}" fill="url(#psk)"/>${stars}<rect y="${HZ}" width="${W}" height="${H - HZ}" fill="#000" opacity=".28"/><line x1="0" x2="${W}" y1="${HZ}" y2="${HZ}" stroke="#fff" stroke-opacity=".55"/>
+      <path d="${path(r, m)}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.6"/><path d="${path(m, 24)}${path(0, r).replace("M", "M")}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.6" stroke-dasharray="1.5 5" stroke-linecap="round"/>${dots}<g id="pBody">${body}</g></svg>`;
   }
-  // animasi buka tab: benda langit meluncur dari titik awal fase (terbit / maghrib / tengah malam) ke posisi sekarang; garis terang mengikuti dan tiap titik waktu sholat menyala saat dilewati
-  function runSkyAnim() {
-    cancelAnimationFrame(skyRaf); const inf = skyInfo, svg = $("#pSky svg"); if (!inf || !svg || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const act = inf.act, cum = [0]; for (let i = 1; i < act.length; i++) cum.push(cum[i - 1] + Math.hypot(act[i].x - act[i - 1].x, act[i].y - act[i - 1].y));
-    const L_ = cum[cum.length - 1]; if (L_ < 4) return;
-    const body = svg.querySelector("#pBody"), trav = svg.querySelector("#pTrav"), dots = [...svg.querySelectorAll(".pd")], t0a = act[0].t, t1a = act[act.length - 1].t;
-    const lenAtT = t => { let i = 1; while (i < act.length - 1 && act[i].t < t) i++; const a = act[i - 1], b = act[i], k = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t); return cum[i - 1] + (cum[i] - cum[i - 1]) * Math.max(0, Math.min(1, k)); };
-    const dl = dots.map(d => { const t = +d.dataset.t; return t >= t0a - 1e-6 && t <= t1a + 1e-6 ? lenAtT(t) : -1; });
-    trav.style.strokeDasharray = L_; trav.style.strokeDashoffset = L_; dots.forEach((d, i) => { if (dl[i] >= 0) { d.style.opacity = "0"; d.style.transform = "scale(.2)"; } });
-    const at = d => { let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; const a = act[i - 1], b = act[i], seg = cum[i] - cum[i - 1], k = seg ? (d - cum[i - 1]) / seg : 0; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; };
-    const t0 = performance.now(), DUR = 2000, ease = k => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
-    body.setAttribute("transform", `translate(${f1(act[0].x)} ${f1(act[0].y)})`);
-    const step = ts => { const k = Math.min(1, (ts - t0) / DUR), d = L_ * ease(k), p = at(d); body.setAttribute("transform", `translate(${f1(p.x)} ${f1(p.y)})`); trav.style.strokeDashoffset = L_ - d;
-      dots.forEach((el, i) => { if (dl[i] >= 0 && !el._lit && d >= dl[i] - .5) { el._lit = 1; el.style.opacity = ""; el.style.transform = ""; el.classList.add("lit"); } });
-      if (k < 1) skyRaf = requestAnimationFrame(step); };
-    skyRaf = requestAnimationFrame(step);
-  }
+  document.addEventListener("pointerdown", e => { if (e.button === 0 && e.target.closest && e.target.closest("#pStop")) { e.preventDefault(); adzEnd(); } }, true);
   function renderPrayer() {
     const day = prayDay(), nx = nextPrayer(), now = Date.now(), nd = new Date(), tom = nx.d.toDateString() !== nd.toDateString();
     const cur = [...day].reverse().find(x => x.n !== "Terbit" && x.d.getTime() <= now), sec = Math.floor(Math.max(0, nx.d.getTime() - now) / 1000), hh = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60);
     const cd = lang === "en" ? (hh ? `${hh}h ${mm}m left` : `${mm}m ${sec % 60}s left`) : (hh ? `${hh}j ${mm}m lagi` : `${mm}m ${sec % 60}d lagi`);
-    const key = [nd.toDateString(), Math.floor(now / 6e4), S.city, lang, tom, nx.n, day.map(x => x.h).join()].join("|");
-    if (key !== pKey) { pKey = key; cancelAnimationFrame(skyRaf); let hj = ""; try { hj = new Intl.DateTimeFormat((lang === "en" ? "en" : "id") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(nd); } catch {}
-      $("#pSky").innerHTML = skySvg(day, nx, nd.getHours() + nd.getMinutes() / 60) + `<div class="pt">${L(nx.n)}${tom ? " · " + L("besok") : ""} ${fmtH(nx.h)}</div><div class="pt pr" id="pCd"></div><div class="ps">${(S.city || "Jakarta").replace("_", " ")}${hj ? " · " + hj : ""}</div>`;
-      if (pAnim) { pAnim = false; runSkyAnim(); }
+    const key = [nd.toDateString(), Math.floor(now / 6e4), S.city, lang, tom, nx.n, day.map(x => x.h).join(), !!adz].join("|");
+    if (key !== pKey) { pKey = key; let hj = ""; try { hj = new Intl.DateTimeFormat((lang === "en" ? "en" : "id") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(nd); } catch {}
+      $("#pSky").innerHTML = skySvg(day, nx, nd.getHours() + nd.getMinutes() / 60) + `<div class="pt">${L(nx.n)}${tom ? " · " + L("besok") : ""} ${fmtH(nx.h)}</div><div class="pt pr" id="pCd"></div><div class="ps">${(S.city || "Jakarta").replace("_", " ")}${hj ? " · " + hj : ""}</div>${adz ? `<button class="b sm pstop" id="pStop">${L("Hentikan adzan")}</button>` : ""}`;
       $("#pList").innerHTML = day.map(x => { const past = x.d.getTime() <= now, isNx = !tom && x.n === nx.n && x.n !== "Terbit"; return `<div class="pc ${past ? "past" : ""} ${cur && cur.n === x.n ? "cur" : ""} ${isNx ? "next" : ""}"><small>${L(x.n)}</small><b>${fmtH(x.h)}</b></div>`; }).join(""); }
     const c = $("#pCd"); if (c) c.textContent = cd;
   }
   const adzFile = () => S.adzanFile || S.adzanDefault || "";
-  function playAdzan() { if (adzFile()) { try { adz = new Audio("file:///" + adzFile().replace(/\\/g, "/")); adz.onended = () => { adz = null; if (mode === "alert") toPill(); }; adz.play(); return true; } catch {} } beep(); return false; }
-  const stopAdzan = () => { try { adz && adz.pause(); } catch {} adz = null; toPill(); };
+  // v1.6.1: adzan bisa dihentikan dari mana saja: kartu notifikasi (tombol atau ketuk kartu), tombol di tab Sholat, Esc, menu tray, Ctrl+Alt+S. Kartu tidak lagi hilang sendiri selama adzan masih berbunyi, dan tetap muncul walau pulau sedang terbuka.
+  function adzEnd() {
+    try { adz && (adz.onended = adz.onerror = null, adz.pause()); } catch {} adz = null; try { A.adzanState(false); } catch {}
+    const was = adzAlert; adzAlert = false; if (was) { clearTimeout(alertTimer); if (mode === "alert") toPill(); }
+    pKey = ""; if (mode === "open" && tab === "prayer") renderPrayer();
+  }
+  const stopAdzan = adzEnd;
+  function playAdzan() {
+    try { adz && adz.pause(); } catch {} adz = null;
+    if (adzFile()) { try { const a = new Audio("file:///" + adzFile().replace(/\\/g, "/")); adz = a; a.onended = a.onerror = () => { if (adz === a) adzEnd(); }; const pr = a.play(); if (pr && pr.catch) pr.catch(() => { if (adz === a) adzEnd(); }); A.adzanState(true); pKey = ""; return true; } catch { adz = null; } }
+    beep(); return false;
+  }
+  function adzAnnounce(title, sub, has) {
+    const go = () => { adzAlert = !!has; notify("moon", title, sub, has ? 2e9 : 20000, has ? { t: "Hentikan", f: stopAdzan } : null, { quiet: !!has, adzan: !!has, go: has ? stopAdzan : null }); };
+    if (mode === "open") { toPill(); setTimeout(go, 450); } else go();
+  }
+  A.onAdzanStop && A.onAdzanStop(() => { if (adz || adzAlert) adzEnd(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && (adz || adzAlert)) adzEnd(); });
   const fired = {};
   setInterval(() => {
     const now = Date.now();
     for (const x of prayDay()) { if (x.n === "Terbit") continue; const diff = x.d.getTime() - now, k = x.n + x.d.toDateString();
-      if (diff <= 0 && diff > -45000 && !fired[k]) { fired[k] = 1; if (media.playing) A.mediaCmd("playpause"); const has = adzFile(); notify("moon", `${L("Waktu")} ${L(x.n)}`, `${L("Saatnya sholat")} · ${fmtH(x.h)}`, has ? 60000 : 20000, has ? { t: "Hentikan", f: stopAdzan } : null, { quiet: !!has }); if (has) playAdzan(); }
+      if (diff <= 0 && diff > -45000 && !fired[k]) { fired[k] = 1; if (media.playing) A.mediaCmd("playpause"); const has = adzFile(); adzAnnounce(`${L("Waktu")} ${L(x.n)}`, `${L("Saatnya sholat")} · ${fmtH(x.h)}`, !!has); if (has) playAdzan(); }
       if (diff <= 300000 && diff > 295000 && !fired[k + "p"]) { fired[k + "p"] = 1; notify("moon", `${L(x.n)} ${L("5 menit lagi")}`, fmtH(x.h), 6000); } }
     // pengingat tugas
     const hm = `${pad(new Date().getHours())}:${pad(new Date().getMinutes())}`;
@@ -902,7 +873,9 @@
   $("#recBtn").closest(".capg").addEventListener("click", async e => {
     const b = e.target.closest("[data-c]"); if (!b) return; const c = b.dataset.c;
     if (c === "rec") return rec ? recorder.stop() : startRec();
-    if (c === "win") { const l = await A.capWins(); $("#cwList").innerHTML = l.length ? l.map(w => `<button data-id="${esc(w.id)}"><img src="${w.thumb}" alt=""><span>${esc(w.name)}</span></button>`).join("") : `<div class="small">${L("Tidak ada jendela yang bisa ditangkap.")}</div>`; $('.pane[data-t="cap"]').classList.add("winp"); return; }
+    if (c === "win") { // v1.6.1: daftar jendela dibuka sebagai panel di tengah layar (dulu di dalam pulau dan terpotong di sisi kanan)
+      const id = await A.capPickWin(); if (!id) return; toPill(); await new Promise(r => setTimeout(r, 400));
+      const f = await A.capWin(id); notify("screen", L(f ? "Tangkapan layar tersalin" : "Gagal"), f ? "Pictures\\Lutio" : "", 4500, f ? { t: "Buka", f: () => A.openPath(f) } : null); return; }
     toPill(); await new Promise(r => setTimeout(r, 400));
     if (c === "full") { const f = await A.capFull(); notify("screen", L(f ? "Tangkapan layar tersalin" : "Gagal"), f ? "Pictures\\Lutio" : "", 4500, f ? { t: "Buka", f: () => A.openPath(f) } : null); }
     if (c === "area") { const f = await A.capArea(); if (f) notify("area", L("Tangkapan layar tersalin"), "Pictures\\Lutio", 4500, { t: "Buka", f: () => A.openPath(f) }); }
@@ -919,7 +892,7 @@
   function renderStyle() {
     const th = LTHEMES.list, cur = S.theme || "lutio", bg = S.bgImg || "none";
     $("#stName").textContent = (th.find(x => x.id === cur) || th[0]).n;
-    $("#stThemes").innerHTML = th.map(t => `<button class="sw ${t.id === cur ? "on" : ""}" data-th="${t.id}" title="${esc(t.n)}" style="--c1:${t.isl};--c2:${hexMix(t.isl, t.rb, .55)};--c3:${t.acc}"></button>`).join("");
+    $("#stThemes").innerHTML = th.map(t => `<button class="sw ${t.id === cur ? "on" : ""}" data-th="${t.id}" title="${esc(t.n)}"><i style="background:${t.isl}"></i><i style="background:${t.acc}"></i></button>`).join("");
     $("#stBg").innerHTML = LTHEMES.BGN.map(([v, n]) => `<button class="wp ${v === bg ? "on" : ""}" data-bg="${v}"><span style="background:${(LTHEMES.BG[v] || "var(--s2)")};background-size:cover"></span><em>${L(n)}</em></button>`).join("");
     const gl = !!(S.glass || (th.find(x => x.id === cur) || {}).g); $("#stGlass").classList.toggle("on", gl); $("#stGlassS").textContent = L(gl ? "Nyala" : "Mati");
   }
@@ -944,7 +917,7 @@
     const walk = el => { for (const c of el.children) { if (c.children.length === 0 && c.childNodes.length && c.tagName !== "SCRIPT") { if (c._i === undefined) c._i = c.textContent; if (c._i.trim() && !c.id.startsWith("d") ) c.textContent = L(c._i); } else walk(c); } };
     $$(".pane, .row, label, .capg, .seg").forEach(walk);
     $$("[placeholder]").forEach(e => { e._p = e._p ?? e.placeholder; e.placeholder = L(e._p); });
-    $$(".tabs button[data-t]").forEach(b => { const t = TABS.find(x => x[0] === b.dataset.t); if (t) { b.title = L(t[2]); const sp = b.querySelector("span"); if (sp) sp.textContent = L(t[2]); } }); tPre(); tDraw(); pillKey = ""; renderPill(); lensTab(true); renderDay(); renderPrayer(); renderClip(); renderShelf(); renderNotes(); renderRem(); if (tab === "cal") renderCalTab(); if (tab === "style") renderStyle();
+    $$(".tabs button[data-t]").forEach(b => { const t = TABS.find(x => x[0] === b.dataset.t); if (t) { b.title = L(t[2]); const sp = b.querySelector("span"); if (sp) sp.textContent = L(t[2]); } }); tPre(); tDraw(); pillKey = ""; renderPill(); renderDay(); renderPrayer(); renderClip(); renderShelf(); renderNotes(); renderRem(); if (tab === "cal") renderCalTab(); if (tab === "style") renderStyle();
   }
   // saat opsi lirik berubah: mati = kosongkan & batalkan; hidup = muat lirik lagu yang sedang diputar (loadLyr(lrcKey))
   function lyrToggled() {
@@ -960,8 +933,7 @@
   });
   A.onAppMode(m => { appMode = m; applyStyle(); pillKey = ""; if (mode === "pill") pillGo(); renderPill(); });
   A.onFs(v => { fsMode = v; if (v && mode !== "pill") toPill(); pillKey = ""; renderPill(); applyStyle(); });
-  A.onAlertStop(() => { stopAdzan(); if (mode === "alert") toPill(); });
-  A.onAdzanTest(() => { if (adz) { try { adz.pause(); } catch {} adz = null; } else playAdzan(); });
+  A.onAdzanTest(() => { if (adz) adzEnd(); else if (playAdzan()) adzAnnounce(L("Tes adzan"), L("Ketuk untuk menghentikan"), true); });
   let updKey = "";
   A.onUpdate(u => {
     const key = u.state + (u.version || ""); if (!["ready", "available", "manual"].includes(u.state) || key === updKey) return; updKey = key;

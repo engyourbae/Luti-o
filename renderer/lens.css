@@ -1,0 +1,25 @@
+/* Luti'o v1.6.1 — lensa kaca cair di bar tab (lihat lens.js), tombol Hentikan adzan di tab Sholat */
+@property --lc{syntax:"<color>";inherits:true;initial-value:#e879f9}
+.tabs.lensOn .tscr{isolation:isolate}
+.tabs.lensOn .tscr button{position:relative;z-index:1;user-select:none;-webkit-user-select:none}
+.tabs.lensOn .tscr button:active{transform:none}
+/* latar pil tab aktif digantikan lensa */
+.tabs.lensOn .tscr button.on,:root[data-glass="1"] .tabs.lensOn .tscr button.on{background:none!important;box-shadow:none!important;animation:none!important}
+.tabs.lensOn .tscr button:hover:not(.on){background:none}
+.tabs.lensOn .tscr button.lhit{color:var(--tc,var(--fg))}
+.lens,.lhov{position:absolute;left:0;top:0;height:30px;pointer-events:none;border-radius:15px;will-change:transform,width}
+.lens{z-index:0;width:32px;--lc:var(--acc);transition:--lc .22s linear,box-shadow .25s,background .25s;
+  background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.05) 58%),color-mix(in srgb,var(--lc) 24%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.1),inset 0 0 0 1.5px color-mix(in srgb,var(--lc) 70%,transparent),0 6px 16px -8px var(--lc)}
+.lens>i{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(70% 110% at var(--hx,50%) 0%,rgba(255,255,255,.5),transparent 72%);opacity:.55;transition:opacity .3s}
+/* ditahan/diseret: gel bening, di atas ikon, berpendar */
+.lens.grab{z-index:2;backdrop-filter:blur(1.5px) saturate(1.8) brightness(1.2);-webkit-backdrop-filter:blur(1.5px) saturate(1.8) brightness(1.2);
+  background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.1) 62%),color-mix(in srgb,var(--lc) 26%,transparent);
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.8),inset 0 -4px 8px rgba(255,255,255,.22),inset 0 0 0 1.5px rgba(255,255,255,.55),0 16px 28px -10px var(--lc),0 0 24px -4px var(--lc)}
+.lens.grab>i{opacity:1}
+/* manik kaca pengikut kursor */
+.lhov{z-index:0;width:40px;opacity:0;background:radial-gradient(closest-side,color-mix(in srgb,var(--fg) 20%,transparent),color-mix(in srgb,var(--fg) 6%,transparent) 62%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--fg) 22%,transparent)}
+.tabs.lensDrag .lhov{opacity:0!important}
+@media (prefers-reduced-motion:reduce){.lens,.lhov{transition:none}}
+/* tombol Hentikan adzan di langit Sholat */
+.psky .pstop{position:absolute;right:12px;bottom:8px;z-index:3;height:26px;padding:0 12px;font-size:12px}

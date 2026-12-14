@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<style>
+:root{--isl:#14161f;--acc:#8ab4ff;--fg:#fff;--on:#111;--mu:rgba(255,255,255,.6);--s1:rgba(255,255,255,.09);--s2:rgba(255,255,255,.16)}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;font:13px "Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:var(--fg)}
+/* satu panel di tengah layar: judul + grid yang membungkus (tidak ada geser samping, tidak ada yang terpotong) */
+#box{position:absolute;inset:10px;display:flex;flex-direction:column;border-radius:26px;padding:16px 18px 14px;box-sizing:border-box;
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04)),color-mix(in srgb,var(--isl) 80%,transparent);
+  box-shadow:0 24px 60px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.12);
+  animation:in .35s cubic-bezier(.2,.9,.25,1.1) both}
+@keyframes in{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+header b{font-size:15px}header small{color:var(--mu);margin-left:8px;font-weight:400}
+#x{border:0;border-radius:99px;padding:6px 14px;background:var(--s1);color:var(--fg);font:inherit;cursor:pointer}#x:hover{background:var(--s2)}
+#g{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;align-content:start;padding:2px}
+#g::-webkit-scrollbar{width:8px}#g::-webkit-scrollbar-thumb{background:var(--s2);border-radius:8px}
+.w{display:flex;flex-direction:column;gap:7px;padding:8px;border:0;border-radius:16px;background:var(--s1);color:var(--fg);text-align:left;cursor:pointer;font:inherit;transition:background .2s,transform .35s cubic-bezier(.34,1.56,.64,1)}
+.w:hover{background:var(--s2);transform:translateY(-2px) scale(1.02)}.w:active{transform:scale(.97)}
+.w img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;background:#000;display:block}
+.w span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.none{grid-column:1/-1;text-align:center;color:var(--mu);padding:40px 0}
+</style></head><body><div id="box"><header><div><b>Semua jendela terbuka</b><small id="n"></small></div><button id="x">Tutup · Esc</button></header><div id="g"></div></div>
+<script src="themes.js"></script><script src="pick.js"></script></body></html>

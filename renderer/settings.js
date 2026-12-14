@@ -37,6 +37,9 @@
       { t: "cards", k: "theme", label: "Tema", desc: "Warna pulau, tombol, dan dock ikut berubah. Ada gaya Luti'O, Matcha, Arc Reactor, J.A.R.V.I.S, putih, biru, hijau, dan lainnya.", cols: 4, opts: THEMES.map(([v, n, a, b]) => [v, n, `<span class="sw2"><i style="background:${a}"></i><i style="background:${b}"></i></span>`]) },
       { t: "toggle", k: "glass", label: "Efek kaca (Liquid Glass)", desc: "Tampilan kaca ala Apple di pulau: isi tembus pandang, kilau di tepi, permukaan bening di tombol dan kartu. Otomatis aktif pada tema Kaca; di sini bisa dinyalakan untuk tema apa pun." },
       { t: "range", k: "glassLvl", label: "Kebeningan kaca", desc: "Makin tinggi makin tembus pandang. Isi pulau tidak pernah kurang dari 55% pekat agar teks tetap terbaca.", min: 20, max: 90, step: 5, unit: "%" },
+      { t: "range", k: "glassFrost", label: "Buram kaca (frosted)", desc: "Seberapa susu/berkabut permukaan kaca. Makin tinggi makin buram dan pekat seperti kaca es atau gel; 0 = bening biasa.", min: 0, max: 100, step: 5, unit: "%" },
+      { t: "range", k: "glassBlur", label: "Kelembutan cahaya", desc: "Mengaburkan noda warna di dalam pulau dan latar pulau (Aurora, Nusa, dll) supaya menyatu lembut seperti gel.", min: 0, max: 100, step: 5, unit: "%" },
+      { t: "range", k: "glassGel", label: "Kekentalan gel", desc: "Ketebalan kilau di tepi dan bagian dalam kaca: rendah = tipis dan rata, tinggi = tebal, membulat, dan mengilap seperti gel.", min: 0, max: 100, step: 5, unit: "%" },
       { t: "select", k: "glassEco", label: "Hemat performa kaca", desc: "Mematikan cahaya bergerak, kilau kursor, dan sapuan kilau. Otomatis: aktif saat layar penuh, baterai 20% ke bawah tanpa charger, atau mode mini. Selalu: tanpa efek bergerak. Efek bergerak juga mati bila Windows meminta animasi dikurangi.", opts: [["auto", "Otomatis"], ["always", "Selalu hemat"], ["never", "Jangan hemat"]] },
       { t: "cards", k: "accent", label: "Warna aksen", desc: "Menimpa warna tombol dan mata robot dari tema.", cols: 5, opts: accCards },
       { t: "color", k: "accent", label: "Warna aksen kustom", desc: "Pilih warna sendiri.", def: "#f5e9d7" },
@@ -128,7 +131,7 @@
   const tint = () => { const t = LTHEMES.apply(S, document.createElement("i")); document.documentElement.dataset.glass = S.glass || t.g ? "1" : "0"; const  acc = /^#[\da-f]{6}$/i.test(S.accent || "") ? S.accent : t.acc, dark = LTHEMES.lum(acc) < .2; const r = document.documentElement.style; r.setProperty("--acc", dark || LTHEMES.lum(acc) > .72 ? (t.lt ? t.acc : (LTHEMES.lum(t.rb) < .5 ? t.rb : "#ff7a59")) : acc); r.setProperty("--acc2", `color-mix(in srgb, ${getComputedStyle(document.documentElement).getPropertyValue("--acc") || acc} 16%, #fff)`); };
   const val = k => S[k];
   const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 1300); };
-  const put = (k, v, quiet) => { S[k] = v; if (k === "theme" || k === "accent" || k === "glass" || k === "glassLvl") tint(); window.lset.set({ [k]: v }); if (!quiet) toast("Tersimpan"); };
+  const put = (k, v, quiet) => { S[k] = v; if (k === "theme" || k === "accent" || k === "glass" || k === "glassLvl" || k === "glassFrost" || k === "glassBlur" || k === "glassGel") tint(); window.lset.set({ [k]: v }); if (!quiet) toast("Tersimpan"); };
   const putSoon = (k, v) => { S[k] = v; clearTimeout(saveT[k]); saveT[k] = setTimeout(() => { window.lset.set({ [k]: v }); toast("Tersimpan"); }, 450); };
 
   const lab = (it, key) => `<div class="lab"><b>${esc(it.label)}</b>${it.desc ? `<small>${esc(it.desc + (it.k === "sizeAuto" && S.sizeEff ? " Sekarang: " + S.sizeEff + "%." : ""))}</small>` : ""}</div>`;
