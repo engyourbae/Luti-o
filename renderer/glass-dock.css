@@ -4,11 +4,19 @@
 @property --ang{syntax:"<angle>";inherits:true;initial-value:0deg}
 :root{--dg:color-mix(in srgb,var(--isl) 48%,transparent);--dgh:rgba(255,255,255,.2);--dgl:rgba(255,255,255,.55);--dgd:rgba(255,255,255,.1)}
 :root[data-lt="1"]{--dg:color-mix(in srgb,var(--isl) 62%,transparent);--dgh:rgba(255,255,255,.65);--dgl:rgba(255,255,255,.95);--dgd:rgba(30,40,80,.14)}
-#base{background:linear-gradient(180deg,color-mix(in srgb,var(--isl) 92%,var(--acc) 8%),var(--isl))}
+/* latar dock / pembatas desktop: kaca cair tembus pandang (wallpaper tetap terlihat), tepi atas prisma pelangi, kilau lembut yang bergeser pelan */
+#base{overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.03) 42%,rgba(255,255,255,.09)),color-mix(in srgb,var(--isl) 46%,transparent);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(255,255,255,.12),inset 0 18px 30px -20px rgba(255,255,255,.4)}
+#base::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,rgba(255,94,168,.75),rgba(255,178,61,.7),rgba(77,255,196,.7),rgba(77,155,255,.8),rgba(178,102,255,.75),transparent);filter:blur(.5px);opacity:.85}
+#base::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.2),transparent);transform:translateX(0) skewX(-18deg);animation:bsh 10s ease-in-out infinite}
+@keyframes bsh{0%,55%{transform:translateX(0) skewX(-18deg)}100%{transform:translateX(380%) skewX(-18deg)}}
+:root[data-geco="1"] #base::after{animation:none;opacity:0}
+@media (prefers-reduced-motion:reduce){#base::after{animation:none;opacity:0}}
+:root[data-lt="1"] #base{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.25)),color-mix(in srgb,var(--isl) 40%,transparent)}
 #dock{background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.03) 46%,rgba(255,255,255,.08)),var(--dg);
   box-shadow:0 22px 44px -16px rgba(0,0,0,.65),0 4px 14px -6px rgba(0,0,0,.4),inset 0 1.5px 0 var(--dgl),inset 0 -1.5px 0 var(--dgd),inset 0 0 30px -10px var(--dgh);
   transition:background .4s,--mo .35s ease}
-body.rsv #dock{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.04) 50%,rgba(255,255,255,.1)),color-mix(in srgb,var(--isl) 70%,var(--acc) 6%)}
+body.rsv #dock{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.04) 50%,rgba(255,255,255,.1)),color-mix(in srgb,var(--isl) 56%,transparent)}
 /* tepi pelangi: cincin 1.6px, warna berputar mengikuti kursor (--ang dihitung glass-fx.js), makin terang saat disentuh */
 #dock::after,:is(#pv,#aw,#sp)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.6px;pointer-events:none;z-index:3;
   background:linear-gradient(165deg,rgba(255,255,255,.85),rgba(255,255,255,0) 28%,rgba(255,255,255,0) 64%,rgba(255,255,255,.35)),conic-gradient(from var(--ang,0deg),#ff5ea8,#ffb23d,#e8ff4d,#4dffc4,#4d9bff,#b266ff,#ff5ea8);background-blend-mode:normal,normal;opacity:calc(.5 + var(--mo,0) * .5);

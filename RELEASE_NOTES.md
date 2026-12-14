@@ -9,6 +9,7 @@
 - **Widget jam liquid glass** di layar (6 gaya, seret untuk memindahkan, 12/24 jam, detik, ukuran), tembus pandang sehingga wallpaper tetap terlihat. Hidup/mati dari tray atau tombol ✕ di widget.
 - **Semua kaca diganti liquid glass:** tepi prisma pelangi yang berputar mengikuti kursor, sheen iridesen, lensa tab yang membal dan melar saat bergeser, kontrol memantul seperti cairan.
 - **Tampilan Sholat baru:** matahari garis solid di atas horizon (terbit sampai maghrib), bulan garis putus-putus di bawah (maghrib sampai terbit), hanya satu benda tampil sesuai waktu (tidak lagi bertumpuk), titik di tiap waktu sholat, animasi benda langit meluncur dari titik awal ke posisi sekarang saat tab dibuka.
+- **Latar dock (pembatas desktop) kini kaca cair** tembus pandang dengan tepi atas pelangi dan kilau bergeser, bukan lagi warna gelap polos.
 - **Warna tema:** swatch tema kini berwarna (gradien + titik aksen) dan palet tema gelap diberi rona sehingga tidak hitam semua.
 
 ### Perbaikan
