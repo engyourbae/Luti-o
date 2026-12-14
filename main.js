@@ -61,7 +61,7 @@ function place() {
 }
 // Dock = pengganti taskbar yang punya batas: ruang kerja Windows dikurangi reservePx, jadi jendela maksimal berhenti di atas dock.
 // Satu jalur saja ke skrip WA (syncReserve -> applyReserve) dengan satu timer, jadi perintah "off" lalu "set" selalu berurutan dan tidak balapan.
-const DOCK_BAR = 66; // tinggi dock saat diam (DIP): ikon 44 + padding 2x10 + border 2. Ikon tidak lagi membesar bergelombang (v1.5.9), hanya memantul kecil.
+const DOCK_BAR = 66; // tinggi dock saat diam (DIP): ikon 44 + padding 2x10 + border 2. Ikon tidak lagi membesar bergelombang (v1.6.0), hanya memantul kecil.
 const resDip = () => Math.max(DOCK_BAR + 12, Math.min(240, +S.reservePx || 84)); // minimal dock + celah 12 DIP, supaya isi diam dock tidak menutupi aplikasi
 // dikirim ke skrip dalam piksel FISIK (skala layar/DPI) + handle jendela dock (cadangan AppBar) + mode "abs" (taskbar disembunyikan: acuan tepi layar fisik)
 const resArgs = () => { let h = "0"; try { h = String(dockWin.getNativeWindowHandle().readBigUInt64LE(0)); } catch {} return [Math.round(resDip() * screen.getPrimaryDisplay().scaleFactor), h, !!S.hideTaskbar]; };
@@ -91,7 +91,7 @@ const dropReserve = () => { clearTimeout(resTimer); if (reserved) { sys.reserve(
 function setTaskbar(hide) { dropReserve(); holdUntil = Date.now() + 2200; sys.taskbar(!!hide); placeDock(); syncReserve(0); }
 /* v1.5.0: selalu di atas. Windows bisa menurunkan jendela topmost kita bila ada jendela topmost lain, taskbar, atau menu Start naik. Ditegaskan ulang tiap 0,7 dtk dan seketika bila status topmost berubah (moveTop tidak merebut fokus). Dock dulu, pulau terakhir agar pulau di atas dock. */
 /* teks pemberitahuan "Baru" per versi (tampil sekali setelah pembaruan); tambahkan baris untuk tiap versi baru */
-const WHATS = { "1.5.9": "Baru: notifikasi dan adzan bisa diklik walau ada aplikasi layar penuh, kontrol mic/video/audio rapat Zoom dari Luti'o, dock liquid glass premium (Windows + cari, ikon, Wi-Fi/baterai, multi-jendela per aplikasi), widget jam liquid glass, tampilan Sholat baru, plus animasi tab dan mode buka Klik", "1.5.8": "Baru: animasi pindah tab dirombak agar mulus, mode buka Klik (pulau hanya bereaksi saat disentuh, robot ikut bereaksi), dan riwayat kirim HP bisa dihapus", "1.5.7": "Baru: animasi pindah tab lebih halus dan ringan, serta riwayat kirim HP bisa dihapus per item atau semua", "1.5.6": "Baru: animasi pindah tab lebih halus (tidak merayap lagi di akhir) dan riwayat kirim HP bisa dihapus per item atau semua", "1.5.5": "Baru: tampilan ala ReyLand (bar navigasi bawah berpil, Sholat langit siang-malam, tab Gaya, kalender Hari ini, timer bercincin, tab Pengingat mata dan duduk, tab Minum dengan gelas, Tangkap layar plus Jendela) dan riwayat Tanya-jawab yang bisa dicari dan dihapus; plus latar pulau menyatu dengan notch dan identitas AI", "1.5.5-lama": "Baru: latar pulau (Aurora, Nusa, dll) kini menyatu dengan telinga notch sehingga tepi seragam; plus perintah identitas AI yang benar-benar terpakai, lengkung notch lebih jelas, dan pengejaan terjemahan", "1.5.4": "Baru: perintah identitas AI (nama, namamu, aturan) kini benar-benar dipakai, dan lengkung sisi atas notch lebih besar dan jelas ala Apple; plus pengejaan terjemahan, notch satu siluet, dan musik serta lirik di semua isi kapsul", "1.5.3": "Baru: identitas AI bisa diatur di Pengaturan (nama, namamu, kepribadian, aturan tetap), terjemahan ikut menampilkan pengejaan dan lafal (Jepang, Mandarin, dll), notch satu siluet yang menempel rapat dengan lengkung ala Apple, dan musik serta lirik di semua isi kapsul", "1.5.2": "Baru: dropdown Tanya/Terjemah tetap terbuka di dalam pulau, musik dan lirik bisa tampil di semua isi kapsul, serta garis bocor kapsul mini dan tepi notch kaca dirapikan", "1.5.1": "Baru: Tanya jauh lebih cepat dengan banyak penyedia AI gratis, animasi pulau lebih mulus, mode Diperkecil, dan riwayat salinan bisa dihapus serta disalin per item" };
+const WHATS = { "1.6.0": "Baru: perbaikan galat saat aplikasi dibuka pada 1.5.9, ditambah semua fitur 1.5.9 (notifikasi/adzan bisa diklik, kontrol rapat, dock liquid glass multi-jendela, widget jam, Sholat baru)", "1.5.9": "Baru: notifikasi dan adzan bisa diklik walau ada aplikasi layar penuh, kontrol mic/video/audio rapat Zoom dari Luti'o, dock liquid glass premium (Windows + cari, ikon, Wi-Fi/baterai, multi-jendela per aplikasi), widget jam liquid glass, tampilan Sholat baru, plus animasi tab dan mode buka Klik", "1.5.8": "Baru: animasi pindah tab dirombak agar mulus, mode buka Klik (pulau hanya bereaksi saat disentuh, robot ikut bereaksi), dan riwayat kirim HP bisa dihapus", "1.5.7": "Baru: animasi pindah tab lebih halus dan ringan, serta riwayat kirim HP bisa dihapus per item atau semua", "1.5.6": "Baru: animasi pindah tab lebih halus (tidak merayap lagi di akhir) dan riwayat kirim HP bisa dihapus per item atau semua", "1.5.5": "Baru: tampilan ala ReyLand (bar navigasi bawah berpil, Sholat langit siang-malam, tab Gaya, kalender Hari ini, timer bercincin, tab Pengingat mata dan duduk, tab Minum dengan gelas, Tangkap layar plus Jendela) dan riwayat Tanya-jawab yang bisa dicari dan dihapus; plus latar pulau menyatu dengan notch dan identitas AI", "1.5.5-lama": "Baru: latar pulau (Aurora, Nusa, dll) kini menyatu dengan telinga notch sehingga tepi seragam; plus perintah identitas AI yang benar-benar terpakai, lengkung notch lebih jelas, dan pengejaan terjemahan", "1.5.4": "Baru: perintah identitas AI (nama, namamu, aturan) kini benar-benar dipakai, dan lengkung sisi atas notch lebih besar dan jelas ala Apple; plus pengejaan terjemahan, notch satu siluet, dan musik serta lirik di semua isi kapsul", "1.5.3": "Baru: identitas AI bisa diatur di Pengaturan (nama, namamu, kepribadian, aturan tetap), terjemahan ikut menampilkan pengejaan dan lafal (Jepang, Mandarin, dll), notch satu siluet yang menempel rapat dengan lengkung ala Apple, dan musik serta lirik di semua isi kapsul", "1.5.2": "Baru: dropdown Tanya/Terjemah tetap terbuka di dalam pulau, musik dan lirik bisa tampil di semua isi kapsul, serta garis bocor kapsul mini dan tepi notch kaca dirapikan", "1.5.1": "Baru: Tanya jauh lebih cepat dengan banyak penyedia AI gratis, animasi pulau lebih mulus, mode Diperkecil, dan riwayat salinan bisa dihapus serta disalin per item" };
 function keepTop() {
   for (const w of [dockWin, win]) { if (!w || w.isDestroyed() || !w.isVisible()) continue; try { if (!w.isAlwaysOnTop()) w.setAlwaysOnTop(true, "screen-saver"); w.moveTop(); } catch {} }
 }
@@ -146,7 +146,7 @@ function applyVis() {
 }
 // layar penuh: sembunyi, atau (opsi "Musik saat layar penuh") tetap tampil sebagai lirik/judul yang tidak bisa diklik
 function evalFs() {
-  // v1.5.9: saat ada notifikasi/adzan yang punya tombol (alertLive), pulau tetap tampil dan bisa diklik di atas aplikasi layar penuh; dock tetap mengikuti aturan lama
+  // v1.6.0: saat ada notifikasi/adzan yang punya tombol (alertLive), pulau tetap tampil dan bisa diklik di atas aplikasi layar penuh; dock tetap mengikuti aturan lama
   const keep = fsOn && S.fsMusic && mediaPlaying, hideIt = fsOn && S.hideFs && !keep;
   why.fsd = hideIt; why.fs = hideIt && !alertLive; const lock = fsOn && keep && !alertLive;
   if (lock !== fsLock) { fsLock = lock; if (win && !win.isDestroyed()) { win.setIgnoreMouseEvents(true, { forward: true }); hov = false; send("fsmode", lock); } }
@@ -228,7 +228,7 @@ function taskbarPinsRaw() {
   }
   return out;
 }
-// v1.5.9: tiap jendela nyata (EnumWindows) dikelompokkan per aplikasi: { name, k, path, aum, h, wins:[{h,title,min}], fg }. Satu aplikasi bisa punya banyak jendela.
+// v1.6.0: tiap jendela nyata (EnumWindows) dikelompokkan per aplikasi: { name, k, path, aum, h, wins:[{h,title,min}], fg }. Satu aplikasi bisa punya banyak jendela.
 function running() {
   const m = new Map(), mins = new Set([].concat(lastSys.winm || []).map(String)), fgh = String(lastSys.fgh || "");
   for (const w of [].concat(lastSys.winx || [])) { const a = String(w).split("|"); if (a.length < 7) continue; const name = a[0], id = +a[1], h = a[2], pth = a[3], min = a[4] === "1", aum = String(a[5] || "").toLowerCase(), title = a.slice(6).join("|"), k = nrm(name);
@@ -351,13 +351,13 @@ function syncWidget() {
     widWin.once("ready-to-show", () => { if (widWin && !widWin.isDestroyed()) { widWin.showInactive(); widWin.blur(); } }); widWin.on("closed", () => (widWin = null));
   } else if (S.clockOn === false && widWin) { try { widWin.close(); } catch {} widWin = null; }
 }
-H("widget:get", () => pub());
+ipcMain.handle("widget:get", () => pub());
 ipcMain.on("widget:ignore", (_, b) => widWin && !widWin.isDestroyed() && widWin.setIgnoreMouseEvents(!!b, { forward: true }));
 ipcMain.on("widget:size", (_, o) => { if (!widWin || widWin.isDestroyed() || !o) return; const w = Math.max(120, Math.min(900, Math.round(+o.w || 460))), h = Math.max(80, Math.min(700, Math.round(+o.h || 280))), b = widWin.getBounds(); if (b.width !== w || b.height !== h) widWin.setBounds({ x: b.x, y: b.y, width: w, height: h }); });
 ipcMain.on("widget:move", (_, o) => { if (!widWin || widWin.isDestroyed() || !o) return; const b = widWin.getBounds(), p = widPlace(b.width, b.height), nx = Math.round(+o.x), ny = Math.round(+o.y); if (!isFinite(nx) || !isFinite(ny)) return; const a = display().workArea; widWin.setPosition(Math.max(a.x - b.width + 80, Math.min(a.x + a.width - 80, nx)), Math.max(a.y, Math.min(a.y + a.height - 60, ny))); });
 ipcMain.on("widget:moved", () => { if (!widWin || widWin.isDestroyed()) return; const b = widWin.getBounds(); S.clockPos = { x: b.x, y: b.y }; save(); });
 ipcMain.on("widget:pos", (_, o) => { if (!widWin || widWin.isDestroyed()) return; const b = widWin.getBounds(); sendWid("widget:bounds", b); });
-H("widget:bounds", () => (widWin && !widWin.isDestroyed() ? widWin.getBounds() : null));
+ipcMain.handle("widget:bounds", () => (widWin && !widWin.isDestroyed() ? widWin.getBounds() : null));
 
 /* ---------- clipboard ---------- */
 setInterval(() => {
@@ -481,7 +481,7 @@ ipcMain.on("media:cmd", (_, c) => sys.mediaKey(c));
 ipcMain.on("media:seek", (_, s) => sys.seek(s));
 ipcMain.on("vol", (_, v) => { v = Math.round(+v); if (!isFinite(v)) return; guardVol(); v = Math.max(0, Math.min(100, v)); if (lastSys.vmute && v > 0) { sys.setMute(0, false); lastSys.vmute = false; } lastSys.vol = v; sys.setVol(v); });
 ipcMain.on("micmute", (_, m) => sys.setMute(1, m));
-// v1.5.9: kontrol rapat dari Luti'o. Zoom lewat UI Automation, Teams/Meet lewat pintasan; mic gagal = cadangan: bisukan mikrofon sistem
+// v1.6.0: kontrol rapat dari Luti'o. Zoom lewat UI Automation, Teams/Meet lewat pintasan; mic gagal = cadangan: bisukan mikrofon sistem
 const MEETWIN = [["zoom", /^zoom$/i, /zoom meeting|zoom workplace/i], ["teams", /teams/i, /meeting|rapat|\| microsoft teams/i], ["meet", /chrome|msedge|firefox|brave|opera|vivaldi/i, /meet - |google meet/i]];
 function meetWin() { for (const w of [].concat(lastSys.winx || [])) { const a = String(w).split("|"); if (a.length < 7) continue; const m = MEETWIN.find(x => x[1].test(a[0]) && x[2].test(a.slice(6).join("|"))); if (m) return { app: m[0], h: a[2] }; } return null; }
 H("meet:ctl", o => new Promise(res => { const mw = meetWin(), act = o && ["state", "mic", "cam"].includes(o.act) ? o.act : "state"; if (!mw) return res({ ok: false, none: true });

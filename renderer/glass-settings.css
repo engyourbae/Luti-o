@@ -52,7 +52,7 @@
 :root[data-glass="1"] #toast{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.04)),rgba(20,22,32,.78);backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 12px 28px -12px rgba(0,0,0,.6)}
 :root[data-glass="1"] ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.85);border-color:transparent;box-shadow:inset 0 0 0 1px rgba(20,30,70,.15)}
 
-/* ===== v1.5.9: tepi prisma (pelangi) dan pantulan cair pada kartu dan tombol aktif ===== */
+/* ===== v1.6.0: tepi prisma (pelangi) dan pantulan cair pada kartu dan tombol aktif ===== */
 :root[data-glass="1"] .grp{position:relative}
 :root[data-glass="1"] .grp::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;opacity:.55;
   background:linear-gradient(160deg,rgba(255,94,168,.55),rgba(255,178,61,.4) 22%,rgba(77,255,196,.35) 46%,rgba(77,155,255,.5) 70%,rgba(178,102,255,.55));

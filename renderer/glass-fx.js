@@ -13,7 +13,7 @@
     el.style.setProperty("--mx", ((px - r.left) / r.width * 100).toFixed(1) + "%");
     el.style.setProperty("--my", ((py - r.top) / r.height * 100).toFixed(1) + "%");
     el.style.setProperty("--mo", inside ? "1" : "0");
-    // v1.5.9: arah kilau pelangi = sudut dari pusat elemen ke kursor (conic-gradient berputar mengikuti cahaya)
+    // v1.6.0: arah kilau pelangi = sudut dari pusat elemen ke kursor (conic-gradient berputar mengikuti cahaya)
     el.style.setProperty("--ang", (Math.atan2(py - (r.top + r.height / 2), px - (r.left + r.width / 2)) * 180 / Math.PI + 90).toFixed(0) + "deg");
   };
   addEventListener("pointermove", e => { px = e.clientX; py = e.clientY; if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });

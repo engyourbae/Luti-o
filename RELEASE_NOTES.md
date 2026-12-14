@@ -1,6 +1,9 @@
-## Luti'o v1.5.9 — Dock liquid glass, kontrol rapat, notifikasi bisa diklik, widget jam (termasuk 1.5.6–1.5.8)
+## Luti'o v1.6.0 — Perbaikan galat buka aplikasi + dock liquid glass, kontrol rapat, notifikasi bisa diklik, widget jam (termasuk 1.5.6–1.5.9)
 
-### Baru di 1.5.9
+### Perbaikan 1.6.0
+- **Aplikasi gagal dibuka di 1.5.9** dengan pesan "ReferenceError: Cannot access 'H' before initialization" (main.js): dua pendaftaran IPC widget memakai `H` sebelum `H` didefinisikan. Kini memakai `ipcMain.handle` langsung. Seluruh `main.js` sudah diuji dimuat dari awal sampai siap tanpa galat.
+
+### Baru di 1.5.9 (ikut dalam 1.6.0)
 - **Notifikasi dan adzan bisa diklik di atas aplikasi layar penuh:** sebelumnya pulau disembunyikan/dikunci saat ada aplikasi layar penuh (Zoom, video, game), sehingga tombol Hentikan tidak terjangkau. Kini notifikasi bertombol memaksa pulau tampil dan interaktif selama muncul. Cadangan: menu tray "Hentikan adzan / tutup notifikasi" dan pintasan **Ctrl+Alt+X** (aktif hanya selama notifikasi tampil). Adzan yang selesai memutar menutup notifikasinya sendiri.
 - **Kontrol rapat dari Luti'o:** tombol mikrofon, video, dan audio (speaker) di pil saat rapat dan di tab Kontrol. Zoom dikendalikan lewat UI Automation tanpa merebut fokus (cadangan: pintasan Alt+A / Alt+V); Teams dan Google Meet lewat pintasan ke jendela rapat, fokus dikembalikan. Audio = bisukan suara sistem. Bila kontrol aplikasi gagal, mic jatuh ke bisu mikrofon sistem.
 - **Dock dirombak (liquid glass, 3 kolom):** (1) Windows + Cari asli Windows (Shift/klik kanan Cari = pencarian aplikasi Luti'o); (2) ikon aplikasi diam (tanpa gelombang), hanya memantul kecil seperti cairan, lensa kaca meluncur dan melar mengikuti kursor; (3) Wi-Fi, suara, baterai, indikator mic/kamera, semua jendela, dan pengaturan.
