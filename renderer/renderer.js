@@ -68,7 +68,7 @@
   let mode = "pill", tab = "music", alertTimer = 0, closeTimer = 0, shrinkTimer = 0, pillW = 170, dragging = false, alertLiveFlag = false, lastLive = false;
   const winSize = () => {}; // jendela berukuran tetap: hanya CSS yang beranimasi
   const show = m => { mode = m; document.body.classList.toggle("on-pill", m === "pill"); Object.entries(pgs).forEach(([k, p]) => p.classList.toggle("on", k === m));
-    // v1.5.8: notifikasi bertombol (adzan, aplikasi, pembaruan) memberi tahu proses utama agar tetap tampil dan bisa diklik walau ada aplikasi layar penuh
+    // v1.5.9: notifikasi bertombol (adzan, aplikasi, pembaruan) memberi tahu proses utama agar tetap tampil dan bisa diklik walau ada aplikasi layar penuh
     const lv = m === "alert" && alertLiveFlag; if (lv !== lastLive) { lastLive = lv; try { A.alertLive(lv); } catch {} } };
   let closedAt = 0;
   function toPill() { peek = false; robotPoke(); ddCloseAll(); if (mode === "open") closedAt = Date.now(); show("pill"); pillGo(); clearTimeout(shrinkTimer); }
@@ -88,7 +88,7 @@
     if (t === "cal") { cSel = new Date(); cView = new Date(cSel.getFullYear(), cSel.getMonth(), 1); renderCalTab(); } if (t === "ctl") loadCtl(); if (t === "note") renderNotes(); if (t === "phone") loadGal();
     document.querySelectorAll(".pane.hist,.pane.winp").forEach(p => p.classList.remove("hist", "winp")); if (t === "clip") renderClip(); if (t === "shelf") renderShelf(); if (t === "prayer") { pKey = ""; pAnim = true; renderPrayer(); } if (t === "day") renderDay(); if (t === "style") renderStyle(); if (t === "rem") renderRem(); if (t === "water") renderWater();
   }
-  // v1.5.8: lensa kaca cair di bawah tab aktif: pegas kurang teredam (membal) dan melar mengikuti kecepatan, tepinya berpelangi
+  // v1.5.9: lensa kaca cair di bawah tab aktif: pegas kurang teredam (membal) dan melar mengikuti kecepatan, tepinya berpelangi
   class JS_ { constructor(x) { this.x = this.t = x; this.v = 0; } step(dt) { const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; for (let i = 0; i < n; i++) { this.v += (-320 * (this.x - this.t) - 17 * this.v) * h; this.x += this.v * h; } } get live() { return Math.abs(this.v) > .4 || Math.abs(this.x - this.t) > .25; } }
   const TL = { x: new JS_(0), w: new JS_(40), raf: 0, last: 0, ready: false };
   function paintLens() { const ln = $(".tlens"); if (!ln) return; const sx = 1 + Math.min(.22, Math.abs(TL.x.v) / 3200), sy = 1 - Math.min(.1, Math.abs(TL.x.v) / 7500); ln.style.width = Math.max(16, TL.w.x) + "px"; ln.style.transform = `translate3d(${TL.x.x.toFixed(2)}px,0,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`; }
@@ -350,7 +350,7 @@
     pillW = Math.round(clamp(tw + 40 + (robotOn ? (kind === "robot" ? 44 : 34) : 0) + (ic ? 22 : 0) + (showMic ? 84 : 0) + (dm ? 12 : 0) + (dc ? 12 : 0), 64, 440) / 2) * 2;
     pillH = wrap ? clamp(th + 18, 36, 68) : 36; if (mode === "pill") pillGo();
   }
-  // v1.5.8: kontrol rapat (mic, video, audio) langsung dari pulau
+  // v1.5.9: kontrol rapat (mic, video, audio) langsung dari pulau
   function drawMeet(show) {
     const micOff = mtg.mic ? mtg.mic === "muted" : !!sys.micmute, camOff = mtg.cam === "off", spkOff = !!sys.vmute; $("#mtgBtns").hidden = !show;
     const set = (id, off, a, b, sz) => { const e = $(id); e.classList.toggle("off", off); setHtml(e, IC(off ? b : a, sz)); };
@@ -523,7 +523,7 @@
   const smooth = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   let pAnim = false, skyRaf = 0, skyInfo = null;
   const f1 = n => +n.toFixed(1);
-  // v1.5.8: matahari = garis solid DI ATAS garis horizon (terbit sampai maghrib), bulan = garis putus-putus DI BAWAH horizon (maghrib sampai terbit); satu benda saja tampil sesuai waktu, titik di tiap waktu sholat
+  // v1.5.9: matahari = garis solid DI ATAS garis horizon (terbit sampai maghrib), bulan = garis putus-putus DI BAWAH horizon (maghrib sampai terbit); satu benda saja tampil sesuai waktu, titik di tiap waktu sholat
   function skySvg(day, nx, nowFh) {
     const W = 528, H = 150, HZ = 82, AS = 60, AM = 40, fh = d => d.getHours() + d.getMinutes() / 60, X = t => 10 + t / 24 * 508;
     const tb = day.find(x => x.n === "Terbit"), mg = day.find(x => x.n === "Maghrib"), r = tb ? fh(tb.d) : 6, m = mg ? fh(mg.d) : 18;

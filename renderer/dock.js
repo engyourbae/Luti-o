@@ -1,4 +1,4 @@
-// Luti'o — dock v1.5.8: kaca cair 3 kolom. Kolom 1: Windows + Cari. Kolom 2: ikon aplikasi (diam, hanya memantul kecil) + titik/hitungan jendela.
+// Luti'o — dock v1.5.9: kaca cair 3 kolom. Kolom 1: Windows + Cari. Kolom 2: ikon aplikasi (diam, hanya memantul kecil) + titik/hitungan jendela.
 // Kolom 3: Wi-Fi, suara, baterai, indikator mic/kamera, semua jendela, pengaturan. Lensa kaca meluncur mengikuti kursor dengan pegas dan melar seperti cairan.
 (() => {
   const D = window.dock, dock = document.getElementById("dock"), c1 = document.getElementById("c1"), c2 = document.getElementById("c2"), c3 = document.getElementById("c3"), lens = document.getElementById("lens"),

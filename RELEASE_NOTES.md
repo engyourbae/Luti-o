@@ -1,6 +1,6 @@
-## Luti'o v1.5.8 — Animasi tab dirombak, mode buka Klik, hapus riwayat kirim HP (termasuk 1.5.6–1.5.7)
+## Luti'o v1.5.9 — Dock liquid glass, kontrol rapat, notifikasi bisa diklik, widget jam (termasuk 1.5.6–1.5.8)
 
-### Baru di 1.5.8 (pembaruan ini)
+### Baru di 1.5.9
 - **Notifikasi dan adzan bisa diklik di atas aplikasi layar penuh:** sebelumnya pulau disembunyikan/dikunci saat ada aplikasi layar penuh (Zoom, video, game), sehingga tombol Hentikan tidak terjangkau. Kini notifikasi bertombol memaksa pulau tampil dan interaktif selama muncul. Cadangan: menu tray "Hentikan adzan / tutup notifikasi" dan pintasan **Ctrl+Alt+X** (aktif hanya selama notifikasi tampil). Adzan yang selesai memutar menutup notifikasinya sendiri.
 - **Kontrol rapat dari Luti'o:** tombol mikrofon, video, dan audio (speaker) di pil saat rapat dan di tab Kontrol. Zoom dikendalikan lewat UI Automation tanpa merebut fokus (cadangan: pintasan Alt+A / Alt+V); Teams dan Google Meet lewat pintasan ke jendela rapat, fokus dikembalikan. Audio = bisukan suara sistem. Bila kontrol aplikasi gagal, mic jatuh ke bisu mikrofon sistem.
 - **Dock dirombak (liquid glass, 3 kolom):** (1) Windows + Cari asli Windows (Shift/klik kanan Cari = pencarian aplikasi Luti'o); (2) ikon aplikasi diam (tanpa gelombang), hanya memantul kecil seperti cairan, lensa kaca meluncur dan melar mengikuti kursor; (3) Wi-Fi, suara, baterai, indikator mic/kamera, semua jendela, dan pengaturan.
@@ -12,7 +12,7 @@
 - **Latar dock (pembatas desktop) kini kaca cair** tembus pandang dengan tepi atas pelangi dan kilau bergeser, bukan lagi warna gelap polos.
 - **Warna tema:** swatch tema kini berwarna (gradien + titik aksen) dan palet tema gelap diberi rona sehingga tidak hitam semua.
 
-### Perbaikan
+### Perbaikan 1.5.6–1.5.8
 - **Mode buka Klik tidak membuka:** klik kini ditangkap di tingkat dokumen (pointerdown), bukan hanya pada elemen kapsul, sehingga tidak terhalang lapisan latar/telinga notch.
 - **Animasi pindah tab dirombak:** (1) isi tab dirender sebelum ditampilkan, bukan 24 ms sesudahnya, jadi tidak ada isi yang muncul/bergeser setelah pulau berhenti; (2) bar tab bergeser lewat tween 180 ms sendiri, bukan `scroll-behavior: smooth` yang masih bergerak setelah pulau berhenti; (3) pegas ukuran sedikit lebih kencang dan berhenti pada sisa < 1 px; (4) fade halaman dan transisi tombol dipersingkat agar selesai bersama pulau.
 - **Robot bereaksi** (membesar dan menggoyang) saat kursor menyentuh kapsul pada mode Klik, juga pada mata mode mini.

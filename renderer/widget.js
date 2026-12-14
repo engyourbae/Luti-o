@@ -1,4 +1,4 @@
-// Luti'o — widget jam liquid glass (v1.5.8). 6 gaya; seret untuk memindahkan; kartu tembus pandang sehingga wallpaper tetap terlihat.
+// Luti'o — widget jam liquid glass (v1.5.9). 6 gaya; seret untuk memindahkan; kartu tembus pandang sehingga wallpaper tetap terlihat.
 (() => {
   const W = window.widget, card = document.getElementById("card"), body = document.getElementById("body"), wrap = document.getElementById("wrap");
   const NS = 6, pad = n => String(n).padStart(2, "0"); let S = {}, style = 0, raf = 0, sig = "";

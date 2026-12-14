@@ -1,9 +1,9 @@
-# Luti'o v1.5.8 — patch
+# Luti'o v1.5.9 — patch
 
 Zip ini hanya berisi file yang berubah/baru, dengan struktur folder sama seperti proyek.
 
 1. Ekstrak zip ke dalam folder proyek `Luti-o-main`, timpa file yang sama (jangan hapus folder lain).
-2. Jalankan seperti biasa (`npm start` untuk uji, atau build installer). Nomor versi tetap 1.5.8.
+2. Jalankan seperti biasa (`npm start` untuk uji, atau build installer). Nomor versi naik ke 1.5.9 (package.json).
 
 File baru: `renderer/widget.html`, `renderer/widget.js`, `renderer/widget-preload.js`.
 

@@ -1,4 +1,4 @@
-/* Luti'o — Liquid Glass v1.5.8 (dock). Selalu aktif di dock. Jendela transparan tidak bisa mengaburkan desktop, jadi kaca dibentuk dari: tint tembus pandang,
+/* Luti'o — Liquid Glass v1.5.9 (dock). Selalu aktif di dock. Jendela transparan tidak bisa mengaburkan desktop, jadi kaca dibentuk dari: tint tembus pandang,
    tepi pelangi (dispersi cahaya) yang berputar mengikuti arah kursor, kilau permukaan, dan lensa pegas yang melar saat bergeser. Hanya transform/opacity yang dianimasikan. */
 @property --mo{syntax:"<number>";inherits:true;initial-value:0}
 @property --ang{syntax:"<angle>";inherits:true;initial-value:0deg}
