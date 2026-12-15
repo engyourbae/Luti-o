@@ -1,3 +1,9 @@
+## Luti'o v1.6.4 — Klik notifikasi/adzan dan lensa dock
+
+### Perbaikan
+- **Klik "Buka" / hentikan adzan malah mengganti tema:** tab terakhir yang tersembunyi masih menerima klik di atas notifikasi. Halaman tersembunyi kini tidak bisa diklik.
+- **Lensa di belakang ikon dock** mengikuti kursor, dan tidak lagi hilang saat tidak ada aplikasi aktif.
+
 ## Luti'o v1.6.3 — Perbaikan pulau kosong dan tidak bisa diklik
 
 ### Perbaikan

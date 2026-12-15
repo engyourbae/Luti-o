@@ -20,8 +20,9 @@
   let topPad = 24, ready = false, items = [], nodes = [], searchOpen = false, results = [], sel = 0, st = {}, tasksN = 0;
   const map = new Map();
 
-  /* ---------- lensa kaca cair (v1.6.2) ----------
-     Lensa "mendarat" di tombol terpilih (aplikasi aktif, atau tombol yang terakhir diklik) dan TIDAK lagi mengikuti kursor. Ia pindah hanya saat tombol diklik 1x, atau saat tombol ditahan lalu digeser:
+  /* ---------- lensa kaca cair (v1.6.4) ----------
+     Selama kursor di atas dock, lensa mengikuti kursor. Saat kursor pergi, ia kembali ke aplikasi aktif (atau tetap di tombol terakhir), jadi tidak pernah hilang.
+     Saat tombol ditahan lalu digeser:
      selama ditahan lensa membesar seperti gel kaca dan ikut kursor; saat dilepas ia mengempis dan mendarat di tombol terdekat, dan di situlah tombolnya dijalankan. */
   class Sp { constructor(x) { this.x = this.t = x; this.v = 0; } step(h) { const a = -330 * (this.x - this.t) - 17 * this.v; this.v += a * h; this.x += this.v * h; } get live() { return Math.abs(this.v) > .5 || Math.abs(this.x - this.t) > .3; } }
   class SpK extends Sp { step(h) { const a = -260 * (this.x - this.t) - 11 * this.v; this.v += a * h; this.x += this.v * h; } get live() { return Math.abs(this.v) > .02 || Math.abs(this.x - this.t) > .004; } }
@@ -44,9 +45,15 @@
     lens.style.setProperty("--lr", Math.min(28, Math.max(10, L.h.x / 2.1)).toFixed(1) + "px");
     if (L.x.live || L.y.live || L.w.live || L.h.live || L.k.live) L.raf = requestAnimationFrame(lensTick); else L.raf = 0;
   }
-  let selEl = null, restT = 0, press = null, swallow = false;
-  const restTarget = () => (selEl && selEl.isConnected && !selEl.hidden ? selEl : nodes.find(n => n._it && n._it.fg && n._it.run && !n._it.min && !n._it.music) || null);
-  const lensRest = () => { if (press) return; const t = restTarget(); if (t) lensGo(t); else lensGo(null); };
+  let curX = null, lastEl = null, selEl = null, restT = 0, press = null, swallow = false;
+  const usable = e => e && e.isConnected && !e.hidden;
+  const restTarget = () => (usable(selEl) ? selEl : nodes.find(n => n._it && n._it.fg && n._it.run && !n._it.min && !n._it.music) || (usable(lastEl) ? lastEl : nodes[0] || null));
+  function follow(cx) {
+    const u = elAtX(cx); if (!u) return; if (!L.on) lensGo(u);
+    const g = rectOf(u), d = dock.getBoundingClientRect(); lastEl = L.tgt = u; L.w.t = g.w; L.h.t = g.h; L.y.t = g.y; L.x.t = clamp(cx - d.left - g.w / 2, -8, d.width - g.w + 8); kick();
+  }
+  const lensRest = () => { if (press) return; if (curX !== null) return follow(curX); const t = restTarget(); if (t) lensGo(t); else lensGo(null); };
+  const lensLeave = () => { if (curX === null) return; curX = null; selEl = null; lensRest(); };
   const selLater = ms => { clearTimeout(restT); restT = setTimeout(() => { if (!press) { selEl = null; lensRest(); } }, ms); };
 
   /* ---------- kolom 1 dan 3 ---------- */
@@ -101,10 +108,11 @@
     const inPv = !!pr && e.clientX >= pr.left - 6 && e.clientX <= pr.right + 6 && e.clientY >= pr.top - 6 && e.clientY <= r.top, inAw = !!ar && inRect(e, ar, 4);
     if (awOpen) { if (inAw || inDock || press) { clearTimeout(awT); awT = 0; } else if (!awT) awT = setTimeout(() => { awT = 0; closeAll(); }, 1400); } // panel semua jendela menutup sendiri bila kursor menjauh
     const t = inDock && !press ? [...dock.querySelectorAll(".ic,.bt")].find(x => { if (x.hidden) return false; const b = x.getBoundingClientRect(); return e.clientX >= b.left - 3 && e.clientX <= b.right + 3 && e.clientY >= b.top - 8 && e.clientY <= b.bottom + 8; }) : null;
+    if (inDock && !inPv && !inAw) { if (!press) { curX = e.clientX; follow(curX); } } else lensLeave();
     if (inPv || inAw) { clearTimeout(pvTimer); return; }
     hoverPv(t);
   });
-  document.addEventListener("mouseleave", () => { clearTimeout(pvTimer); pvTimer = setTimeout(hidePv, 350); });
+  document.addEventListener("mouseleave", () => { lensLeave(); clearTimeout(pvTimer); pvTimer = setTimeout(hidePv, 350); });
   const hidePv = () => { pv.style.display = "none"; pvFor = ""; };
   function hoverPv(n) {
     if (!n || !n._it || !n._it.run || n._it.music) { clearTimeout(pvTimer); if (shown(pv)) pvTimer = setTimeout(hidePv, 380); return; }

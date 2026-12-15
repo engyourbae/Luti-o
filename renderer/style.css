@@ -421,3 +421,7 @@ select.in.native{display:none!important}
 .rb.big[data-ex=dot] i{--esx:1;--esy:.52;background-image:none}
 .rb.big[data-ex=happy] i,.rb.big[data-ex=angry] i{background-image:none}
 .rb.big.poke i{height:17px;top:6px}
+
+/* v1.6.4: halaman pulau yang tersembunyi tidak boleh menerima klik. Tanpa ini .pane.on (visibility/pointer-events milik sendiri) tetap aktif di atas notifikasi/adzan, sehingga klik "Buka" malah mengganti tema. */
+.pg:not(.on) *{pointer-events:none!important}
+.pg:not(.on) .pane{visibility:inherit}
