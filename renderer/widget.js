@@ -28,7 +28,7 @@
     const need = (style === 1 && sec) || (style === 5 && sec) || (style === 0 && sec);
     clearTimeout(raf); raf = need ? setTimeout(() => requestAnimationFrame(tick), style === 1 || style === 5 ? 33 : 250) : setTimeout(tick, 1000 - (Date.now() % 1000) + 20);
   }
-  function report() { requestAnimationFrame(() => { const r = card.getBoundingClientRect(); W.size({ w: Math.ceil(r.left + r.width + 30), h: Math.ceil(r.top + r.height + 30) }); }); }
+  function report() { requestAnimationFrame(() => { const cs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cs")) || 1; W.size({ w: Math.ceil(wrap.offsetWidth * cs), h: Math.ceil(wrap.offsetHeight * cs) }); }); /* ukuran tata letak, tidak terpengaruh animasi masuk/hover */ }
   function apply(s) {
     if (!s) return; S = s; if (window.LTHEMES) LTHEMES.apply(s, document.documentElement);
     const cs = Math.max(60, Math.min(180, +s.clockScale || 100)) / 100; document.documentElement.style.setProperty("--cs", cs);
